@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: zenith-engine-chara-index
+
+server:
+  port: ${ZENITH_ENGINE_PORT:18081}
+
+chara:
+  # 利用者が手元に用意した台詞コーパス（*.jsonl）を置くフォルダ。リポジトリに原作データは入れない。
+  corpus-dir: ${ZENITH_ENGINE_CORPUS:./corpus}
+  rustxng:
+    # 利用者のローカル検索基盤。接続先は差し替え可能で、既定はローカルの RustXNG。
+    base-url: ${RUSTXNG_URL:http://127.0.0.1:29483}
+    enabled: ${RUSTXNG_ENABLED:true}
+    timeout-seconds: 5
