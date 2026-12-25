@@ -4,15 +4,16 @@
 """
 import json
 
-from ..base import read_text, require, section
-from ..check import claims
+from ..base import require, section
+from ..check import channel, claims, habit
 from ..check.gap import planned
 from ..lang.lexicon import Lexicon
 from ..lang.text import Page
 from ..lore import pack
 from ..lore.book import of as lore_of
 from ..recall.index import of_work
-from ..store.commit import drafts
+from ..store.commit import latest
+from ..store.memory import Reader
 from ..store.timeline import place, tag
 from ..store.view import View
 from ..voice.book import of
@@ -34,11 +35,7 @@ def previous(work, card, limit=700):
     if not past:
         return None, None
     last = past[-1]
-    path = work.root / "accepted" / f"{last['id']}.txt"
-    if not path.is_file():
-        found = drafts(work, last["id"])
-        path = found[-1] if found else None
-    body = read_text(path).rstrip() if path else ""
+    body = (latest(work, last["id"]) or "").rstrip()
     cut = body[-limit:]
     if len(body) > limit and "\n" in cut:
         cut = cut[cut.index("\n") + 1:]
@@ -104,6 +101,33 @@ def background(work, view, card, room):
     return out
 
 
+def audience(work, view, card):
+    """この場面に来た読者が、誰に初めて会い、何を忘れかけているか。本編の場面なら、本編だけを読んできた人で考える。"""
+    mind, out = Reader(work, card), []
+    if not mind.scenes:
+        return out
+    first, faded = [], []
+    for who in view.cast:
+        memory = mind.recall(mind.met(who))
+        if memory is None:
+            first.append(work.name(who))
+        elif memory[0] <= 2:
+            faded.append(f"{work.name(who)}（{tag(memory[2])}から出ていない。約{memory[1]:,}字前）")
+    if first:
+        out.append(f"初めて会う人物：{'、'.join(first)}。名前や肩書きより先に、見分けのつく動きか物を見せる")
+    if faded:
+        out.append(f"忘れかけている人物：{'、'.join(faded)}。名前だけで済ませず、前に見せた特徴を動作の中で出す")
+    for t in card.get("threads", []):
+        row = view.state.threads[t["id"]]
+        memory = mind.recall([p for p in (row["planted"], *row["touched"]) if p]) if t["act"] in ("touch", "pay") else None
+        if memory and memory[0] <= 2:
+            out.append(f"忘れかけていること：{t.get('as') or work.threads[t['id']].get('word') or t['id']}（約{memory[1]:,}字前に出たきり）。前に出た時の物か場所を添えて、本文だけで思い出せるようにする")
+    unheard = [work.facts[k]["text"] for k, _ in channel.missed(work, card) if view.secrets.get(k) not in ("hidden", "held", "reader_only")]
+    if unheard:
+        out.append(f"本編だけを読む人が知らないこと：{'／'.join(unheard)}　台詞か出来事の中で、一言で分かるようにする")
+    return out
+
+
 def exits(work, card):
     """台本の場面の出口。カードに無ければ、次の場面。"""
     after = [c["id"] for c in work.cards.values() if place(c["at"]) > place(card["at"]) and c.get("branch", work.branch) == card.get("branch", work.branch)]
@@ -139,8 +163,11 @@ def writer(work, card, extra=None, room=600):
     if before:
         out += lines("直前の場面", [f"{before['goal']}　{before.get('turn', '')}"])
         out += ["\n<直前の終わり>", ending, "</直前の終わり>"] if ending else []
+    out += lines("この場面に来た読者", audience(work, view, card))
+    out += lines("続けて読む人のために、変える所", habit.advice(work, card))
     where = "　".join(x for x in (card.get("time"), card.get("place")) if x)
     out += [f"\n## この場面（{where}）" if where else "\n## この場面", f"- 狙い：{card['goal']}"]
+    out += [f"- 出す所：{channel.NAMES[card['channel']]}。{channel.WAYS[card['channel']]}"] if card.get("channel", "main") != "main" else []
     out += [f"- 前後で変わること：{card['turn']}"] if card.get("turn") else []
     out.append("- 起きること。この順に、すべて実際に行わせる。〔〕の語は本文に残す")
     for n, b in enumerate(card["beats"], 1):
@@ -280,6 +307,7 @@ def architect(work, task):
     out += lines("まだ置いていない伏線", [f"{k}：{t['text']}" for k, t in work.threads.items() if k not in ledger["waiting"] and "planted" not in t][:20])
     past = list(work.cards.values())[-4:]
     out += lines("ここまでの場面", [f"{c['id']} {tag(c['at'])}：{c['goal']}　{c.get('turn', '')}" for c in past])
+    out += lines("続けて読む人のために、変える所。stop と始まりを決める時に使う", habit.advice(work))
     out += lines("情報差の指摘", [f"{f['scene']}：{f['fix']}　{f['detail']}" for f in chart(work)["findings"]][:8])
     out += ["", section("planning", "場面カード"), "", "## 出力", "", "次の1場面のカードを、JSON だけで返す。plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
             json.dumps({"card": {"id": "c05s1", "at": [5, 1]}, "proposal": {"facts": []}}, ensure_ascii=False)]

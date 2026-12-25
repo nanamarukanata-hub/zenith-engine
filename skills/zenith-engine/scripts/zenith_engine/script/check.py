@@ -4,8 +4,7 @@
 """
 import re
 
-from ..base import read_text
-from ..check import lore, secrets, style, voice, world
+from ..check import habit, lore, secrets, style, voice, world
 from ..check.rules import make
 from ..check.secrets import Flat, traces
 from ..lang.lexicon import Lexicon
@@ -344,15 +343,14 @@ def metrics(tour, script, cast=None):
 
 def scenes(work, but=None, branch=None):
     """作品の台本を、場面の順に。確定稿が無ければ、いまの稿を使う。"""
-    from ..store.commit import drafts
+    from ..store.commit import latest
     out, lineage = [], work.lineage(branch)
     for key, card in work.cards.items():
         if key == but or card.get("branch", work.branch) not in lineage:
             continue
-        path = work.root / "accepted" / f"{key}.txt"
-        past = [path] if path.is_file() else drafts(work, key)[-1:]
-        if past:
-            out.append((card, parse(read_text(past[0]), key)))
+        body = latest(work, key)
+        if body is not None:
+            out.append((card, parse(body, key)))
     return out
 
 
@@ -365,6 +363,8 @@ def inspect(work, card, body):
     script = parse(body, card["id"])
     parts = [p for p in scenes(work, card["id"], card.get("branch")) if place_at(p[0]["at"]) < place_at(card["at"])] + [(card, script)]
     found, tour, _ = check(parts, work, card["id"], targets(work))
+    sheet, spans, _ = flat(script)
+    found += back(habit.check(work, card, sheet), spans)
     page = Page(body)
     for f in found:
         f.pop("row", None)

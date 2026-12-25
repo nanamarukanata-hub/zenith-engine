@@ -2,11 +2,13 @@
 from ..base import ident, require, shape, strings, text, whole
 from .timeline import place, moment, span
 
+CHANNELS = ("main", "side", "npc", "item", "voice", "pv")
+
 
 def read_card(work, card, name):
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time branch place person turn stop_mark use reveal threads avoid length changes note title exits", at)
+          "time branch place person turn stop_mark use reveal threads avoid length changes note title exits channel", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
@@ -17,6 +19,7 @@ def read_card(work, card, name):
     require(card["pov"] in cast, f"{at}：pov が cast にいない")
     if "length" in card:
         span(card["length"], at + "：length")
+    require(card.get("channel", "main") in CHANNELS, f"{at}：channel は {'・'.join(CHANNELS)} のどれか")
     for key in card.get("use", []):
         require(key in work.facts, f"{at}：use の {key} が facts に無い")
     done = set()

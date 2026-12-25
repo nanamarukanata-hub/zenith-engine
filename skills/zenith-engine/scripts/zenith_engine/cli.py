@@ -104,8 +104,23 @@ def retcon(a):
          opt("--complete", action="store_true", help="完結した作品として調べる"))
 def threads(a):
     from .store.threads import audit
-    result = audit(work_of(a), gap=a.gap, complete=a.complete)
-    return dict(result, errors=[f for f in result["findings"] if f["severity"] == "error"])
+    work = work_of(a)
+    result = audit(work, gap=a.gap, complete=a.complete)
+    memory = {f"{k}　{work.threads[k]['text']}": f"{'●' * n}{'○' * (5 - n)}　{f'約{gone:,}字前' if gone else '読んだばかり'}" for k, (n, gone) in result.pop("memory").items()}
+    return dict(result, 読者の記憶=memory or "なし", errors=[f for f in result["findings"] if f["severity"] == "error"])
+
+
+@command("habit", "話をまたぐ癖の台帳：終わり方、書き出し、比喩、しぐさ、言い回し", opt("files", nargs="*", help="本文を、読む順に。省くと作品の全場面（habits に書いた前作も含む）"))
+def habit(a):
+    from .check import habit as habits
+    if a.files:
+        rows = habits.files_of(a.files)
+    else:
+        work = work_of(a)
+        rows = [*habits.others(work), *habits.scenes(work)]
+    require(len(rows) >= 2, "2場面以上の本文が要る")
+    found = [f"{t.name}：{habits.make(rule)['title']}。{quote[-30:]}　{detail}" for n, t in enumerate(rows) for rule, _, quote, detail in habits.compare(t, rows[:n])]
+    return dict(habits.ledger(rows), 続けて読むと気になる所=found[-30:] or "なし")
 
 
 # --- 工程 -------------------------------------------------------------------

@@ -1,7 +1,9 @@
 """情報差の地図。読者と人物が、場面の前後で何を知り、何を知らないか。書く前に、動かない場面を見つける。"""
 from ..store.card import changes
+from ..store.memory import Reader
 from ..store.timeline import place, tag
 from ..store.view import View
+from .channel import aside, laid, missed, told
 
 FIX = {
     "static_scene": "情報・関係・物・伏線のどれも動かない。前後の場面に混ぜるか、動くものを1つ決める。",
@@ -10,6 +12,9 @@ FIX = {
     "no_cover": "視点人物が知っていて読者に伏せる。隠していることが読者に伝わる見え方（cover）を決める。",
     "late_reveal": "明かす予定を過ぎている。明かすか、予定を直す。",
     "known_reveal": "読者がもう知っている事実を明かしている。驚きではなく、知られた人物の変化で書く。",
+    "faded_pay": "読者が忘れたころに返している。前の場面の用事の中で一度触れておくか、返す場面の中で思い出させる。",
+    "side_only": "本編だけを読む人は、これを知らないまま着く。本編でも一度、台詞か出来事の中で言う。",
+    "split_reveal": "本編の外で先に明かしている。知っている人にも知らない人にも通じるよう、驚きは人物に持たせる。",
     "crowded_cast": "4人以上がいて、行動の無い人物がいる。仕事を渡すか、外す。",
 }
 
@@ -31,7 +36,7 @@ def chart(work):
     def note(rule, card, detail=""):
         found.append(dict(rule=rule, scene=card["id"], at=tag(card["at"]), detail=detail, fix=FIX[rule]))
 
-    planted = set()
+    planted, known, set_up = set(), told(work), laid(work)
     for card in work.cards.values():
         view = View(work, card, planned(work, card["at"]))
         planted |= {k for k, t in view.state.threads.items() if t["planted"]}
@@ -52,7 +57,7 @@ def chart(work):
         for key, r in view.reveals.items():
             if "reader" in r["to"] and "secret" in work.facts[key]:
                 if key in view.state.reader:
-                    note("known_reveal", card, key)
+                    note("split_reveal" if aside(known[key], view.at) else "known_reveal", card, key)
                 elif clues.get(key) not in planted:
                     note("no_clue", card, key)
         for key, mode in view.secrets.items():
@@ -61,6 +66,19 @@ def chart(work):
                 note("no_cover", card, key)
             if mode in ("hidden", "held") and "reveal" in secret and place(card["at"]) > place(secret["reveal"]):
                 note("late_reveal", card, key)
+        for key, where in missed(work, card, known):
+            if "secret" in work.facts[key]:
+                note("side_only", card, f"{key}（{'・'.join(where)} にしか無い）")
+        paid = [t["id"] for t in card.get("threads", []) if t["act"] == "pay"]
+        mind = Reader(work, card) if paid else None
+        for key in paid:
+            t = view.state.threads[key]
+            where = [p for p in (t["planted"], *t["touched"]) if p]
+            memory = mind.recall(where)
+            if aside(set_up[key], view.at):
+                note("side_only", card, f"伏線 {key}（{'・'.join(aside(set_up[key], view.at))} にしか無い）")
+            elif memory and memory[0] <= 1:
+                note("faded_pay", card, f"{key}（最後に触れたのは{tag(memory[2])}で、約{memory[1]:,}字前）")
         idle = [w for w in card["cast"] if w != card["pov"] and w not in {b["who"] for b in card["beats"]}]
         if len(card["cast"]) >= 4 and idle:
             note("crowded_cast", card, "・".join(work.name(w) for w in idle))

@@ -1,5 +1,6 @@
 """伏線・約束・問いの台帳。置いた物を返したかを、読む順で調べる。"""
 from ..base import norm, read_text
+from .memory import Reader
 from .state import fold
 from .timeline import place, upto
 
@@ -16,8 +17,9 @@ FIX = {
 
 def audit(work, at=None, gap=5, complete=False):
     state = fold(work, at)
+    at = place(at) if at is not None else None
     now = state.at if at is not None else max([place(r["at"]) for r in work.journal.live(work.lineage())], default=(0, 0))
-    found, payoffs, waiting = [], {}, []
+    found, payoffs, waiting, memory, mind = [], {}, [], {}, Reader(work, dict(at=list(at)) if at is not None else None)
     pages = {place(r["at"]): r["id"] for r in work.journal.live(work.lineage()) if r.get("draft")}
 
     def note(rule, key, where, severity="warn"):
@@ -54,9 +56,11 @@ def audit(work, at=None, gap=5, complete=False):
         if "due" in t and upto(t["due"]) < now:
             note("overdue", key, place(t["due"]))
         last = max([planted, *touched])
-        if now[0] - last[0] > gap:
+        known = mind.recall([planted, *touched])
+        memory[key] = known[:2] if known else (5, 0)
+        if now[0] - last[0] > gap or memory[key][0] <= 1:
             note("forgotten", key, last)
     for chapter, keys in sorted(payoffs.items()):
         if len(keys) > 3:
             note("crowded", "、".join(keys), (chapter, 0))
-    return dict(now=list(now), waiting=waiting, findings=found)
+    return dict(now=list(now), waiting=waiting, memory=memory, findings=found)

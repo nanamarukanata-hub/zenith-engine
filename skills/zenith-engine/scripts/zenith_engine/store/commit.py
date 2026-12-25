@@ -26,6 +26,13 @@ def number(work, key):
     return int(past[-1].name.rsplit(".r", 1)[1][:-4]) if past else 0
 
 
+def latest(work, key):
+    """その場面の、いまの本文。確定稿、無ければ最新の稿。どちらも無ければ None。"""
+    path = work.root / "accepted" / f"{key}.txt"
+    past = [path] if path.is_file() else drafts(work, key)[-1:]
+    return read_text(past[0]) if past else None
+
+
 def put(work, key, body):
     """新しい稿を、上書きせずに足す。"""
     work.card(key)
@@ -166,4 +173,4 @@ def tampered(work):
     return out
 
 
-__all__ = ["accept", "adopt", "drafts", "drifted", "put", "retcon", "revoke", "rows", "seal", "tampered"]
+__all__ = ["accept", "adopt", "drafts", "drifted", "latest", "put", "retcon", "revoke", "rows", "seal", "tampered"]
