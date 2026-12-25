@@ -1,5 +1,6 @@
-"""ZENITH 2 のコマンド。作品フォルダの中で実行する（別の場所からは --work）。"""
+"""ZENITH Engine のコマンド。作品フォルダの中で実行する（別の場所からは --work）。"""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -267,28 +268,62 @@ def recall(a):
     return dict(query=a.query, found=[dict(id=k, score=s, text=work.facts[k]["text"], secret="secret" in work.facts[k]) for k, s in found])
 
 
-@command("lines", "台詞集を探す。--voice で、その人物の実際の話し方を数える", opt("query", nargs="?", default=""), opt("--who", default=""),
+@command("lines", "台詞集を探す", opt("query", nargs="?", default=""), opt("--who", default=""),
          opt("--title", default="", help="作品名"), opt("--scene", default=""), opt("--limit", type=int, default=20),
-         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--voice", action="store_true"),
-         opt("--people", action="store_true", help="話者の一覧"), opt("--gather", action="store_true", help="確定稿から台詞集を作る"))
+         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--people", action="store_true", help="話者の一覧"))
 def lines(a):
-    from .recall.lines import Lines, corpora, gather
-    if a.gather:
-        work = work_of(a)
-        found = gather(work)
-        path = work.root / "lines" / "accepted.jsonl"
-        path.parent.mkdir(exist_ok=True)
-        path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in found.rows), encoding="utf-8", newline="\n")
-        return dict(file=str(path), lines=len(found.rows))
+    from .recall.lines import Lines, corpora
     store = Lines.read(*a.file) if a.file else corpora(work_of(a))
-    if a.people:
-        return dict(people=store.people())
-    if a.voice:
-        require(a.who, "--voice には --who が要る")
-        result = store.voice(a.who, a.title, a.scene, a.limit)
-        require(result, f"{a.who} の台詞が無い")
-        return result
-    return dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
+    return dict(people=store.people()) if a.people else dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
+
+
+@command("voice", "声：profile 話し方を数える、pack 場面に合う見本を束ねる、match 書いた台詞を突き合わせる、gather 資料から台詞集を作る",
+         opt("do", choices=["profile", "pack", "match", "gather"]), opt("paths", nargs="*", metavar="ファイル", help="match は書いた台詞、gather は資料。gather で省くと確定稿"),
+         opt("--who", action="append", default=[], help="人物の名前か ID。pack では、場面に出る人数だけ書く"), opt("--scene", default="", help="どんな場面か"),
+         opt("--mood", default="", help="様子。怒り、強がり、など"), opt("--count", type=int, default=8, help="見本の数"),
+         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--name", action="append", default=[], help="gather 用。名前=ID"),
+         opt("--title", default="", help="gather 用。作品名"), opt("--out", help="書き出し先"))
+def voice_(a):
+    from .recall.lines import Lines
+    from .voice import book as books, gather as sources, match as matches, pack as packs
+    names = {}
+    for pair in a.name:
+        word, _, who = pair.partition("=")
+        names.setdefault(who or word, []).append(word)
+    try:
+        work = work_of(a)
+        names = {**{w: work.names(w) for w in work.people}, **names}
+    except ZenithError:
+        require(not a.work, f"{a.work}：作品フォルダではない")
+        work = None
+    if a.do == "gather":
+        require(a.paths or work, "資料のファイルを書くか、作品フォルダの中で動かす")
+        rows, unknown, report = sources.gather(a.paths, names, a.title, a.scene) if a.paths else (sources.accepted(work), [], [])
+        require(a.out or work, "--out に、書き出し先を書く")
+        out = Path(a.out) if a.out else work.root / "lines" / (f"{a.title or Path(a.paths[0]).stem}.jsonl" if a.paths else "accepted.jsonl")
+        require(not (a.paths and out.exists()), f"{out} がもうある。--out で別の名前にする")
+        if rows:
+            write_text(out, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+        left = out.with_name(out.stem + ".話者不明.tsv")
+        if unknown:
+            write_text(left, sources.ask(sources.suggest(unknown, books.Book(rows))))
+        people = Counter(r["character"] for r in rows)
+        return dict(書き出し=str(out) if rows else None, 台詞=len(rows), 人物="、".join(f"{w} {n}" for w, n in people.most_common(20)), 資料=report,
+                    **({"話者不明": len(unknown), "続き": f"{left} の「話者」を埋めて、`zenith voice gather {left}` で読み直す"} if unknown else {}))
+    book = books.Book(Lines.read(*a.file).rows, names) if a.file else books.of(work) if work else None
+    require(book, "台詞集が無い。`--file 台詞集.jsonl` を渡すか、作品フォルダで `zenith voice gather` を動かす")
+    who = [book.find(w) for w in a.who]
+    if a.do == "profile":
+        require(len(who) == 1, "--who に、人物を1人書く")
+        return packs.report(book, who[0])
+    if a.do == "pack":
+        made = packs.bundle(book, who, a.scene, a.mood, a.count)
+        if a.out:
+            write_text(a.out, made)
+        return dict(書き出し=a.out, 字数=len(made)) if a.out else made
+    require(a.paths, "突き合わせる台詞のファイルを書く。「名前「台詞」」の形なら、どれでも読める")
+    rows, unknown, _ = sources.gather(a.paths, {**{w: sorted(book.names[w]) for w in book.by}, **names})
+    return dict(matches.compare(book, rows), 話者不明=len(unknown))
 
 
 @command("duel", "書き手を伏せた2稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",

@@ -4,29 +4,70 @@
 項目は characterId・character・work・scene・source・text の6つ。
 """
 from collections import Counter
+import json
 from pathlib import Path
 import re
 
 from ..base import ZenithError, parse_json, read_text, require, shape
 
 FIELDS = "characterId character work scene source text".split()
+MORE = "to mood at"       # 相手・様子・原作の時点。無くてもよい
+NEED, ALL = set(FIELDS), {*FIELDS, *MORE.split()}
 FIRST = ["私", "僕", "俺", "あたし", "わたし", "わたくし", "自分"]
+
+
+def sound(row, good=set()):  # noqa: B006
+    """形が正しい行か。項目の並びは何万行も同じなので、一度確かめた並びを覚えておく。"""
+    if type(row) is not dict:
+        return False
+    keys = tuple(row)
+    if keys not in good:
+        if not NEED <= row.keys() <= ALL:
+            return False
+        good.add(keys)
+    try:
+        "".join(row.values())
+    except TypeError:
+        return False
+    return bool(row["text"].strip())
 
 
 class Lines:
     def __init__(self, rows):
-        self.rows = list(rows)
+        self.rows, self.skipped = list(rows), 0
 
     @classmethod
-    def read(cls, *paths):
-        rows = []
+    def read(cls, *paths, lenient=False):
+        """lenient なら、壊れた行を数えて飛ばす（サーバー用）。そうでなければ、どこが壊れているかを知らせて止まる。"""
+        rows, skipped = [], 0
         for path in paths:
-            for n, line in enumerate(read_text(path, 256 * 1024 * 1024).split("\n"), 1):
-                if line.strip():
-                    row = shape(parse_json(line, f"{path} {n}行目"), " ".join(FIELDS), "", f"{path} {n}行目")
-                    require(all(isinstance(row[k], str) for k in FIELDS) and row["text"].strip(), f"{path} {n}行目：項目は文字列で、text は空にしない")
-                    rows.append(row)
-        return cls(rows)
+            lines = [x for x in enumerate(read_text(path, 256 * 1024 * 1024).split("\n"), 1) if x[1].strip()]
+            try:
+                # 1行ずつ読むより速い。壊れた行がある時だけ、下で1行ずつ確かめる。
+                found = json.loads("[" + ",".join(line for _, line in lines) + "]")
+            except json.JSONDecodeError:
+                found = []
+            for row in found:
+                if type(row) is dict and "characterId" not in row and "character" in row:
+                    row["characterId"] = row["character"]
+            if len(found) != len(lines) or not all(map(sound, found)):
+                found = []
+                for n, line in lines:
+                    try:
+                        row = parse_json(line, f"{path} {n}行目")
+                        if isinstance(row, dict):
+                            row.setdefault("characterId", row.get("character"))
+                        shape(row, " ".join(FIELDS), MORE, f"{path} {n}行目")
+                        require(sound(row), f"{path} {n}行目：項目は文字列で、text は空にしない")
+                        found.append(row)
+                    except ZenithError:
+                        if not lenient:
+                            raise
+                        skipped += 1
+            rows += found
+        out = cls(rows)
+        out.skipped = skipped
+        return out
 
     def _match(self, character="", work="", scene=""):
         return [r for r in self.rows if (not character or character in (r["characterId"], r["character"]))
@@ -69,31 +110,13 @@ class Lines:
                     samples=[r["text"] for r in rows[:min(200, max(1, samples))]])
 
 
-def corpora(work):
+def corpora(work, need=True):
     """作品の lines/ に置いた台詞集を全部読む。"""
     folder = work.root / "lines"
     paths = sorted(folder.glob("*.jsonl")) if folder.is_dir() else []
-    if not paths:
-        raise ZenithError("lines/ に台詞集（.jsonl）が無い。`zenith lines --gather` で確定稿から作れる")
+    if not paths and need:
+        raise ZenithError("lines/ に台詞集（.jsonl）が無い。`zenith voice gather` で、確定稿や手元の資料から作れる")
     return Lines.read(*paths)
 
 
-def gather(work):
-    """確定稿から、話者が確かな台詞だけを集める。"""
-    from ..lang.speakers import attribute
-    from ..lang.text import Page
-    from ..script.check import flat, speakers
-    from ..script.zs import parse
-    out = []
-    for key, card in work.cards.items():
-        path = work.root / "accepted" / f"{key}.txt"
-        if path.is_file():
-            voices = flat(parse(read_text(path), key), speakers(work))[2] if work.config["form"] == "game" else attribute(Page(read_text(path)), work, card["cast"])
-            for v in voices:
-                if v.sure:
-                    out.append(dict(characterId=v.who, character=work.people[v.who]["name"], work=work.config["title"],
-                                    scene=card.get("title") or card.get("place") or key, source=key, text=v.piece.text))
-    return Lines(out)
-
-
-__all__ = ["Lines", "Path", "corpora", "gather"]
+__all__ = ["Lines", "Path", "corpora"]

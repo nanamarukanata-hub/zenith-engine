@@ -5,7 +5,7 @@
 import re
 
 from ..base import read_text
-from ..check import secrets, style, world
+from ..check import secrets, style, voice, world
 from ..check.rules import make
 from ..check.secrets import Flat, traces
 from ..lang.lexicon import Lexicon
@@ -222,7 +222,7 @@ def scene(plan, script, work, card, lexicon):
                           dict(rule=rule, row=row, detail=f"{fact}：{word}。まだ明かしていない道で出る"))
         plan.look("last", ("skipped", fact), lambda env, told, fact=fact, key=card["id"]: "in:" + key in told and "fact:" + fact not in told, dict(rule="reveal_skipped", row=None, detail=fact))
     size = sum(visible(r["text"]) for r in rows if speaking(r))
-    found += back(world.check(page, view, voices, lexicon, size), spans)
+    found += back([*world.check(page, view, voices, lexicon, size), *voice.check(work, voices, view.cast)], spans)
     # 約束した行動の順と、通らない道
     plan.mark(place_of(plan, script), "in:" + card["id"])
     spots = {}

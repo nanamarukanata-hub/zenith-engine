@@ -62,10 +62,20 @@ def record(work, scene, final, by, source=None):
     return add(work, dict(kind="text", scene=scene, sha256=digest(final)[:16], chars=len(final.strip()), by=by, ai_share=ai))
 
 
+def cleared_names(work):
+    return {name for r in entries(work) if r["kind"] != "text" and r.get("license") and (r.get("proof") or r.get("by") == "human")
+            for name in (r.get("name"), r.get("asset"), r.get("origin")) if name}
+
+
+def closed(work, titles):
+    """商用の作品で、台詞を見本に使えない作品名。許諾の記録があれば使える。数えた特徴は、記録が無くても使う。"""
+    return {t for t in titles if t != work.config["title"]} - cleared_names(work) if work.config.get("commercial") else set()
+
+
 def missing(work, assets=()):
     """許諾の記録が足りない素材。商用の作品は、これが空になるまで外へ出さない。"""
     held = [r for r in entries(work) if r["kind"] != "text"]
-    cleared = {name for r in held if r.get("license") and (r.get("proof") or r.get("by") == "human") for name in (r.get("name"), r.get("asset"), r.get("origin")) if name}
+    cleared = cleared_names(work)
     out = []
 
     def lack(name, what):

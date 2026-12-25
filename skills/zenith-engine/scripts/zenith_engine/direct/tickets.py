@@ -12,6 +12,8 @@ from ..recall.index import of_work
 from ..store.commit import drafts
 from ..store.timeline import place, tag
 from ..store.view import View
+from ..voice.book import of
+from ..voice.pack import card as voice_card
 
 ROLES = {"architect": "設計", "writer": "執筆", "reviser": "推敲", "verifier": "確認", "reader": "初読", "judge": "判定"}
 LABEL = {"injury": "怪我", "mood": "気分", "wear": "服", "hold": "持ち物"}
@@ -40,15 +42,16 @@ def previous(work, card, limit=700):
     return last, cut
 
 
-def samples(work, who, count=3):
-    """その人物の、確定した実際の台詞。声の手本は、説明より実物が効く。"""
-    from ..recall.lines import Lines
-    folder = work.root / "lines"
-    paths = sorted(folder.glob("*.jsonl")) if folder.is_dir() else []
-    rows = [r["text"] for r in Lines.read(*paths).rows if r["characterId"] == who] if paths else []
-    rows = [t for t in dict.fromkeys(rows) if 8 <= len(t) <= 60]
-    step = max(1, len(rows) // count)
-    return rows[::step][:count]
+def spoken(work, view, who, count=5, room=260):
+    """台詞集から数えた特徴と、この場面に近い実際の台詞。声の手本は、説明より実物が効く。"""
+    book = of(work)
+    if book is None or not book.rows(who):
+        return []
+    c = view.card
+    scene = " ".join([c["goal"], c.get("turn", ""), c.get("place", ""), *(b["do"] for b in c["beats"] if b["who"] == who)])
+    made = voice_card(book, who, view.cast, {w: work.name(w) for w in work.people}, scene, count=count, room=room)
+    said = [(f"{s['after']} → " if "after" in s else "") + f"「{s['text']}」" for s in made["samples"]]
+    return [f"- 台詞{made['lines']}行から数えた話し方：" + "／".join(made["habits"])] + (["- 実際の台詞。言い回しは写さず、切り出し方と止め方をまねる：" + "　".join(said)] if said else [])
 
 
 def person(work, view, who):
@@ -61,10 +64,7 @@ def person(work, view, who):
                          ("使わない言葉", "、".join(p.get("avoid", [])))):
         if value:
             out.append(f"- {title}：{value}")
-    real = samples(work, who)
-    if real:
-        out.append("- 実際の台詞：" + "　".join(f"「{t}」" for t in real))
-    return out
+    return out + spoken(work, view, who)
 
 
 def background(work, view, card, room):

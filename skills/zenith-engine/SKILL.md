@@ -70,7 +70,9 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 返し忘れの伏線 | `zenith threads` |
 | 作者の赤入れから、直し方の規則を作る | 作者の稿を `zenith accept 場面 --file 直した稿 --by both`、たまったら `zenith learn` |
 | 続けて何場面も書かせる | `zenith run --max-calls 6 --ahead 1`（確定はしない。回数の上限は必須） |
-| 台詞集から、その人物の実際の話し方を数える | `zenith lines --who 名前 --voice` |
+| 手元の台詞・台本・字幕・小説から、話者つきの台詞集を作る | `zenith voice gather 資料… --title 作品名`（話者が不明な行は、別の表に分かれる） |
+| 既存の人物を書く前に、数えた話し方と場面に近い実際の台詞をもらう | `zenith voice pack --who 甲 --who 乙 --scene どんな場面か` |
+| 書いた台詞が、その人物に見えるかを確かめる | `zenith voice match 稿.txt`（作品の中では `zenith check` に含まれる） |
 | ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
 | 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
 | 2つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |

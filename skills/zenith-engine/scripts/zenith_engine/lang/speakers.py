@@ -58,6 +58,11 @@ def attribute(page, work, cast):
         solo = {next(iter(u)) for u in users if len(u) == 1}
         if len(solo) == 1:
             settle(i, solo.pop(), True, "呼び方")
+        if nxt and nxt.kind == "tell" and nxt.para == p.para + 1:
+            # 「傘、忘れてるよ」／ハルが声をかけた。——次の行の地の文。すぐ後にも台詞があれば、どちらの話者かは決めない。
+            m, then = after.search(nxt.text), page.pieces[i + 2] if i + 2 < len(page.pieces) else None
+            if m:
+                settle(i, owner[m[1]], not (then and then.kind == "say" and then.para <= nxt.para + 1), "次の行の地の文")
         if prev and prev.kind == "tell" and prev.para == p.para - 1 and out[i].who is None:
             found = [owner[m[1]] for m in subject.finditer(prev.text)]
             if found:
