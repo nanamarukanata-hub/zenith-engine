@@ -151,7 +151,9 @@ def people(page, view, voices):
             mine = work.people[v.who].get("calls", {}).get(who) if v.sure else None
             if v.who == who and v.sure:
                 continue
-            terms = "|".join(map(re.escape, sorted(allowed - view.state.of(who).keys(), key=len, reverse=True)))
+            # あだ名の「足」は、「右足」の足ではない。1字の呼び方は、呼びかけている時だけ見る。
+            terms = "|".join(f"(?<![一-龠々ァ-ヴー]){re.escape(w)}" + ("(?=[、。！？!?…]|$)" if len(w) == 1 else "(?![一-龠々ァ-ヴー])")
+                             for w in sorted(allowed - view.state.of(who).keys(), key=len, reverse=True))
             pattern = f"(?:{'|'.join(map(re.escape, called(work, who)))})(?:{HONOR})" + (f"|{terms}" if mine and terms else "")
             if mine:
                 pattern += f"|(?:{'|'.join(re.escape(n) for n in called(work, who) if len(n) > 1)})(?=[がはをにのもと、。！？]|$)"

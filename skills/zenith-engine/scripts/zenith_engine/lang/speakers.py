@@ -5,6 +5,7 @@ import re
 from .text import bare
 
 SAY = r"(?:言|い)(?:っ|い|う|わ|え)|訊|尋|聞(?:い|き|く|こ)|答|応|返(?:し|す|っ)|呟|つぶや|叫|囁|ささや|怒鳴|笑(?:っ|い|う)|唸|うめ|続け|告げ|促|頼(?:ん|み|む)|命じ|吐き|漏ら|切り出|遮|付け足|念を押|口を開|声を"
+HONOR = "さん|さま|様|くん|君|ちゃん|殿|氏|先生|先輩|嬢|坊|っち"
 SELF = "わたくし|あたし|わたし|私|僕|ぼく|俺|おれ|わし|儂|吾輩|拙者|あたい|オレ|ボク|ワシ"
 SELF_WORD = re.compile(rf"(?<![一-龠々ァ-ヶ])({SELF})(?=たち|達|ら(?:[はがのをにも、]|$)|[はがのをにもとへでって、。…―！？!?だじゃ]|なら|なんか|自身|$)")
 FORM = {"わたし": "私", "ぼく": "僕", "おれ": "俺", "オレ": "俺", "ボク": "僕", "ワシ": "わし", "儂": "わし"}
@@ -32,8 +33,8 @@ def attribute(page, work, cast):
     subject = re.compile(rf"(?:^|[。、])\s*(?:[^。、「」]{{0,8}}、)?{name}[はがも]")
     calls = {}
     for who in cast:
-        for word in work.people[who].get("calls", {}).values():
-            calls.setdefault(word, set()).add(who)
+        for to, word in work.people[who].get("calls", {}).items():
+            calls.setdefault(word, (set(), any(n in word for n in names.get(to, ())) or bool(re.search(f"(?:{HONOR})$|[ァ-ヴー]{{2}}", word))))[0].add(who)
     spoken = [i for i, p in enumerate(page.pieces) if p.kind == "say"]
     out = {i: Voice(page.pieces[i]) for i in spoken}
 
@@ -54,7 +55,8 @@ def attribute(page, work, cast):
             m = inline.search(prev.text.rsplit("。", 1)[-1])
             if m:
                 settle(i, owner[m[1]], True, "直前の地の文")
-        users = {frozenset(who) for word, who in calls.items() if word in p.text}
+        # 「船大工の恥だ」「おれは船大工だ」は、呼びかけではない。名も敬称も入らない呼び方は、その形の時は数えない。
+        users = {frozenset(who) for word, (who, named) in calls.items() if (word in p.text if named else re.search(rf"{re.escape(word)}(?![のだでな])", p.text))}
         solo = {next(iter(u)) for u in users if len(u) == 1}
         if len(solo) == 1:
             settle(i, solo.pop(), True, "呼び方")
