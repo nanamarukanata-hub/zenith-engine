@@ -1,6 +1,7 @@
 """位置・時刻・範囲の読み方。"""
 from datetime import datetime
 import re
+import unicodedata
 
 from ..base import ZenithError, require, whole
 
@@ -60,3 +61,38 @@ def upto(value):
 def tag(value):
     chapter, scene = place(value)
     return f"第{chapter}章" + (f" 場面{scene}" if scene else "")
+
+
+DIGITS = {c: i for i, c in enumerate("〇一二三四五六七八九")}
+END = 10**9
+
+
+def _arabic(m):
+    total, now = 0, None
+    for ch in m[0]:
+        if ch in DIGITS:
+            now = (now or 0) * 10 + DIGITS[ch]
+        else:
+            total += (1 if now is None else now) * {"十": 10, "百": 100, "千": 1000}[ch]
+            now = None
+    return str(total + (now or 0))
+
+
+def point(value, where="時点"):
+    """原作の中の位置。12、'第12話'、'第4章 第2節'、'Ver.2.1' を、比べられる数の並びにする。書かれていなければ None。"""
+    if value in (None, ""):
+        return None
+    require(type(value) in (int, float, str), f"{where}：時点の形が違う（{value!r}）")
+    found = re.findall(r"\d+", re.sub("[〇一二三四五六七八九十百千]+", _arabic, unicodedata.normalize("NFKC", str(value))))
+    require(found, f"{where}：第12話、第4章 第2節、2.1 のように、数で比べられる形で書く（{value!r}）")
+    return tuple(map(int, found))
+
+
+def reached(at, now):
+    """now までに at が来ているか。「第4章」までと言えば、第4章の終わりまでを含む。どちらかが無ければ、来ているとみなす。"""
+    return at is None or now is None or at <= (*now, END)
+
+
+def ended(until, now):
+    """now の時点で、until を過ぎているか。until が「第4章」なら、第4章の間はまだ続いている。"""
+    return until is not None and now is not None and now > (*until, END)
