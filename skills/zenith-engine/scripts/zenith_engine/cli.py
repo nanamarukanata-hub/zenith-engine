@@ -443,7 +443,7 @@ def duel(a):
 
 @command("script", "台本：check 検査、ids 番号を振る、out 書き出す、read ほかの形から読む、lang 訳",
          opt("do", choices=["check", "ids", "out", "read", "lang"]), opt("files", nargs="*", help="省くと、作品の全場面と script/ の .zs"),
-         opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "play", "json"], help="md 読み合わせ、csv 収録、play 試遊"),
+         opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "ks", "play", "json"], help="md 読み合わせ、csv 収録、ks TyranoScript、play 試遊"),
          opt("--who", help="この話者の分だけ（md と csv）"), opt("--lang", help="en など。訳で書き出す"), opt("--out"))
 def script(a):
     from .script import run
@@ -454,7 +454,7 @@ def script(a):
         require(not a.work and a.files, "作品フォルダが見つからない。台本のファイルを渡す")
         work = None
     if a.do == "out":
-        require(a.form, "--as に形を書く（md csv xliff yarn ink play json）")
+        require(a.form, "--as に形を書く（md csv xliff yarn ink ks play json）")
         return run.emit(work, a.files, a.form, a.who, a.lang, a.out)
     if a.do == "read":
         return run.bring(work, a.files, a.out)

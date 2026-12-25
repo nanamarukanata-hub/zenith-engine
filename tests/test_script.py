@@ -16,7 +16,7 @@ from zenith_engine.script import from_v1, lang, out, parse, stamp, write
 from zenith_engine.script.check import check, inspect
 from zenith_engine.script.flow import transcripts
 from zenith_engine.script.read import read
-from zenith_engine.script.zs import everything, speaking
+from zenith_engine.script.zs import bare, everything, speaking
 from zenith_engine.store import Work, create
 from zenith_engine.store.commit import accept, put
 
@@ -101,6 +101,15 @@ class Notation(unittest.TestCase):
         for mark in ("=> END 朝", "=> 朝", "-> END 朝"):
             self.assertEqual([r["name"] for _, r in everything(parse(f"== a\n? 行く {mark}\n? 待つ\n{mark}\n")) if r["k"] == "end"], ["朝", "朝"])
 
+    def test_brackets_and_hidden_names(self):
+        body = "== a\n（看板（大）が消える）\n（甲）と（乙）が並ぶ。\n？？？「誰だ」 [正体:ハル]\n? 行く\n{x} ？？？（低く）「行くな」\n=> END x\n"
+        script = parse(body)
+        self.assertEqual([r["k"] for r in script["nodes"][0]["rows"]], ["stage", "tell", "say", "pick", "when", "end"])
+        self.assertEqual(bare(parse(write(script))), bare(script))
+        odd = dict(title="", vars={}, nodes=[dict(id="a", rows=[dict(k="stage", text="show at Position(x=1"), dict(k="stage", text="at(x) と (y)"), dict(k="end", name="x")])])
+        self.assertEqual(bare(parse(write(odd))), odd)
+        self.assertIn("誰だ", out.recording(script, "ハル"))
+
     def test_broken_lines_name_the_place(self):
         for bad, word in (("== a\n? 進む -> 出口\n=> END x\n", "2"), ("== a\n{x >} ハル「あ」\n=> END x\n", "2"), ("ハル「節が無い」\n", "1")):
             with self.assertRaises(ZenithError) as got:
@@ -149,7 +158,7 @@ class Formats(unittest.TestCase):
     def test_reading_back_keeps_every_path(self):
         for seed in range(60):
             script = parse(stamp(write(rand(seed)))[0])
-            for kind, make in ((".yarn", out.yarn), (".ink", out.ink)):
+            for kind, make in ((".yarn", out.yarn), (".ink", out.ink), (".ks", out.tyrano)):
                 body, left = read(make(script), kind)
                 again = parse(body)
                 self.assertEqual(left, [], (seed, kind))
@@ -157,12 +166,12 @@ class Formats(unittest.TestCase):
                 self.assertEqual(transcripts(again, 200, 6), transcripts(script, 200, 6), (seed, kind))
 
     def test_hand_written_files_play_as_in_the_real_engines(self):
-        """答えの real.json は、本物の ink（inkjs 2.4.1）と Yarn Spinner 3.3.2 で、全部の道をたどった記録。"""
+        """答えの real.json は、本物の ink（inkjs 2.4.1）、Yarn Spinner 3.3.2、TyranoScript 6.00 で、全部の道をたどった記録。"""
         real = load(DATA / "formats/real.json")
-        flat = lambda x: re.sub(r"[\s_\u0001:]", "", x)  # noqa: E731
+        flat = lambda x: re.sub(r"[\s_\u0001:「」【】｜]|《[^》]*》", "", "".join(x))  # noqa: E731
         for name, want in real.items():
-            body, left = read((DATA / "formats" / name).read_text(encoding="utf-8"), Path(name).suffix)
-            self.assertEqual(left, [], name)
+            body, left = read((DATA / "formats" / name).read_text(encoding="utf-8"), Path(name).suffix, Path(name).stem)
+            self.assertEqual([x for x in left if "文字の飾り" not in x], [], name)
             mine = {",".join(map(str, k)): ["".join(flat(w + t) for w, t in shown), [flat(w) for w in ways]] for k, (shown, ways) in transcripts(parse(body), 400, 8).items()}
             self.assertEqual(mine, {k: ["".join(map(flat, shown)), [flat(w) for w in ways]] for k, (shown, ways) in want.items()}, name)
 
@@ -176,6 +185,17 @@ class Formats(unittest.TestCase):
         self.assertIn("津久井「三日調べました。」", body)
         self.assertEqual(sorted(int(x.split("行")[0]) for x in left), [6, 12, 29, 41])
         self.assertEqual(body.count("未変換"), 3)
+
+    def test_tyranoscript(self):
+        """手書きの癖：日本語のラベル、マクロ、[if] の中の選択肢、改ページまでが1つの台詞、名を伏せた話者。"""
+        body, _ = read((DATA / "formats/station.ks").read_text(encoding="utf-8"), ".ks", "station")
+        for line in ("// 印 v1 ＝ f.切符", "駅員「お客さん、終点ですよ」 [表情:smile]", "旅人「[乗り過ごし]、ですか\\n次は」 [表情:困り]", "ホームの灯が、｜一《ひと》つだけ残っている。", "ベンチは、冷たい。",
+                     "? ベンチで待つ {!(v1, count >= 1)} -> bench", "駅員「切符が、まだですよ」", "=> END title.ks へ"):
+            self.assertIn(line, body)
+        self.assertIn("？？？「誰だ」", read("*a\n#？？？\n「誰だ」[p]\n[s]\n", ".ks")[0])
+        page = out.tyrano(parse(stamp("== a\n\\ハル「引用」\n\\;印\nハル「[角]と\\\\」\n=> END x\n")[0]))
+        for line in (";@raw\n#\nハル「引用」[p]", "\n_;印[p]", "\n\\[角]と\\\\[p]"):
+            self.assertIn(line, page)
 
     def test_reading_rejects_nothing_silently(self):
         body, left = read("=== a ===\n~ x = f(3)\nLIST m = p, q\nこんにちは。\n-> END\n", ".ink")
@@ -310,12 +330,13 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.run_("check", file)["errors"], [])
         self.assertIn("zenith script ids", self.run_("out", file, "--as", "yarn", code=2))
         self.assertEqual(self.run_("ids", file)["total"], self.run_("ids", file)["total"])
-        for form in ("md", "csv", "yarn", "ink", "play", "json"):
+        for form in ("md", "csv", "yarn", "ink", "ks", "play", "json"):
             self.assertTrue(Path(self.run_("out", file, "--as", form)["file"]).stat().st_size)
         self.assertEqual(self.run_("out", file, "--as", "xliff", "--lang", "en")["missing"], 10)
         self.assertEqual(self.run_("read", self.dir / "shop.yarn", "--out", self.dir / "again.zs")["unread"], [])
         self.assertEqual(said(parse((self.dir / "again.zs").read_text(encoding="utf-8"))), said(parse(file.read_text(encoding="utf-8"))))
         self.assertIn("もうある", self.run_("read", self.dir / "shop.yarn", code=2))
+        self.assertEqual(self.run_("read", self.dir / "shop.ks", "--out", self.dir / "ks.zs")["unread"], [])
 
     def test_same_ids_in_two_files(self):
         for name, way in (("a", "-> b"), ("b", "=> END x")):

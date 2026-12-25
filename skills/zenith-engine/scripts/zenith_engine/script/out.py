@@ -9,10 +9,11 @@ from xml.sax.saxutils import escape as xml, quoteattr
 from ..base import digest, read_text, require
 from . import expr
 from .flow import compile_, first
-from .zs import SAY, _line, everything, fingerprint, speaking, visible
+from .zs import SAY, _line, _notes, actor, escape, everything, fingerprint, leaves, speaking, visible, voiced
 
 # 読み戻す時に台詞と間違える地の文。この形には #tell を付ける。
 SPOKEN = re.compile(rf"[^:：「」。、]{{1,40}}?\s*[:：]\s*\S|(?:{SAY.pattern})$")
+RUBY = re.compile(r"｜([^｜《》\n]+)《([^《》\n]+)》|([一-龠々〆ヶ]+)《([^《》\n]+)》")
 
 
 # --- 人が読む ----------------------------------------------------------------
@@ -55,7 +56,7 @@ def sheet(script, who=None):
         return "\n".join(out).rstrip() + "\n"
     for node in script["nodes"]:
         said = [r for _, r in everything(dict(nodes=[node])) if speaking(r)]
-        mine = [n for n, r in enumerate(said) if r.get("who") == who]
+        mine = [n for n, r in enumerate(said) if r["k"] == "say" and actor(r) == who]
         if mine:
             out.append("## " + "　".join(x for x in (node["id"], node.get("place"), node.get("time")) if x) + "\n")
         for n in mine:
@@ -76,7 +77,7 @@ def recording(script, who=None):
         for _, r in everything(dict(nodes=[node])):
             if not speaking(r):
                 continue
-            if r["k"] == "say" and who in (None, r["who"]):
+            if r["k"] == "say" and who in (None, actor(r)):
                 notes = dict(r.get("notes", {}))
                 main = [notes.pop(k, "") for k in ("声", "表情", "演出")]
                 w.writerow([r.get("id", ""), f"{node['id']}_{r.get('id', '')}", node["id"], node.get("place", ""), node.get("time", ""), r["who"], r["text"], *main,
@@ -222,17 +223,6 @@ def ink(script):
         clean = lambda v: re.sub(r"([\\{}\[\]|#])", r"\\\1", v)  # noqa: E731
         return "".join(f" #{k}:{clean(v)}" for k, v in r.get("notes", {}).items()) + (" #tell" if r["k"] == "tell" and SPOKEN.match(r["text"]) else "") + (f" #id:{r['id']}" if "id" in r else "")
 
-    def goes(items):
-        """必ずどこかへ飛ぶか。"""
-        if not items:
-            return False
-        last = items[-1]
-        if last["k"] in ("jump", "end"):
-            return True
-        if last["k"] == "pick":
-            return all(goes(o["rows"]) for o in last["options"])
-        return last["k"] == "when" and "if" not in last["arms"][-1] and all(goes(a["rows"]) for a in last["arms"])
-
     def tangled(items, inside=False):
         """条件のまとまりの中に選択肢があるか。ink では、その形のままでは合流させられない。"""
         return any(r["k"] == "pick" and (inside or any(tangled(o["rows"], inside) for o in r["options"]))
@@ -296,7 +286,7 @@ def ink(script):
                 for o in r["options"]:
                     out.append(f"{pad}{'+ ' * (level + 1)}" + (f"{{ {expr.text(o['if'], 'ink')} }} " if "if" in o else "") + f"[{esc(o['text'])}{tags(o)}]")
                     out += rows(o["rows"], level + 1)
-                if not all(goes(o["rows"]) for o in r["options"]):
+                if not all(leaves(o["rows"]) for o in r["options"]):
                     out.append(f"{pad}{'- ' * (level + 1)}".rstrip())
         return out
 
@@ -308,7 +298,147 @@ def ink(script):
         body = lowered(node, names[node["id"]]) if knotted else rows(node["rows"], 0)
         out += ["", f"=== {names[node['id']]} ==="] + ([f"// @id {node['id']}"] if names[node["id"]] != node["id"] else [])
         out += [f"// @{k} {node[k]}" for k in ("place", "time") if node.get(k)]
-        out += body + ([] if knotted or goes(node["rows"]) else ["-> DONE"])
+        out += body + ([] if knotted or leaves(node["rows"]) else ["-> DONE"])
+    return "\n".join(out) + "\n"
+
+
+# 名前欄を決めていない作品（ひな形のまま）でだけ通る。読み戻す時は、このまとまりを飛ばす。
+WINDOW = """[if exp="!TYRANO.kag.stat.chara_ptext"]
+[cm]
+[clearfix]
+[start_keyconfig]
+[showmenubutton]
+[position layer="message0" page="fore" left="140" top="490" width="1000" height="210" margint="60" marginl="50" marginr="50" marginb="30" visible="true"]
+[ptext name="chara_name_area" layer="message0" color="white" size="28" bold="true" x="170" y="505"]
+[chara_config ptext="chara_name_area"]
+[layopt layer="message0" visible="true"]
+[endif]
+"""
+QUIET = ("set", "stage", "note", "reveal", "assume")
+
+
+def tyrano(script):
+    """TyranoScript。台詞1つが1ページ、選択肢は [glink]。
+
+    [if] の中から飛ぶと、戻り先の控えが溜まり続ける。だから、中で飛ぶ枝と選べる枝は、条件つきの [jump] と番地でつなぐ。
+    """
+    names, begin = safe_names(script), first(script)
+    used = set(names.values())
+    test = lambda e: expr.text(e, "js", lambda n: "f." + n)  # noqa: E731
+    goto = lambda key: "*" + names.get(key, re.sub(r"[^A-Za-z0-9_]", "_", key))  # noqa: E731
+
+    def attr(value):
+        """値は HTML として読まれ、頭の & と % は式と読まれる。"""
+        value = xml(value, {'"': "&quot;", "'": "&#39;", "`": "&#96;", "\\": "&#92;", "\n": "<br>"})
+        value = RUBY.sub(lambda m: f"<ruby>{m[1] or m[3]}<rt>{m[2] or m[4]}</rt></ruby>", value)
+        return f"<span>{value}</span>" if value[0] in "&%" else value
+
+    def ruby(m):
+        """ルビは次の1字にしか付かないので、読みを字数で割り振る。"""
+        base, kana = (m[1], m[2]) if m[1] else (m[3], m[4])
+        cut = [round(n * len(kana) / len(base)) for n in range(len(base) + 1)]
+        return "".join((f'[ruby text="{attr(kana[a:b])}"]' if a < b else "") + esc(c) for c, a, b in zip(base, cut, cut[1:], strict=False))
+
+    def esc(value):
+        return re.sub(r"[\\\[]", r"\\\g<0>", value)
+
+    def words(value):
+        """[ と \\ は逃がす。行の頭の ; # * @ _ は、_ を置くと、ただの字になる。"""
+        out, at = "", 0
+        for m in RUBY.finditer(value):
+            out, at = out + esc(value[at:m.start()]) + ruby(m), m.end()
+        out = (out + esc(value[at:])).replace("\n", "[r]")
+        return "_" + out if out[0] in ";#*@_" or out[0].isspace() else out
+
+    def spot(home):
+        n = 1
+        while f"{home}__{n}" in used:
+            n += 1
+        used.add(f"{home}__{n}")
+        return f"{home}__{n}"
+
+    def plain(rows):
+        """[if] で囲んでよいか。"""
+        return all(r["k"] not in ("jump", "end", "pick") and all(plain(a["rows"]) for a in r.get("arms", [])) for r in rows)
+
+    def sets(rows):
+        return ", ".join(f"f.{r['name']} {r['op']} {_default(r['value'])}" for r in rows)
+
+    def line(r):
+        """読み戻す時の印。話者や括弧を読み違える文には ;@raw。"""
+        who = r.get("who", "")
+        return ([f";@line{_notes(r)}"] if r.get("notes") or "id" in r else []) + ([";@raw"] if r["k"] != "option" and voiced(who, r["text"]) != (who, r["text"]) else [])
+
+    def body(items, home):
+        out = []
+        for n, r in enumerate(items):
+            kind = r["k"]
+            if kind in ("say", "tell"):
+                # 選択肢の直前の文は、ボタンが出ている間も残す。
+                ahead = next((x["k"] for x in items[n + 1:] if x["k"] not in QUIET), "")
+                out += [*line(r), f"#{r.get('who', '')}", words(r["text"]) + ("" if ahead == "pick" else "[p]")]
+            elif kind == "stage":
+                out.append(f";@stage {escape(r['text'])}")
+            elif kind == "note":
+                out.append(f"; {r['text']}")
+            elif kind in ("reveal", "assume"):
+                out.append(f";@zs {_line(r)}")
+            elif kind == "set":
+                out.append(f'[eval exp="{sets([r])}"]')
+            elif kind == "jump":
+                out.append(f'[jump target="{goto(r["to"])}"]')
+            elif kind == "end":
+                out += [f";@end {r['name']}", "#", "[s]"]
+            elif kind == "when" and all(plain(a["rows"]) for a in r["arms"]):
+                for m, arm in enumerate(r["arms"]):
+                    out.append(f'[{"elsif" if m else "if"} exp="{test(arm["if"])}"]' if "if" in arm else "[else]")
+                    out += body(arm["rows"], home)
+                out.append("[endif]")
+            elif kind == "when":
+                leave = ""
+                for m, arm in enumerate(r["arms"]):
+                    rows = arm["rows"]
+                    if "if" in arm and [x["k"] for x in rows] == ["jump"]:
+                        out.append(f'[jump target="{goto(rows[0]["to"])}" cond="{test(arm["if"])}"]')
+                        continue
+                    over = spot(home) if "if" in arm else ""
+                    out += [f'[jump target="*{over}" cond="{test(expr.negate(arm["if"]))}"]'] if over else []
+                    out += body(rows, home)
+                    if not leaves(rows) and m + 1 < len(r["arms"]):
+                        leave = leave or spot(home)
+                        out.append(f'[jump target="*{leave}"]')
+                    out += [f"*{over}"] if over else []
+                out += [f"*{leave}"] if leave else []
+            elif kind == "pick":
+                rest = []
+                for o in r["options"]:
+                    rows = o["rows"]
+                    if rows and rows[-1]["k"] == "jump" and all(x["k"] == "set" for x in rows[:-1]):
+                        way = f'target="{goto(rows[-1]["to"])}"' + (f' exp="{sets(rows[:-1])}"' if rows[:-1] else "")
+                    else:
+                        rest.append((spot(home), rows))
+                        way = f'target="*{rest[-1][0]}"'
+                    out += [*line(o), f'[glink text="{attr(o["text"])}" {way}' + (f' cond="{test(o["if"])}"' if "if" in o else "") + "]"]
+                out.append("[s]")
+                after = spot(home) if any(not leaves(rows) for _, rows in rest) else ""
+                for m, (key, rows) in enumerate(rest):
+                    out += [f"*{key}", *body(rows, home)]
+                    out += [f'[jump target="*{after}"]'] if m + 1 < len(rest) and not leaves(rows) else []
+                out += [f"*{after}"] if after else []
+        return out
+
+    out = [f";@{k} {script[k]}" for k in ("title", "box") if script.get(k)]
+    out += [f"; {n}" for n in script.get("notes", [])]
+    out += [";@about data/scenario に置き、題名の画面から [jump storage=このファイルの名] で呼ぶ。結末は [s] で止まる"]
+    out += ["[iscript]", *(f"f.{k} = {_default(v)}" for k, v in begin.items()), "[endscript]"] if begin else []
+    out += ["", ";@about 台詞の窓と名前欄。作品の側で名前欄を決めてあれば、ここは通らない", WINDOW.rstrip()]
+    start = script.get("start")
+    out += [f'[jump target="{goto(start)}"]'] if start and names.get(start) != names[script["nodes"][0]["id"]] else []
+    for node in script["nodes"]:
+        home = names[node["id"]]
+        head = "｜".join([node.get("place", ""), *([node["time"]] if node.get("time") else [])])
+        out += ["", f"*{home}" + (f"|{head}" if head else "")] + ([f";@id {node['id']}"] if home != node["id"] else [])
+        out += body(node["rows"], home) + ([] if leaves(node["rows"]) else ["[s]"])
     return "\n".join(out) + "\n"
 
 
@@ -347,4 +477,4 @@ def play(script, box=60):
     return page.replace("__TITLE__", xml(script.get("title") or "台本")).replace("__KEY__", digest(data)[:12]).replace("__DATA__", data)
 
 
-__all__ = ["sheet", "recording", "xliff", "swap", "yarn", "ink", "machine", "dump", "play"]
+__all__ = ["sheet", "recording", "xliff", "swap", "yarn", "ink", "tyrano", "machine", "dump", "play"]

@@ -1,13 +1,14 @@
-"""ほかの形の台本を読む。Yarn・ink・Twee・Ren'Py の基本の書き方。
+"""ほかの形の台本を読む。Yarn・ink・Twee・Ren'Py・TyranoScript の基本の書き方。
 
 読めない行は捨てない。覚え書きとして台本の同じ場所へ残し、行番号つきで知らせる。
 """
+from html import unescape as plain
 import json
 import re
 
 from ..base import ZenithError, require
 from . import expr
-from .zs import SAY, WHO, _row, everything, parse, stamp, write
+from .zs import SAY, WHO, _row, _tail, everything, leaves, parse, stamp, unescape, voiced, write
 
 ENDING = "終わり"
 
@@ -94,6 +95,8 @@ def assign(raw):
 def person(raw):
     """話者の名を、記法で書ける字だけにする。"""
     raw = unmask(raw).strip()
+    if raw and not raw.strip("?？"):
+        return "？？？"
     return raw if re.fullmatch(WHO, raw) else re.sub(r"[\s「」『』（）()\[\]［］{}#?？=~+\-/\\、。,.!！:：]+", "_", raw).strip("_")[:24] or "話者"
 
 
@@ -118,19 +121,6 @@ def spoken(raw, colon, tags=()):
     else:
         row = dict(k="tell", text=unmask(raw))
     return {**row, **({"notes": notes} if notes else {}), **({"id": key} if key else {})}
-
-
-def leaves(rows):
-    """必ずほかへ出るか。"""
-    rows = [r for r in rows if r["k"] != "note"]
-    if not rows:
-        return False
-    last = rows[-1]
-    if last["k"] in ("jump", "end"):
-        return True
-    if last["k"] == "pick":
-        return all(leaves(o["rows"]) for o in last["options"])
-    return last["k"] == "when" and "if" not in last["arms"][-1] and all(leaves(a["rows"]) for a in last["arms"])
 
 
 def inner(rows):
@@ -969,18 +959,333 @@ def renpy(raw):
     return finish(script, src), src.left
 
 
+# --- TyranoScript ------------------------------------------------------------
+VALUE = re.compile(r"([^ =]+)(?: *= *(?:\"([^\"]*)\"|'([^']*)'|`([^`]*)`|([^ \"'`]*)))?")
+HELD = re.compile(r"(?<![\w.])(s|t)?f\.([^\W\d][\w$]*)")
+DECOR = ("font", "resetfont", "deffont", "mark", "endmark", "nowait", "endnowait", "delay", "resetdelay", "configdelay", "graph")
+SETUP = re.compile(r"position\w*|ptext|free|plugin|preload|unload|chara_(?:new|face|layer\w*)|(?:clear|load|config|glyph)\w*|\w*(?:config|opt|button)")
+UNREAD = ("call", "return", "dialog", "edit", "commit", "sleepgame", "awakegame", "breakgame")
+
+
+def chop(line):
+    """1行を、文とタグ (名, 値, 元の字) に分ける。"""
+    out, said, i = [], "", 0
+    while i < len(line):
+        if line[i] != "[":
+            said, i = (said + line[i + 1:i + 2], i + 2) if line[i] == "\\" else (said + line[i], i + 1)
+            continue
+        start, deep, quote = i, 0, ""
+        while i < len(line):
+            c = line[i]
+            i += 1
+            if quote or c in "\"'`":
+                quote = "" if c == quote else quote or c
+            elif c in "[]":
+                deep += 1 if c == "[" else -1
+                if not deep:
+                    break
+        out += [said] if said else []
+        out.append(tag(line[start + 1:i].removesuffix("]")))
+        said = ""
+    return out + ([said] if said else [])
+
+
+def tag(raw):
+    name, _, rest = raw.strip().partition(" ")
+    return name, {m[1]: next((x for x in m.groups()[1:] if x is not None), "").strip() for m in VALUE.finditer(rest)}, raw.strip()
+
+
+def tyrano(raw, own=""):
+    """own は、このファイルの名（拡張子なし）。ほかのファイルへの移動と見分ける。"""
+    src, script, items, code, off = Source(raw), dict(title="", vars={}, nodes=[]), [], "", False
+    for n, line in enumerate(map(str.strip, src.raw)):
+        if code:
+            if code in line:
+                code = ""
+            elif code == "endscript":
+                items.append((n, ("js", {}, line)))
+        elif off or line == "/*":
+            off = line != "*/"
+        elif line[:1] in tuple(";*#"):
+            items.append((n, (line[0], {}, line[1:].strip())))
+        elif line:
+            more = [tag(line[1:])] if line[0] == "@" else chop(line.removeprefix("_"))
+            items += [(n, x) for x in more]
+            code = next(("end" + ("script" if x[0] == "iscript" else "html") for x in more if x[0] in ("iscript", "html")), "")
+
+    # マクロは、使われた所で開く。
+    macros, stream = {}, []
+    for n, x in items:
+        if x[0] == "macro":
+            macros[x[1].get("name", "")] = now = []
+        elif x[0] == "endmacro":
+            now = None
+        else:
+            (stream if not macros or now is None else now).append((n, x))
+    items, fuel = stream, 20000
+    heads = {}
+    for n, x in items:
+        if not isinstance(x, str) and x[0] == "*":
+            name, _, more = x[2].partition("|")
+            src.miss(n, "同じ名のラベルが前にもある") if name.strip() in heads else heads.update({name.strip(): more.strip()})
+    ids, swap, held, people = table(heads), {}, {}, {}
+    out, stack, options, ending, told = [], [], [], [ENDING], set()
+    page = dict(who="", face="", text="", ruby="", tight=False, meta={}, raw=False)
+    link = None
+
+    def here():
+        return stack[-1]["arms"][-1]["rows"] if stack else out
+
+    def js(value):
+        """f.印 を、記法の印の名へ。英数字で書けない名は v1 から番号を付ける。"""
+        def swapped(m):
+            if m[0] not in held:
+                held[m[0]] = {"s": "sf_", "t": "tf_"}.get(m[1], "") + m[2] if re.fullmatch(expr.NAME, m[2]) else f"v{len(held) + 1}"
+            return held[m[0]]
+        return HELD.sub(swapped, value)
+
+    def sets(value, n):
+        rows = [assign(js(x)) for x in re.split(r"[;,]", value) if x.strip()]
+        return [src.lost(n, "数と true・false の代入だけを読む")] if None in rows else [r for r in rows if r]
+
+    def say(value):
+        """[ruby] は次の1字に付く。続けて付いていれば、1つの語にまとめる。"""
+        kana, page["ruby"] = page["ruby"], ""
+        if kana:
+            m = re.search(r"｜([^｜《》]*)《([^《》]*)》$", page["text"]) if page["tight"] else None
+            page["text"] = (page["text"][:m.start()] + f"｜{m[1]}{value[0]}《{m[2]}{kana}》") if m else page["text"] + f"｜{value[0]}《{kana}》"
+        page["text"] += value[1:] if kana else value
+        page["tight"] = bool(kana) and len(value) == 1
+
+    def flush():
+        said, page["text"] = page["text"].strip(), ""
+        if not said:
+            return
+        who, said = (page["who"], said) if page["raw"] else voiced(page["who"], said)
+        who = person(people.get(who, who)) if who else ""
+        notes = {**({"表情": page["face"]} if page["face"] and page["who"] else {}), **page["meta"].get("notes", {})}
+        here().append(dict(k="say" if who else "tell", text=said, **({"who": who} if who else {}), **({"notes": notes} if notes else {}), **({"id": page["meta"]["id"]} if "id" in page["meta"] else {})))
+        page.update(meta={}, raw=False)
+
+    def words(value, n):
+        """選択肢の文。HTML を外し、ルビは記法へ。"""
+        if value[:1] in ("&", "%"):
+            src.miss(n, "変数の埋め込みは、文のまま残した")
+        value = re.sub(r"<ruby>(.*?)<rt>(.*?)</rt></ruby>", r"｜\1《\2》", re.sub(r"<br\s*/?>", "\n", value))
+        return plain(re.sub(r"<[^<>]*>", "", value)).strip()
+
+    def go(pm, n):
+        to, file = pm.get("target", "").lstrip("*"), pm.get("storage", "")
+        if file and file.removesuffix(".ks") != own:
+            return dict(k="end", name=" ".join(filter(None, [file, to, "へ"])))
+        return dict(k="jump", to=ids.get(to) or ident(to) if to else next(iter(ids.values()), "start_"))
+
+    def offer(label, pm, n):
+        given = src.cond(js(pm["cond"]), n) if pm.get("cond") else None
+        o = dict(k="option", text=label or "（文なし）", n=n, rows=[*sets(pm.get("exp", ""), n), go(pm, n)], way=[(b, len(b["arms"]) - 1) for b in stack], **({"if": given} if given else {}))
+        o.update({"id": page["meta"]["id"]} if "id" in page["meta"] else {})
+        page["meta"] = {}
+        options.append(o)
+
+    def choose():
+        """たまった選択肢を1つにまとめる。[if] の中で出した物は、その条件を付ける。"""
+        flush()
+        now = [(id(b), len(b["arms"]) - 1) for b in stack]
+        for o in options:
+            way, given = o.pop("way"), None
+            for depth, (b, k) in enumerate(way):
+                if now[depth:depth + 1] != [(id(b), k)]:
+                    for arm in b["arms"][:k]:
+                        given = expr.both(given, expr.negate(arm["if"]))
+                    given = expr.both(given, b["arms"][k].get("if"))
+            given = expr.both(given, o.get("if"))
+            o.update({"if": given} if given else {})
+        here().append(dict(k="pick", options=options[:]))
+        options.clear()
+
+    def act(n, name, pm, body):
+        nonlocal link
+        if name in ("p", "cm", "er", "ct"):
+            flush()
+        elif name == "l":
+            # 地の文は、文が終わった所のクリック待ちで1つに区切る。台詞は、改ページまでを1つの発話とみる。
+            flush() if not page["who"] and page["text"][-1:] in tuple("。！？!?…―」』）") else None
+        elif name == "r":
+            say("\n") if page["text"] else None
+        elif name == "ruby":
+            page["ruby"] = words(pm.get("text", ""), n)
+        elif name == "emb":
+            src.miss(n, "変数の埋め込みは、文のまま残した")
+            say(f"[{body}]")
+        elif name in DECOR:
+            src.miss(n, f"文字の飾り（{name}）は外した") if name not in told else None
+            told.add(name)
+        elif name == "chara_ptext":
+            flush()
+            page.update(who=pm.get("name", ""), face=pm.get("face", ""))
+        elif name == "eval":
+            here().extend(sets(pm.get("exp", ""), n))
+        elif name == "jump":
+            choose() if options else flush()
+            here().append(go(pm, n))
+        elif name == "s":
+            if options:
+                choose()
+            else:
+                flush()
+                here().append(dict(k="end", name=ending[0]))
+                ending[0] = ENDING
+        elif name in ("glink", "button", "clickable") and not pm.get("role") and (pm.get("target") or pm.get("storage")):
+            src.miss(n, "画像の選択肢は、画像の名で読んだ") if name != "glink" else None
+            offer(words(pm.get("text") or pm.get("hint") or pm.get("graphic", ""), n), pm, n)
+        elif name == "link":
+            flush()
+            link = pm
+        elif name == "endlink" and link:
+            label, page["text"] = page["text"], ""
+            offer(label.strip(), link, n)
+            link = None
+        elif name == "title" and not script["title"]:
+            script["title"] = pm.get("name", "")
+        elif name in UNREAD:
+            flush()
+            here().append(src.lost(n, "この命令は読めない"))
+        elif name not in ("iscript", "html", "endlink"):
+            if name == "chara_new" and pm.get("jname"):
+                people[pm.get("name", "")] = pm["jname"]
+            here().append(dict(k="note", text=f"[{body}]") if SETUP.fullmatch(name) else dict(k="stage", text=body))
+
+    i = 0
+    while i < len(items):
+        n, x = items[i]
+        i += 1
+        if isinstance(x, str):
+            say(x)
+            continue
+        name, pm, body = x
+        if name == ";":
+            word, _, rest = body.partition(" ")
+            flush() if word in ("@line", "@raw") else None
+            if word == "@line":
+                _, notes, key = _tail(" " + rest)
+                page["meta"] = {**({"notes": notes} if notes else {}), **({"id": key} if key else {})}
+            elif word == "@raw":
+                page["raw"] = True
+            elif word == "@end":
+                ending[0] = rest
+            elif word == "@id" and here() and here()[-1]["k"] == "mark":
+                swap[here()[-1]["name"]] = rest.strip()
+            elif word in ("@title", "@box"):
+                script[word[1:]] = int(rest) if rest.isdigit() and word == "@box" else rest
+            elif word == "@stage":
+                here().append(dict(k="stage", text=unescape(rest)))
+            elif word == "@zs":
+                here().append(_row(rest))
+            elif word != "@about" and re.search(r"\w", body):
+                here().append(dict(k="note", text=body))
+        elif name == "#":
+            flush()
+            who, _, face = body.partition(":")
+            page.update(who=who.strip(), face=face.strip())
+        elif name == "*":
+            choose() if options else flush()
+            key = ids[body.partition("|")[0].strip()]
+            here().append(dict(k="mark", name=key, n=n))
+        elif name == "js":
+            rows = [assign(js(v)) for v in re.sub(r"(?<!:)//.*$", "", body).split(";") if v.strip()]
+            src.miss(n, "JavaScript は、数と true・false の代入だけを読む") if None in rows and "js" not in told else None
+            told.update({"js"} if None in rows else ())
+            here().extend([dict(k="note", text=body)] if None in rows else [r for r in rows if r])
+        elif name in ("if", "ignore"):
+            flush()
+            if "kag.stat.chara_ptext" in pm.get("exp", ""):  # 書き出した時の、窓の用意
+                i = next((k for k in range(i, len(items)) if items[k][1][0] == "endif"), i) + 1
+                continue
+            given = src.cond(js(pm.get("exp", "")), n)
+            block = dict(k="when", arms=[{"if": given if name == "if" else expr.negate(given), "rows": []}])
+            here().append(block)
+            stack.append(block)
+        elif name in ("elsif", "else", "endif", "endignore"):
+            flush()
+            if not stack:
+                here().append(src.lost(n, "対になる [if] が無い"))
+            elif name.startswith("end"):
+                block = stack.pop()
+                if not any(a["rows"] for a in block["arms"]):
+                    here().pop()
+            else:
+                stack[-1]["arms"].append(dict(rows=[], **({"if": src.cond(js(pm.get("exp", "")), n)} if name == "elsif" else {})))
+        elif name in macros and fuel > 0:
+            fuel -= len(macros[name]) + 1
+            fill = lambda v: (pm.get(v[1:].partition("|")[0]) or v.partition("|")[2]) if v[:1] == "%" else v  # noqa: E731
+            items[i:i] = [(n, y if isinstance(y, str) else (y[0], {k: fill(v) for k, v in {**(pm if "*" in y[1] else {}), **y[1]}.items() if k != "*"}, y[2])) for _, y in macros[name]]
+        elif pm.get("cond") and name not in ("glink", "button", "clickable", "link", "p", "l", "r", "cm"):
+            flush()
+            block = dict(k="when", arms=[{"if": src.cond(js(pm["cond"]), n), "rows": []}])
+            here().append(block)
+            stack.append(block)
+            act(n, name, pm, body)
+            flush()
+            stack.pop()
+            if not block["arms"][0]["rows"]:
+                here().pop()
+        else:
+            act(n, name, pm, body)
+    choose() if options else flush()
+
+    # 最初のラベルより前。初めの値と覚え書きを外し、残れば節にする。
+    at = next((k for k, r in enumerate(out) if r["k"] == "mark"), len(out))
+    top, notes = [], [f"印 {v} ＝ {k}" for k, v in held.items() if v != k[2:]]
+    for r in out[:at]:
+        if r["k"] == "set" and r["op"] == "=" and not any(x["k"] in ("when", "pick", "jump") for x in top):
+            script["vars"][r["name"]] = r["value"]
+        else:
+            (notes if r["k"] == "note" else top).append(r["text"] if r["k"] == "note" else r)
+    script.update({"notes": notes} if notes else {})
+    if [r["k"] for r in top] == ["jump"]:
+        script["start"] = top[0]["to"]
+    node = dict(id="start_", rows=top)
+    script["nodes"] += [node] if top and "start" not in script or at == len(out) else []
+    names = {key: name for name, key in ids.items()}
+    for r in out[at:]:
+        if r["k"] == "mark":
+            if not leaves(node["rows"]):
+                node["rows"].append(dict(k="jump", to=r["name"]))
+            node = dict(id=r["name"], rows=[])
+            script["nodes"].append(node)
+        else:
+            node["rows"].append(r)
+    script["nodes"] = split(script["nodes"], src)
+    for node in script["nodes"]:
+        name = names.get(node["id"], node["id"])
+        place, _, time = heads.get(name, "").partition("｜")
+        node.update({k: re.sub(r"[｜|]", " ", v).strip() for k, v in (("place", place), ("time", time)) if v.strip()})
+        node["rows"][:0] = note_name(name, node["id"]) if node["id"] not in swap else []
+    finish(script, src)
+    for node in script["nodes"]:
+        node["id"] = swap.get(node["id"], node["id"])
+    for _, r in everything(script):
+        if r["k"] == "jump":
+            r["to"] = swap.get(r["to"], r["to"])
+    if "start" in script:
+        script["start"] = swap.get(script["start"], script["start"])
+        if script["start"] == script["nodes"][0]["id"]:
+            del script["start"]
+    return script, src.left
+
+
 # --- 入口 --------------------------------------------------------------------
-KINDS = {".yarn": yarn, ".ink": ink, ".twee": twee, ".tw": twee, ".rpy": renpy}
+KINDS = {".yarn": yarn, ".ink": ink, ".twee": twee, ".tw": twee, ".rpy": renpy, ".ks": tyrano}
 
 
 def read(raw, kind, title="", taken=()):
     """→ (記法の全文, 読めなかった行)。ID の無い台詞には、ここで振る。"""
     require(kind in KINDS, "読めるのは " + "・".join(KINDS))
-    script, left = KINDS[kind](raw.lstrip("\ufeff").replace("\r\n", "\n"))
+    script, left = KINDS[kind](raw.lstrip("\ufeff").replace("\r\n", "\n"), *([title] if kind == ".ks" else []))
     script["title"] = script.get("title") or title
     body = write(script)
     parse(body, "取り込んだ台本")
     return stamp(body, taken)[0], left
 
 
-__all__ = ["read", "yarn", "ink", "twee", "renpy", "KINDS"]
+__all__ = ["read", "yarn", "ink", "twee", "renpy", "tyrano", "KINDS"]

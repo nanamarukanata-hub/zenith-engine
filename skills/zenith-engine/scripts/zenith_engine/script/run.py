@@ -6,9 +6,10 @@ from ..check.rules import make
 from . import lang, out
 from .check import BOX, check as inspect, merge, metrics, scenes, targets
 from .read import KINDS, read
-from .zs import everything, parse, speaking, stamp
+from .zs import actor, everything, parse, speaking, stamp
 
-FORMS = {"md": ".md", "csv": ".csv", "xliff": ".xlf", "yarn": ".yarn", "ink": ".ink", "play": ".html", "json": ".json"}
+FORMS = {"md": ".md", "csv": ".csv", "xliff": ".xlf", "yarn": ".yarn", "ink": ".ink", "ks": ".ks", "play": ".html", "json": ".json"}
+MAKE = dict(yarn=out.yarn, ink=out.ink, ks=out.tyrano, play=out.play, json=out.dump)
 
 
 def gather(work, files):
@@ -70,7 +71,7 @@ def emit(work, files, form, who=None, language=None, target=None):
     whole, folder = one(work, parts), base_of(work, files)
     lost = [r["text"][:20] for _, r in everything(whole) if speaking(r) and "id" not in r]
     require(not lost or form == "play", f"ID の無い行が{len(lost)}行ある（{lost[0] if lost else ''}…）。先に `zenith script ids` で振る")
-    people = {r["who"] for _, r in everything(whole) if r["k"] == "say"}
+    people = {actor(r) for _, r in everything(whole) if r["k"] == "say"}
     require(who is None or who in people, f"話者 {who} の台詞が無い。いるのは " + "、".join(sorted(people)))
     note = {}
     if form == "xliff":
@@ -86,10 +87,8 @@ def emit(work, files, form, who=None, language=None, target=None):
             whole = out.swap(whole, have)
         if form in ("md", "csv"):
             body = out.sheet(whole, who) if form == "md" else out.recording(whole, who)
-        elif form == "json":
-            body = out.dump(whole)
         else:
-            body = getattr(out, form)(whole)
+            body = MAKE[form](whole)
     stem = (parts[0][2].stem if files else "script") + (f".{who}" if who else "") + (f".{language}" if language else "")
     path = Path(target) if target else (folder if files else work.root / "out") / (stem + FORMS[form])
     write_text(path, body)

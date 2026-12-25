@@ -9,7 +9,8 @@ WORDS = {"and": "&", "&&": "&", ",": "&", "、": "&", "or": "|", "||": "|", "not
          "lt": "<", "lte": "<=", "True": "true", "False": "false"}
 OPS = {"==": lambda a, b: a == b, "!=": lambda a, b: a != b, ">": lambda a, b: a > b, "<": lambda a, b: a < b,
        ">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b}
-STYLE = {"zs": ("{a}, {b}", "{a} | {b}", "!{a}"), "ink": ("{a} and {b}", "{a} or {b}", "not {a}"), "yarn": ("{a} and {b}", "{a} or {b}", "not {a}")}
+STYLE = {"zs": ("{a}, {b}", "{a} | {b}", "!{a}"), "ink": ("{a} and {b}", "{a} or {b}", "not {a}"), "yarn": ("{a} and {b}", "{a} or {b}", "not {a}"),
+         "js": ("{a} && {b}", "{a} || {b}", "!{a}")}
 
 
 def parse(raw):

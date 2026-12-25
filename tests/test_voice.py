@@ -11,6 +11,7 @@ from zenith_engine.base import ZenithError, load, save
 from zenith_engine.check import inspect
 from zenith_engine.direct.tickets import writer
 from zenith_engine.recall.lines import Lines
+from zenith_engine.script.read import KINDS
 from zenith_engine.store import Work
 from zenith_engine.store.commit import accept, put
 from zenith_engine.store.rights import add
@@ -146,6 +147,16 @@ class Gathering(unittest.TestCase):
             self.assertEqual((r["kind"], r["lines"], r["unknown"], r["skipped"]), want[name], name)
             self.assertTrue(all(x["characterId"] in names for x in got), name)
             self.assertTrue(Lines.read(self.put("out.jsonl", "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in got))).rows, name)
+
+    def test_every_script_kind(self):
+        """`zenith script read` で読める形なら、台詞も拾える。"""
+        want = {"road.yarn": 6, "gate.ink": 5, "cellar.twee": 2, "shop.rpy": 8, "station.ks": 6}
+        self.assertEqual({Path(x).suffix for x in want} | {".tw"}, set(KINDS))
+        for name, count in want.items():
+            got, _, (r,) = gather([ROOT / "tests/data/formats" / name])
+            self.assertEqual((r["kind"], len(got)), ("台本", count), name)
+        got, unknown, _ = gather([self.put("m.zs", "== a\n？？？「誰だ」\n？？？「俺だ」 [正体:ハル]\n=> END\n")])
+        self.assertEqual(([r["character"] for r in got], [r["text"] for r in unknown]), (["ハル"], ["誰だ"]))
 
     def test_shift_jis_table_and_round_trip_of_unknown(self):
         path = self.put("d.csv", "話者,台詞,場面,相手\nハル,時計は止まってない,店先,トワ\n,わたくしが確かめに参ります,店先,\n", "cp932")

@@ -4,7 +4,7 @@
     ~ trust = 0                                  最初の節より前は、変数の初めの値
     == shop ｜ 榊時計店 ｜ 監査前夜              節。ID・場所・時
     （看板の灯だけが消えている）                 演出
-    ハル「断るよ。」 [声:追い返す気はない] #k3f9wq  台詞
+    ハル「断るよ。」 [声:追い返す気はない] #k3f9wq  台詞。名を伏せる時は ？？？「誰だ」 [正体:ハル]
     棚の時計が、ばらばらに十時を打つ。           地の文
     ? 記録を破る {showed} +tore -> break         選択肢。条件、立てる印、行き先
         ハル「几帳面だね」                       選んだ直後（字下げ）
@@ -24,7 +24,7 @@ ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
 NODE = r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}"
 ID = re.compile(rf"(?:(?<=[」\]］])\s*|\s+)#({NODE})\s*$")
 NOTE = re.compile(r"\s*(?<!\\)[\[［]([^\[\]［］:：]{1,12})[:：]\s*([^\[\]［］]*)[\]］]\s*$")
-WHO = r"[^\s「」『』（）()\[\]［］{}#?？=~+\-/\\、。,.!！:：]{1,24}"
+WHO = r"(?:[?？]{2,6}|[^\s「」『』（）()\[\]［］{}#?？=~+\-/\\、。,.!！:：]{1,24})"
 SAY = re.compile(rf"({WHO})(?:[（(]([^（）()]*)[）)])?「(.*)」", re.S)
 SET = re.compile(rf"\$?({expr.NAME})\s*(\+=|-=|=)\s*(-?\d+|true|false|True|False)")
 END = r"=>(?:\s*END(?=\s|$))?|(?:->|→)\s*END(?=\s|$)"
@@ -50,9 +50,39 @@ def _ask(value):
     return re.sub(rf"->|→|=>|\+(?={expr.NAME})|\{{", r"\\\g<0>", escape(value))
 
 
+def asks(raw):
+    """選択肢の行か。「？？？「誰だ」」は、名を伏せた人の台詞。"""
+    return raw[0] in "?？" and not re.match(r"[?？]{2,6}[（(「]", raw)
+
+
+def actor(row):
+    """実際に話している人。名を伏せた枠は、[正体:ハル] で分かる。"""
+    return row.get("notes", {}).get("正体") or row["who"]
+
+
 def visible(value):
     """画面に出る字数。ルビの読みと印は数えない。"""
     return len(re.sub(r"《[^》]*》|｜|\s", "", value))
+
+
+def _whole(raw):
+    """最初の括弧が、行の終わりで閉じるか。閉じれば演出、「（甲）と（乙）」なら地の文。"""
+    deep = 0
+    for n, c in enumerate(re.sub(r"\\.", "  ", raw)):
+        deep += (c in "（(") - (c in "）)")
+        if deep < 1:
+            return n > 1 and n == len(raw) - 1
+    return False
+
+
+def voiced(who, said):
+    """地の文に書き込まれた「【名】台詞」「名「台詞」」を、話者と台詞に分ける。台詞の外側のかぎ括弧は外す。"""
+    m = None if who else re.fullmatch(rf"【({WHO})】\s*(.+)", said, re.S)
+    if m:
+        who, said = m[1], m[2]
+    elif not who and (m := SAY.fullmatch(said)) and not m[2]:
+        return m[1], m[3]
+    return who, re.sub("[「」]", "", said) if who and re.fullmatch(r"「[^「」\n]+」(\n「[^「」\n]+」)*", said) else said
 
 
 def _tail(raw):
@@ -126,7 +156,7 @@ def _row(raw):
         return _effect(raw[1:].strip())
     if m := re.fullmatch(rf"\+({expr.NAME})", raw):
         return dict(k="set", name=m[1], op="=", value=True)
-    if (raw[0], raw[-1]) in (("（", "）"), ("(", ")")) and not re.search(r"[（(）)]", raw[1:-1].replace("（", "", raw[1:-1].count("）"))):
+    if _whole(raw):
         return dict(k="stage", text=unescape(raw[1:-1].strip()))
     body, notes, key = _tail(raw)
     if m := SAY.fullmatch(body):
@@ -163,7 +193,7 @@ def parse(source, name="台本"):
             number, _, depth, raw = lines[i]
             deeper = i + 1 < len(lines) and lines[i + 1][2] > depth and not lines[i + 1][3].startswith("==")
             try:
-                if raw[0] in "?？":
+                if asks(raw):
                     option, sets, jump = _option(raw[1:].strip())
                     place(option, i)
                     here, inner, i = i, [], i + 1
@@ -184,7 +214,7 @@ def parse(source, name="台本"):
                     cond = None if other else expr.parse(m[1].strip().removeprefix("else ").strip() or "")
                     chained = other or m[1].strip().startswith("else ")
                     if rest:
-                        if rest[0] in "?？":
+                        if asks(rest):
                             raise Bad("選択肢の条件は、文の後ろに書く（? 文 {条件} -> 行き先）")
                         inner, i = [place(_row(rest), i)], i + 1
                     elif deeper:
@@ -200,7 +230,7 @@ def parse(source, name="台本"):
                         out.append(place(dict(k="when", arms=[arm]), here))
                     continue
                 row = place(_row(raw), i)
-                if row["k"] == "note" and out and out[-1]["k"] == "pick" and i + 1 < len(lines) and lines[i + 1][3][0] in "?？":
+                if row["k"] == "note" and out and out[-1]["k"] == "pick" and i + 1 < len(lines) and asks(lines[i + 1][3]):
                     # 選択肢の間の覚え書きで、まとまりを切らない
                     last = out[-1]["options"][-1]["rows"]
                     last.insert(next((n for n, r in enumerate(last) if not flag(r)), len(last)), row)
@@ -267,7 +297,8 @@ def _line(row):
             same = False
         return plain if same else "\\" + plain
     if kind == "stage":
-        return f"（{escape(row['text'])}）"
+        body = f"（{escape(row['text'])}）"
+        return body if _whole(body) else f"（{re.sub('[（(）)]', lambda m: chr(92) + m[0], escape(row['text']))}）"
     if kind == "set":
         value = str(row["value"]).lower() if isinstance(row["value"], bool) else row["value"]
         return f"~ {row['name']} {row['op']} {value}"
@@ -347,6 +378,19 @@ def everything(script):
     for node in script["nodes"]:
         for row in walk(node["rows"]):
             yield node, row
+
+
+def leaves(rows):
+    """必ずほかへ出るか。"""
+    rows = [r for r in rows if r["k"] != "note"]
+    if not rows:
+        return False
+    last = rows[-1]
+    if last["k"] in ("jump", "end"):
+        return True
+    if last["k"] == "pick":
+        return all(leaves(o["rows"]) for o in last["options"])
+    return last["k"] == "when" and "if" not in last["arms"][-1] and all(leaves(a["rows"]) for a in last["arms"])
 
 
 def speaking(row):

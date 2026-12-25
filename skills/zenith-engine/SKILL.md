@@ -81,7 +81,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 原作の表（呼び方・関係・能力・出来事・禁じ手）から、場面の時点で使える分だけをもらう | `zenith lore pack --file 表… --title 原作 --at 第12話 --who 甲 --who 乙 --pov 甲 --scene どんな場面か` |
 | 稿が、原作の時点・呼び方・知識・力と食い違わないかを確かめる | `zenith lore check 稿.txt --file 表… --title 原作 --at 第12話 --pov 甲`（作品の中では、`zenith lore gather 表…` で読み込めば `zenith check` に含まれる） |
 | ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
-| 収録表、翻訳、Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
+| 収録表、翻訳、TyranoScript・Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
 | 2つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |
 
 ほかは `zenith --help`。

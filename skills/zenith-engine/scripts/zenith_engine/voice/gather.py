@@ -13,6 +13,9 @@ import re
 from ..base import ZenithError, read_text, require
 from ..lang.speakers import attribute
 from ..lang.text import Page
+from ..script.read import KINDS
+from ..script.read import read as convert
+from ..script.zs import actor, everything, parse
 
 ALIAS = {
     "characterId": "characterid id 人物id",
@@ -31,7 +34,6 @@ QUOTED = re.compile(rf"[　\s]*({NAME})[　\s]*(?:[（(]([^（）()]*)[）)])?[�
 COLON = re.compile(rf"[　\s]*({NAME})[　\s]*(?:[（(]([^（）()]*)[）)])?[　\s]*[：:][　\s]*(.+)")
 CUE = re.compile(rf"[　\s]*(?:【({NAME})】|〔({NAME})〕|[（(]({NAME})[）)]|[［\[]({NAME})[］\]])[　\s]*(.*)")
 JUNK = re.compile(r"［＃[^］]*］|《[^《》]*》|[｜|](?=[^\s]+《)|<[^<>]*>|\{\\[^{}]*\}")
-SCRIPT = {".zs": "zs", ".yarn": "yarn", ".ink": "ink", ".twee": "twee", ".tw": "twee", ".rpy": "renpy"}
 LIMIT = 256 * 1024 * 1024
 
 
@@ -135,14 +137,11 @@ def novel(raw, names):
 
 
 def play(raw, kind, name):
-    from ..script.read import read as convert
-    from ..script.zs import everything, parse
-    script = parse(raw, name) if kind == "zs" else convert(raw, kind, name)
-    script = script[0] if isinstance(script, tuple) else script
+    script = parse(raw if kind == ".zs" else convert(raw, kind, name)[0], name)
     for node, row in everything(script):
         if row["k"] == "say":
             notes = "、".join(str(v) for v in row.get("notes", {}).values())
-            yield dict(character=row["who"], text=tidy(row["text"]), source=str(row.get("id") or node["id"]), scene=str(node.get("place") or node["id"]), **({"mood": notes} if notes else {}))
+            yield dict(character=actor(row).strip("?？"), text=tidy(row["text"]), source=str(row.get("id") or node["id"]), scene=str(node.get("place") or node["id"]), **({"mood": notes} if notes else {}))
 
 
 def read(path, names):
@@ -171,8 +170,8 @@ def read(path, names):
         return "字幕", subtitles(raw)
     if kind in (".ass", ".ssa"):
         return "字幕", advanced(raw)
-    if kind in SCRIPT:
-        return "台本", play(raw, SCRIPT[kind], path.stem)
+    if kind == ".zs" or kind in KINDS:
+        return "台本", play(raw, kind, path.stem)
     lines = [x for x in map(tidy, raw.split("\n")) if x]
     marked = sum(bool(QUOTED.fullmatch(x) or COLON.fullmatch(x) or CUE.fullmatch(x)) for x in lines)
     return ("書き起こし", transcript(raw)) if marked >= 3 and marked >= len(lines) * .3 else ("小説", novel(raw, names))

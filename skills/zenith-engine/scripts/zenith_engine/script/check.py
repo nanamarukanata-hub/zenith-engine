@@ -14,7 +14,7 @@ from ..store.timeline import place as place_at
 from ..store.view import View
 from . import expr
 from .flow import Tour, compile_, kinds, nodes_reached
-from .zs import SHOWN, bare, everything, parse, speaking, visible
+from .zs import SHOWN, actor, bare, everything, parse, speaking, visible
 
 BOX = 60
 
@@ -39,7 +39,7 @@ def flat(script, who_is=None):
     page, voices = Page(body), []
     at = {p.start: p for p in page.pieces if p.kind == "say"}
     for start, row in said:
-        who = (who_is or {}).get(row["who"])
+        who = (who_is or {}).get(actor(row))
         piece = at.get(start) or at.get(start + 1)
         if who and piece:
             voices.append(Voice(piece, who, True, "台本の話者"))
@@ -175,10 +175,10 @@ def scene(plan, script, work, card, lexicon):
         if p["rule"] in ("actor_unaware", "use_unknown"):
             found.append(make("actor_unaware", None, "", f"{p['at']}：{p['detail']}", "error"))
     for r in rows:
-        if r["k"] == "say" and r["who"] not in who_is:
-            found.append(make("unknown_speaker", r["at"], r["text"][:40], r["who"], row=r))
-        elif r["k"] == "say" and who_is[r["who"]] not in view.cast:
-            found.append(make("absent_person", r["at"], r["text"][:40], r["who"], row=r))
+        if r["k"] == "say" and actor(r) not in who_is:
+            found.append(make("unknown_speaker" if actor(r).strip("?？") else "masked_speaker", r["at"], r["text"][:40], actor(r), row=r))
+        elif r["k"] == "say" and who_is[actor(r)] not in view.cast:
+            found.append(make("absent_person", r["at"], r["text"][:40], actor(r), row=r))
         if r["k"] == "assume":
             plan.look(place[id(r)], ("path_missing", id(r)), lambda env, told, e=r["if"]: not expr.holds(e, env), dict(rule="path_missing", row=r, detail="{" + expr.text(r["if"]) + "}"))
     # 明かす行
@@ -204,8 +204,8 @@ def scene(plan, script, work, card, lexicon):
         row, fact = f["row"], f.get("fact")
         if row and row["k"] == "stage" and f["rule"] != "speaker_unaware":
             f = {**make("direction_leak", f["at"], f["quote"], f["detail"]), "row": row}
-        elif f["rule"] == "speaker_unaware" and row and row.get("who") and who_is.get(row["who"]) in reveals.get(fact, ()):
-            tag = f"fact:{fact}@{who_is[row['who']]}"
+        elif f["rule"] == "speaker_unaware" and row and row.get("who") and who_is.get(actor(row)) in reveals.get(fact, ()):
+            tag = f"fact:{fact}@{who_is[actor(row)]}"
             plan.look(place[id(row)], ("late", fact, id(row)), lambda env, told, tag=tag: tag not in told, dict(rule="speaker_unaware", row=row, detail=f["detail"]))
             continue
         found.append(f)
@@ -301,8 +301,8 @@ def check(parts, work=None, focus=None, cards=()):
                     if r["k"] == "assume":
                         plan.look(plan.where[id(r)], ("path_missing", id(r)), lambda env, told, e=r["if"]: not expr.holds(e, env),
                                   dict(rule="path_missing", row=r, detail="{" + expr.text(r["if"]) + "}"))
-                    if names and r["k"] == "say" and r["who"] not in names:
-                        mine.append(make("unknown_speaker", r["at"], r["text"][:40], r["who"], row=r))
+                    if names and r["k"] == "say" and actor(r) not in names:
+                        mine.append(make("unknown_speaker" if actor(r).strip("?？") else "masked_speaker", r["at"], r["text"][:40], actor(r), row=r))
         if focus is None or card and card["id"] == focus:
             mine += boxes(script, script.get("box") or (work and work.config.get("box")) or BOX)
         found += [dict(f, scene=card["id"] if card else None) for f in mine]
@@ -331,7 +331,7 @@ def metrics(tour, script, cast=None):
     lines, arrive = {}, {}
     for node, row in everything(script):
         if row["k"] == "say":
-            lines[row["who"]] = lines.get(row["who"], 0) + 1
+            lines[actor(row)] = lines.get(actor(row), 0) + 1
         if row["k"] == "jump":
             arrive.setdefault(row["to"], []).append(node["id"])
     size = tour.lengths()
