@@ -88,6 +88,15 @@ def point(value, where="時点"):
     return tuple(map(int, found))
 
 
+def tick(value, where="clocks"):
+    """原作の時計。時点だけか、{"at": 時点, "ver": 版}。(比べられる時点, 版, 書いてある通りの時点) を返す。"""
+    if isinstance(value, dict):
+        require(set(value) <= {"at", "ver"}, f"{where}：書けるのは at と ver だけ")
+        require(isinstance(value.get("ver", ""), str), f"{where}：ver は文字列")
+        return point(value.get("at"), where), value.get("ver", ""), str(value.get("at") or "")
+    return point(value, where), "", "" if value is None else str(value)
+
+
 def reached(at, now):
     """now までに at が来ているか。「第4章」までと言えば、第4章の終わりまでを含む。どちらかが無ければ、来ているとみなす。"""
     return at is None or now is None or at <= (*now, END)

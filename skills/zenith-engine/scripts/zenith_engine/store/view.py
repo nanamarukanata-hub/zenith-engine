@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 
 from ..base import norm, require
 from .state import fold
-from .timeline import place, upto
+from .timeline import ended, place, point, reached, tick, upto
 from .work import LAYER, LEVEL
 
 
@@ -28,8 +28,8 @@ def resolve(work, at, branch=None):
             dropped[key] = "other_branch"
             continue
         if layer == "canon":
-            now = clocks[f["work"]]
-            inside = f.get("from", 0) <= now <= f.get("until", 10**9)
+            now = tick(clocks[f["work"]])[0]
+            inside = reached(point(f.get("from")), now) and not ended(point(f.get("until")), now)
             refs = evidence(work, f)
         else:
             inside = place(f.get("from", 0)) <= at <= upto(f.get("until", 10**8))

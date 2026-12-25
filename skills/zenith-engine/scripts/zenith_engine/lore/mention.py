@@ -20,10 +20,12 @@ JOIN = "いきぎしちりみびえけげせてれめべっんさ"
 PLAIN = "長短高低白黒赤青古若深浅重軽強弱熱寒暗明太細広狭遠近速早遅甘苦辛痛丸薄厚固硬柔汚醜鋭鈍良悪大小多少"
 TOKEN = re.compile(rf"[{SOLID}]+(?:(?:(?<![{PLAIN}])い|(?!い)[{JOIN}])(?=[一-龠々])[一-龠々]+)*")
 COUNT = re.compile(rf"[〇一二三四五六七八九十百千万]+(?:{COUNTERS}|日目|年前|人目)")
-DOING = re.compile(r"(?:さ(?:れ|せ)|し(?:た|て|、|。|$)|する|すれ|せ(?:ず|ぬ|よ))")
+# 名詞の前にくっつきやすい、時や様子の言葉。
+LEAD = re.compile("(?:毎朝|毎晩|毎夜|毎日|毎週|毎月|毎年|今朝|今夜|今日|昨夜|昨晩|昨日|翌朝|翌日|深夜|早朝|明朝|明日|夜中|当時|現在|以前|最近|突然|結局|実際|全員|一度|二度|再度)(?=.)")
+DOING = re.compile(r"を?(?:さ(?:れ|せ)|し(?:た|て|、|。|$)|する|すれ|せ(?:ず|ぬ|よ))|を(?:行|おこな|働|繰り返|続け)")
 OKURI = re.compile("[いうえきくけぎぐげしすせちつてっにぬねびぶべみむめりるれんわらかがさざただなばまえっ]")
 PARTICLE = re.compile("(?:[をはへやも]|の(?![むみまめ])|に(?![げ])|が(?![りるれっ])|で(?![るき])|と(?![すしさけくぶりれ])|か(?:ら|、|。|$)|まで|より|など|だ(?:$|[。、った])|である)")
-CLOSING = re.compile(r"(?:である|であった|だった|です|だ|という(?:こと|事実)?|こと|(?:が|も)(?:いる|ある|いた|あった))?[。]?$")
+CLOSING = re.compile(r"(?:である|であった|だった|です|だ|に(?:なる|なった|就く|つく)|という(?:こと|事実)?|こと|(?:が|も)(?:いる|ある|いた|あった))?[。]?$")
 # 「〜とは、思いもしない」は、知らないだけで、中身は起きること。
 FACT = re.compile(r"(?:と(?:は|も)?|こと(?:を|は|に|も)?|の(?:を|は|に)?)、?[^。「」]{0,24}?(?:思いもし(?:な|ま)|思わな|知らな|知らず|知る由|知るよし|気づ(?:か|いてい)な|気付(?:か|いてい)な|忘れ|覚えてい|後悔|悔や)")
 TALE = re.compile(r"噂|うわさ|評判|伝説|作り話|まるで|夢の|もしや|まさか|疑(?:い|っ|わ)|信じ(?:ていな|られな|な)")
@@ -31,6 +33,7 @@ MODAL = re.compile(r"らしい|かもしれ|かも知れ|だろう|でしょう|
 ASK = re.compile(r"(?:か|のか|の|って)?[？?]|(?:か|かな|かしら|だろうか|のか)[。、…―]*$")
 IFFY = re.compile(r"もし|万一|万が一|たとえ|仮に")
 DENY = re.compile(rf"[かがさざたなばまらわいえきぎけげしじせぜちてでにねびべみめりれこ]{{0,3}}(?:ない|なかった|なく(?!て(?:は|も))|ず(?:に|、|。|と)|ぬ(?![ぁ-ん])|ません)(?=[{SOLID}ぁ-ん。、…」]|$)")
+MYSELF = rf"(?<![一-龠々])(?:{SELF})(?![一-龠々])"
 GENERIC = "人|方|身|者|男|女|猫|犬|奴|やつ|ひと|の|こと|はず|わけ|ん"
 
 
@@ -41,6 +44,7 @@ class Unit:
     keys: frozenset     # 言い換えの札
     shapes: frozenset   # 本文に出る形
     weight: float
+    soft: frozenset = frozenset()   # 「焼け落ちる」の「焼ける」。これだけなら、少し弱い当たり
 
 
 def shapes(keys):
@@ -56,7 +60,7 @@ def verbs(stem, tail):
     return out
 
 
-def unit(kind, word, lexicon, extra=(), weight=None):
+def unit(kind, word, lexicon, extra=(), weight=None, part=()):
     keys = {word, *extra}
     if kind != "verb" and word not in lexicon.same:
         # 「元飼い猫」の「飼い猫」のように、後ろのまとまりが辞書にあれば、それで引く。
@@ -64,8 +68,15 @@ def unit(kind, word, lexicon, extra=(), weight=None):
     for w in list(keys):
         for base in {w, *lexicon.base.get(w, ())}:
             keys |= lexicon.key(base)
+    soft = {k for w in part for k in lexicon.key(w)} if any(w in lexicon.same for w in part) else set(part)
     weight = weight or {"verb": 1.2, "head": 1.2}.get(kind, 1.0 if len(word) > 1 else .7)
-    return Unit(kind, word, frozenset(keys), shapes(keys), weight)
+    return Unit(kind, word, frozenset(keys), shapes(keys), weight, frozenset(soft) - keys)
+
+
+def first(word):
+    """熟した動詞の前半を、もとの形にする。「焼け落ち」→ 焼く・焼ける。"""
+    m = re.match(rf"([一-龠々]+)([{JOIN}])[一-龠々]", word)
+    return verbs(m[1], m[2]) if m else ()
 
 
 def cut(body, lexicon):
@@ -84,6 +95,7 @@ def cut(body, lexicon):
             continue
         run, j = m[0], m.end()
         i = j
+        run = LEAD.sub("", run, count=1) if LEAD.match(run) else run
         number = COUNT.match(run)
         if number:
             out.append(("noun", number[0], (), .5))
@@ -127,36 +139,43 @@ def units(text, lore, lexicon):
         if word not in seen:
             seen.add(word)
             nominal = n == last and kind == "noun" and not any(p[0] == "verb" for p in pieces)
-            out.append(unit("head" if nominal else kind, word, lexicon, extra, weight))
+            out.append(unit("head" if nominal else kind, word, lexicon, extra, weight, first(word) if kind == "verb" else ()))
     return out
 
 
 class Line:
     """稿の1文。語、出てくる人物、すぐ前までの人物、話し手。"""
 
-    def __init__(self, piece, lore, lexicon, voice):
+    def __init__(self, piece, lore, lexicon, voice, me=None):
         self.piece, self.text, self.kind, self.voice = piece, piece.text, piece.kind, voice
-        self.words = lexicon.words(piece.text)
+        source = norm(piece.text)
+        self.words = {w for part, a, b, _ in lexicon.find(source) if len(part) > 1 or not re.search("[一-龠々]", source[max(0, a - 1):a] + source[b:b + 1])
+                      for w in {part, *lexicon.base.get(part, ())}}
         self.flat = plain(piece.text)
         self.grams = {self.flat[i:i + n] for n in range(2, 9) for i in range(len(self.flat) - n + 1)}
         self.people = lore.named(piece.text)
+        me = voice.who if voice else me
+        if me:
+            taken = {i for _, a, b, _ in self.people for i in range(a, b)}
+            self.people = sorted([*self.people, *((me, x.start(), x.end(), x[0]) for x in re.finditer(MYSELF, piece.text) if x.start() not in taken)], key=lambda p: p[1])
         self.here = {w for w, *_ in self.people}
         self.near, self.past = [], []      # 近い前の文に出た人物（新しい順）と、すぐ前の文
-        if voice and voice.who and re.search(SELF, piece.text):
-            self.here.add(voice.who)
+        self.memo = {}                     # 部品ごとの当たり。同じ語は、多くの行に出る
 
 
-def read(page, lore, lexicon, voices, calls=None):
-    """本文を Line の並びにする。calls は、話し手ごとの {呼び方: 人物}。"""
+def read(page, lore, lexicon, voices, calls=None, pov=None):
+    """本文を Line の並びにする。calls は、話し手ごとの {呼び方: 人物}。地の文の一人称は、視点人物のこと。"""
     out, last = [], []
     by = {v.piece.start: v for v in voices}
     said = {s.start: by.get(p.start) for p in page.pieces if p.kind == "say" for s in page.sentences if p.start <= s.start < p.end}
     for s in page.sentences:
         voice = said.get(s.start) if s.kind == "say" else None
-        line = Line(s, lore, lexicon, voice)
+        line = Line(s, lore, lexicon, voice, None if s.kind == "say" else pov)
         for word, who in ((calls or {}).get(voice.who, {}) if voice and voice.who else {}).items():
-            if word in s.text:
+            for x in re.finditer(rf"(?<![{SOLID}]){re.escape(word)}", s.text):
                 line.here.add(who)
+                if not any(a <= x.start() < b for _, a, b, _ in line.people):
+                    line.people = sorted([*line.people, (who, x.start(), x.end(), word)], key=lambda p: p[1])
         line.near = [w for w, para in last if s.para - para <= 3]
         line.past = [x for x in out[-2:] if s.para - x.piece.para <= 1]
         out.append(line)
@@ -169,19 +188,49 @@ def has(u, line):
     """その部品が、この文にあるか。0〜1。長い語は、一部だけでも少し認める。"""
     if u.kind == "who":
         return 1.0 if u.word in line.here else .8 if u.word in line.near[:3] else 0
+    key = (u.kind, u.word, u.keys)
+    if key not in line.memo:
+        line.memo[key] = _has(u, line)
+    return line.memo[key]
+
+
+def _has(u, line):
     if u.keys & line.words or u.shapes & line.grams or any(len(s) > 8 and s in line.flat for s in u.shapes):
         return 1.0
     if len(u.word) == 1 and u.kind != "verb" and re.search(rf"(?<![一-龠々]){re.escape(u.word)}(?![一-龠々])", line.flat):
         return 1.0
+    if u.soft & line.words or any(k in line.grams for k in shapes(u.soft)):
+        return .7
     if re.fullmatch(f"[{SOLID}]{{3,}}", u.word):
         if u.word[-2:] in line.grams or len(u.word) > 3 and u.word[:2] in line.grams or re.search(rf"(?:この|その|あの|当)、?{re.escape(u.word[-1])}(?![一-龠々])", line.flat):
             return .6
     return 0
 
 
+class Where:
+    """どの文に、どの語があるか。資料の行ごとに全部の文を見なくて済むようにする。"""
+
+    def __init__(self, lines):
+        self.post, self.kept = {}, {}
+        for n, line in enumerate(lines):
+            for g in {*line.grams, *line.words, *line.flat}:
+                self.post.setdefault(g, set()).add(n)
+
+    def near(self, u):
+        """その部品がありそうな文の番号。取りこぼさない範囲で絞る。"""
+        key = (u.kind, u.word, u.keys)
+        if key not in self.kept:
+            want = {*u.keys, *u.soft, *shapes(u.soft), *(s[:8] for s in u.shapes), u.word, u.word[:2], u.word[-2:], u.word[-1:]}
+            self.kept[key] = set().union(*(self.post[w] for w in want if w in self.post))
+        return self.kept[key]
+
+    def lines(self, units):
+        return sorted(set().union(*(self.near(u) for u in units if u.kind != "who")))
+
+
 def spot(u, line):
     """部品が文のどこにあるか。元の文の位置。"""
-    found = [s for s in (*u.shapes, *(w for w in line.words if w in u.keys), u.word) if s in line.text]
+    found = [s for s in (*u.shapes, *(w for w in line.words if w in u.keys), u.word) if s in line.text] or [s for s in shapes(u.soft) if s in line.text]
     if not found:
         return None
     word = max(found, key=len)
@@ -219,9 +268,9 @@ def about(line, a, b, who, lore):
     """「XはYである」のYが、本人のこととして言われているか。「先生は怪異だ」「怪異の先生」。"""
     after = line.text[b:]
     for w, x, y, _ in line.people:
-        if w == who and (y <= a and re.match("(?:って|とは)?[はがもの]|って", line.text[y:]) or x >= b and re.match("(?:の|である|だった)$", line.text[b:x] or "の")):
-            return bool(re.match(r"(?:だ|な|で|じゃ|なん|として|と(?:いう|は)|、|。|」|$)", after)) or x >= b
-    return who in (line.near[:1] or [None]) and bool(re.match(r"(?:だ|な(?:ん|の)|で(?:ある|す|も)|じゃ)", after))
+        if w == who and (y <= a and re.match("(?:って|とは|に)?[はがもの]|って", line.text[y:]) or x >= b and re.match("(?:の|である|だった)$", line.text[b:x] or "の")):
+            return bool(re.match(r"(?:だ|な|で|じゃ|なん|として|と(?:いう|は)|に(?:な|就|つ)|[がも](?:い|お|あ|居|有)|、|。|」|$)", after)) or x >= b
+    return who in (line.near[:1] or [None]) and bool(re.match(r"(?:だ|な(?:ん|の)|で(?:ある|す|も)|じゃ|に(?:な|就))", after))
 
 
 def mention(row_units, line, lore, least=.6):

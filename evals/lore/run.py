@@ -1,6 +1,6 @@
 """作品知識の照合を測る。仕込んだ傷をいくつ見つけるかと、正しい稿で何回鳴るか。
 
-    python evals/lore/run.py            仕込んだ傷（調整用42・確認用21）と、公有の小説3作の自然な本文
+    python evals/lore/run.py            仕込んだ傷（調整用65・確認用21）と、公有の小説3作の自然な本文
     python evals/lore/run.py --reveal   確認用の中身も出す（検査を直し終えてから使う）
 
 小説の本文は、初回だけ青空文庫から .work/ へ取る。確認用は件数だけを出し、中身を見て検査を直さない。
@@ -17,13 +17,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "skills/zenith-engine/scripts"))
 from zenith_engine.lang.lexicon import Lexicon  # noqa: E402
-from zenith_engine.lang.speakers import attribute  # noqa: E402
 from zenith_engine.lang.text import Page  # noqa: E402
 from zenith_engine.lore.audit import clashes  # noqa: E402
 from zenith_engine.lore.book import Lore  # noqa: E402
 from zenith_engine.lore.gather import gather  # noqa: E402
-from zenith_engine.lore.match import Match  # noqa: E402
-from zenith_engine.voice.gather import Cast  # noqa: E402
+from zenith_engine.lore.match import alone  # noqa: E402
 
 DOC = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
 LEXICON = Lexicon()
@@ -41,15 +39,7 @@ def pack(key):
 
 
 def check(rows, body, cast, pov, clocks):
-    lore = Lore(rows, clocks)
-    page = Page(body)
-    who = {w: lore.person(w) for w in [*cast, pov]}
-    crew = Cast({w: lore.names[w] for w in who.values()})
-    for r in lore.get("call"):
-        if r.who in crew.people:
-            crew.people[r.who]["calls"][r.to] = r.say
-    voices = attribute(page, crew, list(dict.fromkeys(who[w] for w in cast)))
-    return Match(lore, page, voices, [who[w] for w in cast], who[pov], LEXICON).run()
+    return alone(Lore(rows, clocks), body, cast, pov, LEXICON)[1]
 
 
 def planted():

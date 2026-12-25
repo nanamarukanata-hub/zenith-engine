@@ -5,7 +5,7 @@ import json
 import re
 
 from ..base import ZenithError, norm, read_text, require
-from ..store.timeline import ended, point, reached
+from ..store.timeline import ended, point, reached, tick
 
 GRADE = {"official": "公式", "spec": "仕様", "guess": "推測", "if": "IF", "dropped": "廃棄", "": "区分なし"}
 FIRM = ("official", "")          # 作中の事実として使ってよい区分
@@ -54,10 +54,9 @@ def short(name, aka):
 class Lore:
     def __init__(self, rows, clocks=None, names=None):
         """clocks は {原作名: 時点}。版も選ぶなら {原作名: {"at": 時点, "ver": 版}}。names は、作品の人物ID → 呼び名。"""
-        self.now, self.ver, self.troubles, self.rows = {}, {}, [], []
+        self.now, self.ver, self.when, self.troubles, self.rows = {}, {}, {}, [], []
         for title, value in (clocks or {}).items():
-            value = value if isinstance(value, dict) else dict(at=value)
-            self.now[title], self.ver[title] = point(value.get("at"), f"{title}の時点"), value.get("ver", "")
+            self.now[title], self.ver[title], self.when[title] = tick(value, f"{title}の時点")
         self.names, self.self, self.home = {}, defaultdict(set), {}
         self.owner = {}
         for who, words in (names or {}).items():
@@ -137,10 +136,27 @@ class Lore:
         """いまの時点で、その人が知っているか。"""
         return row.known is None or who in row.known and reached(row.known[who], self.clock(row))
 
+    def works(self):
+        """[(原作名, 時点, 版)]。時点が空なら、先の出来事を止められない。"""
+        return [(w, self.when.get(w, ""), self.ver.get(w, "")) for w in dict.fromkeys(r.work for r in self.rows)]
+
     def debut(self, who):
-        """初登場の時点。複数の行があれば、いちばん早いもの。書かれていなければ None。"""
-        found = [r.at for r in self.get("person", None, who=who)]
-        return None if not found or None in found else min(found)
+        """初登場を書いた人物の行。複数の行があれば、いちばん早いもの。書かれていなければ None。"""
+        if "debut" not in self._kept:
+            first = {}
+            for r in self.get("person", None):
+                old = first.get(r.who, r)
+                first[r.who] = None if old is None or r.at is None else min(old, r, key=lambda x: x.at)
+            self._kept["debut"] = first
+        return self._kept["debut"].get(who)
+
+    def units(self, row, lexicon):
+        """行の文を部品に分けたもの。何度も使うので、一度だけ分ける。"""
+        from .mention import units
+        key = ("units", row.id)
+        if key not in self._kept:
+            self._kept[key] = units(row.text, self, lexicon)
+        return self._kept[key]
 
     def pattern(self):
         """本文から人物の名を拾う形。漢字や片仮名の並びの途中には当てない。"""
@@ -176,6 +192,20 @@ def read(paths):
                 require(isinstance(row, dict) and row.get("kind") and row.get("id"), f"{path} {n}行目：kind と id が要る。`zenith lore gather` で作り直す")
                 out.append(row)
     return out
+
+
+def load(paths, title=""):
+    """読み込み済みの JSONL でも、元の表でも受ける。(資料の行, 読めなかった行)"""
+    from .gather import gather
+    rows, left = [], []
+    for path in paths:
+        first = next((x for x in read_text(path).split("\n") if x.strip()), "") if str(path).endswith(".jsonl") else ""
+        if '"id"' in first and '"kind"' in first:
+            rows += read([path])
+        else:
+            more, less, _ = gather([path], title)
+            rows, left = rows + more, left + less
+    return rows, left
 
 
 def of(work):

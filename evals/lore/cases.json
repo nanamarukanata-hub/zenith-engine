@@ -1,16 +1,15 @@
 {
  "schema": 1,
- "packs": {
-  "a": {"split": "dev", "title": "硝子の灯台", "files": ["people.md", "calls.csv", "ties.tsv", "powers.csv", "events.tsv", "never.md", "post.json"]},
-  "b": {"split": "holdout", "title": "鉄紺の怪異部", "files": ["club.json", "never.csv"]}
- },
+ "packs": {"a": {"split": "dev", "title": "硝子の灯台", "files": ["people.md", "calls.csv", "ties.tsv", "powers.csv", "events.tsv", "never.md", "post.json"]}, "b": {"split": "holdout", "title": "鉄紺の怪異部", "files": ["club.json", "never.csv"]}, "c": {"split": "dev", "title": "朱門の料理番", "files": ["kitchen.json", "table.csv", "skills.jsonl", "history.csv"]}},
  "drafts": {
   "a1": {"pack": "a", "pov": "ツバメ", "cast": ["ツバメ", "イオリ", "コトリ", "縞"], "clocks": {"硝子の灯台": "第4章 第2節", "夜間郵便局": "第16話"}},
   "a2": {"pack": "a", "pov": "ガレン", "cast": ["ガレン", "ツバメ", "白露", "黒瀬"], "clocks": {"硝子の灯台": "第4章 第2節", "夜間郵便局": "第16話"}},
   "a3": {"pack": "a", "pov": "コトリ", "cast": ["コトリ", "御影", "縞"], "clocks": {"硝子の灯台": "第4章 第2節", "夜間郵便局": "第16話"}},
   "a4": {"pack": "a", "pov": "ツバメ", "cast": ["ツバメ", "イオリ", "白露", "黒瀬", "コトリ"], "clocks": {"硝子の灯台": "第6章 第2節", "夜間郵便局": "第21話"}},
   "b1": {"pack": "b", "pov": "ハナ", "cast": ["ハナ", "レン", "御子柴"], "clocks": {"鉄紺の怪異部": "第10話"}},
-  "b2": {"pack": "b", "pov": "レン", "cast": ["レン", "千代", "影法師"], "clocks": {"鉄紺の怪異部": "第10話"}}
+  "b2": {"pack": "b", "pov": "レン", "cast": ["レン", "千代", "影法師"], "clocks": {"鉄紺の怪異部": "第10話"}},
+  "c1": {"pack": "c", "pov": "李蘭", "cast": ["李蘭", "張大膳", "白雲"], "clocks": {"朱門の料理番": "第11話"}},
+  "c2": {"pack": "c", "pov": "李蘭", "cast": ["李蘭", "玉環", "鴉"], "clocks": {"朱門の料理番": "第11話"}}
  },
  "cases": [
   {"id": "a-call-1", "draft": "a1", "kind": "call", "edits": [["「榊原先輩、いまの見えましたか」", "「イオリさん、いまの見えましたか」"]]},
@@ -75,6 +74,29 @@
   {"id": "b-never-3", "draft": "b1", "kind": "never", "edits": [["　ハナは受話器を置かなかった。向こうで、まだ誰かが息をしている。", "　ハナは自分から電話を切った。向こうの息が、それで途切れた。"]]},
   {"id": "b-clash-1", "pack": "b", "kind": "clash", "rows": [{"kind": "fact", "work": "鉄紺の怪異部", "who": "水城ハナ", "attr": "年齢", "say": "16歳", "class": "公式", "src": "第4話"}]},
   {"id": "b-clash-2", "pack": "b", "kind": "clash", "rows": [{"kind": "event", "work": "鉄紺の怪異部", "text": "旧校舎の大鏡が、夜中に割れる", "at": "第9話", "class": "公式", "src": "第9話"}]},
-  {"id": "b-clash-3", "pack": "b", "kind": "clash", "rows": [{"kind": "tie", "work": "鉄紺の怪異部", "who": "九条マコト", "to": "朝霧レン", "say": "兄", "at": "第15話", "class": "公式", "src": "第17話"}]}
+  {"id": "b-clash-3", "pack": "b", "kind": "clash", "rows": [{"kind": "tie", "work": "鉄紺の怪異部", "who": "九条マコト", "to": "朝霧レン", "say": "兄", "at": "第15話", "class": "公式", "src": "第17話"}]},
+  {"id": "c-call-1", "draft": "c1", "kind": "call", "edits": [["「李蘭、すまないが", "「料理番、すまないが"]]},
+  {"id": "c-call-2", "draft": "c1", "kind": "call", "edits": [["「白雲様、またお食事を", "「書記官様、またお食事を"]]},
+  {"id": "c-call-3", "draft": "c2", "kind": "call", "edits": [["「坊や、そこへお座り」", "「李蘭、そこへお座り」"]]},
+  {"id": "c-early-1", "draft": "c1", "kind": "early", "edits": [["　東の蔵の方で、犬が吠えた。", "　東の蔵が焼けてから、犬の声もしなくなった。"]]},
+  {"id": "c-early-2", "draft": "c1", "kind": "early", "edits": [["　渡り廊下に明かりが見えて、", "　皇帝が崩御して、夜の明かりは半分に減った。その廊下から、"]]},
+  {"id": "c-early-3", "draft": "c2", "kind": "early", "edits": [["「皇太后様の厨房じゃ」", "「沈皇后の厨房じゃ」"]]},
+  {"id": "c-early-4", "draft": "c1", "kind": "early", "edits": [["　夜の厨房には、火の落ちた竈の匂いが残っている。", "　李蘭が牢に入れられる、三月前の夜のことだった。"]]},
+  {"id": "c-early-5", "draft": "c2", "kind": "early", "edits": [["「料理長です」\n「なら、料理長に訊くんだな」", "「料理長です。厨房を追い出される前に」\n「なら、料理長に訊くんだな」"]]},
+  {"id": "c-unaware-1", "draft": "c1", "kind": "unaware", "edits": [["「眠れん」", "「小僧は女だからな。夜の番は代わってやる」と張が言った。"]]},
+  {"id": "c-unaware-2", "draft": "c1", "kind": "unaware", "edits": [["あの床の下に、何かあるのだろうか。", "厨房の床下には、外へ出る抜け道がある。"]]},
+  {"id": "c-unaware-3", "draft": "c1", "kind": "unaware", "edits": [["「白雲様、またお食事を抜きましたね」", "「白雲様は先帝の落胤なのですから、お食事を抜かないでください」と李蘭は言った。"]]},
+  {"id": "c-locked-1", "draft": "c1", "kind": "locked", "edits": [["　李蘭は紙を受け取って、竈の残り火に近づけた。", "　李蘭は火読みで、竈の残り火から昨日の献立を読んだ。"]]},
+  {"id": "c-locked-2", "draft": "c2", "kind": "locked", "edits": [["　李蘭は噛んだ分を布に包んだ。捨てるのではない。", "　李蘭は影渡りを使って、庭へ出た。"]]},
+  {"id": "c-unsure-1", "draft": "c2", "kind": "unsure", "edits": [["鴉は布の端を引き上げて、", "鴉は張大膳の息子だから、厨房のことに詳しい。布の端を引き上げて、"]]},
+  {"id": "c-unsure-2", "draft": "c1", "kind": "unsure", "edits": [["「書き写す物が多くてね」", "「満腹度が足りないのは、わかっているよ」"]]},
+  {"id": "c-unsure-3", "draft": "c2", "kind": "unsure", "edits": [["「わたしは料理番です。毒見ではありません」", "「わたしには許嫁がおります。死ぬわけにはいきません」と李蘭は言った。"]]},
+  {"id": "c-unsure-4", "draft": "c2", "kind": "unsure", "edits": [["男が一人、壁にもたれている。", "男が一人、壁にもたれている。玉環が去年の暮れに雇った、鴉という男だ。"]]},
+  {"id": "c-never-1", "draft": "c1", "kind": "never", "edits": [["　白雲は腰掛けに座り、懐から", "　白雲は注がれた酒を一息に飲んで、懐から"]]},
+  {"id": "c-never-2", "draft": "c1", "kind": "never", "edits": [["「塩が違う」", "「上出来だ、小僧」\n　張は、はじめて弟子を褒めた。"]]},
+  {"id": "c-never-3", "draft": "c2", "kind": "never", "edits": [["　玉環の手が、茶碗の上で止まった。", "　玉環は、李蘭の淹れた茶を飲み干した。"]]},
+  {"id": "c-never-4", "draft": "c2", "kind": "never", "edits": [["「名前なら、ない」", "「鴉だ」\n　鴉は、自分から名乗った。"]]},
+  {"id": "c-clash-1", "pack": "c", "kind": "clash", "rows": [{"kind": "event", "work": "朱門の料理番", "text": "厨房の大鍋が、何者かに盗み出される", "at": "第7話", "src": "第7話"}]},
+  {"id": "c-clash-2", "pack": "c", "kind": "clash", "rows": [{"kind": "tie", "work": "朱門の料理番", "who": "張大膳", "to": "李蘭", "say": "師匠", "src": "第2話"}]}
  ]
 }

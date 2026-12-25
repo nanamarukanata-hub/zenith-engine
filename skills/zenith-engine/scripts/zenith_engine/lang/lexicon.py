@@ -21,11 +21,17 @@ ROW = {"う": "わいうえおっ", "く": "かきくけこい", "す": "さし�
        "ぶ": "ばびぶべぼん", "ぐ": "がぎぐげごい", "る": "らりるれろっ"}
 
 
+# 漢字1字に「る」が付く一段の動詞。「出た」「見て」のように、語幹が仮名で終わらない。
+SHORT = "出見着寝居得経似煮診観視看射鋳獲来"
+
+
 def forms(word):
     """動詞の活用形の頭。「直す」は直さ・直し…、「作り替える」は作り替え。"""
     if len(word) < 2 or word[-1] not in ROW or not re.search(r"[一-龠々]|^[ぁ-ん]{3}", word):
         return []
     stem = word[:-1]
+    if word[-1] == "る" and stem[-1] in SHORT and not re.search("[一-龠々]", stem[-2:-1]):
+        return [stem + c for c in "たてなまよられるずぬ"]
     if word[-1] == "る" and re.search(r"[いきしちにひみりぎじびえけせてねへめれげぜでべ]$", stem) and len(stem) > 1:
         return [stem]
     return [stem + c for c in ROW[word[-1]]]

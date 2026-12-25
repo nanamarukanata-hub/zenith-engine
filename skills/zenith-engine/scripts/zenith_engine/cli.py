@@ -326,6 +326,76 @@ def voice_(a):
     return dict(matches.compare(book, rows), 話者不明=len(unknown))
 
 
+@command("lore", "作品知識：gather 原作の表を読み込む、pack 場面に要る分を束ねる、check 稿と突き合わせる、audit 資料どうしの食い違い、find 言葉で引く",
+         opt("do", choices=["gather", "pack", "check", "audit", "find"]), opt("paths", nargs="*", metavar="ファイル", help="gather は資料（CSV・TSV・JSON・YAML・Markdown の表）、check は稿、find は探す言葉"),
+         opt("--file", action="append", help="使う資料。読み込み済みの JSONL でも、元の表でもよい。省くと作品の lore/"), opt("--title", default="", help="原作の名前。資料に書いてあれば要らない"),
+         opt("--at", action="append", default=[], metavar="時点", help="どこまで進んだ所か。「第12話」。原作が複数なら「原作=第12話」"),
+         opt("--ver", action="append", default=[], metavar="版", help="漫画版、アニメ版など。原作が複数なら「原作=版」"),
+         opt("--who", action="append", default=[], help="場面に出る人物。人数だけ書く"), opt("--pov", help="視点人物。知らないことを伏せる"),
+         opt("--scene", default="", help="どんな場面か"), opt("--count", type=int, default=8, help="出来事をいくつ出すか"), opt("--out", help="書き出し先"))
+def lore_(a):
+    from .lore import audit as audits, book as books, gather as sources, match as matches, pack as packs
+    try:
+        work = work_of(a)
+    except ZenithError:
+        require(not a.work, f"{a.work}：作品フォルダではない")
+        work = None
+    clocks = dict(work.config.get("clocks", {})) if work else {}
+    names = {who: work.names(who) for who in work.people} if work else {}
+    if a.do == "gather":
+        require(a.paths, "読み込む資料のファイルを書く")
+        require(a.out or work, "--out に、書き出し先を書く")
+        rows, left, report = sources.gather(a.paths, a.title)
+        out = Path(a.out) if a.out else work.root / "lore" / f"{a.title or Path(a.paths[0]).stem}.jsonl"
+        require(not out.exists(), f"{out} がもうある。--out で別の名前にするか、消してから読み直す")
+        if rows:
+            write_text(out, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+        rest = out.with_name(out.stem + ".未変換.tsv")
+        if left:
+            write_text(rest, sources.ask(left))
+        made = books.Lore(rows, clocks, names)
+        loose = [w for w, when, _ in made.works() if not when]
+        count = Counter(packs.KIND[r["kind"]] for r in rows)
+        return dict(書き出し=str(out) if rows else None, 行=len(rows), 内訳=dict(count), 資料=report, 食い違い=audits.audit(made)["食い違い"][:20] or "なし",
+                    **({"未変換": f"{len(left)}件。{rest} を見て、表を直して読み直す"} if left else {}),
+                    **({"次": f"zenith.json の clocks に、どこまで進んだ所かを書く：{'、'.join(f'「{w}」' for w in loose)}"} if work and loose else {}))
+    if a.file:
+        rows, left = books.load(a.file, a.title)
+        require(rows, "資料から、使える行が1つも読めない。`zenith lore gather` で、読めなかった理由を見る")
+    else:
+        require(work and books.of(work), "原作資料が無い。`--file 資料` を渡すか、作品フォルダで `zenith lore gather` を動かす")
+        rows, left = books.read(sorted((work.root / "lore").glob("*.jsonl"))), []
+    titles = list(dict.fromkeys(r["work"] for r in rows))
+    for given, key in ((a.at, "at"), (a.ver, "ver")):
+        for x in given:
+            title, _, value = x.rpartition("=")
+            require(not title or title in titles, f"資料に無い原作：{title}（あるのは {'、'.join(titles)}）")
+            for t in [title] if title else titles:
+                old = clocks.get(t, {})
+                clocks[t] = {**(old if isinstance(old, dict) else dict(at=old)), key: value}
+    lore = books.Lore(rows, clocks, names)
+    if a.do == "pack":
+        made = packs.bundle(lore, a.who, a.pov, a.scene, a.count)
+        if a.out:
+            write_text(a.out, made)
+        return dict(書き出し=a.out, 字数=len(made)) if a.out else made
+    if a.do == "audit":
+        return dict(audits.audit(lore), **({"読めなかった行": [f"{x['file']} {x['where']}：{x['why']}" for x in left]} if left else {}))
+    if a.do == "find":
+        require(a.paths, "探す言葉を書く")
+        return dict(found=packs.find(lore, " ".join(a.paths), a.count))
+    require(a.paths, "突き合わせる稿のファイルを書く")
+    from .check.rules import make
+    out = []
+    for path in a.paths:
+        body = read_text(path)
+        cast = a.who or list(dict.fromkeys(lore.name(w) for w, *_ in lore.named(body)))
+        page, found = matches.alone(lore, body, cast, a.pov)
+        out += [dict(file=Path(path).name, line=page.line(at), rule=rule, what=make(rule)["title"], quote=quote, detail=detail, fix=make(rule)["fix"]) for rule, at, _, quote, detail, _ in found]
+    return dict(時点=[f"{w}：{ver} {when or '指定なし'}".replace("： ", "：") for w, when, ver in lore.works()], 登場=a.who or "本文から拾った", warnings=out or "なし",
+                **({} if a.pov else {"注意": "--pov が無いので、地の文が視点人物の知らないことを書いていても分からない"}))
+
+
 @command("duel", "書き手を伏せた2稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
          opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2稿、ballot は2稿ずつ、count は集めた答え"),
          opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),

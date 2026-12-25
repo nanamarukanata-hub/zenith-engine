@@ -7,7 +7,10 @@ import json
 from ..base import read_text, require, section
 from ..check import claims
 from ..check.gap import planned
+from ..lang.lexicon import Lexicon
 from ..lang.text import Page
+from ..lore import pack
+from ..lore.book import of as lore_of
 from ..recall.index import of_work
 from ..store.commit import drafts
 from ..store.timeline import place, tag
@@ -54,6 +57,24 @@ def spoken(work, view, who, count=5, room=260):
     return [f"- 台詞{made['lines']}行から数えた話し方：" + "／".join(made["habits"])] + (["- 実際の台詞。言い回しは写さず、切り出し方と止め方をまねる：" + "　".join(said)] if said else [])
 
 
+def source(work, view, who):
+    """原作資料にある、いまの時点の関係・力・しないこと。人物表で決めてある項目は、そちらを使う。"""
+    lore, p = lore_of(work), work.people[who]
+    if lore is None:
+        return []
+    settled = [title for title, key in (("呼び方", "calls"), ("一人称", "self")) if p.get(key)]
+    return [f"- 原作での{x}" for x in pack.person(lore, who, view.cast, view.pov, settled)]
+
+
+def happened(work, view, count=5):
+    """視点人物が知っている、この場面に近い原作の出来事。"""
+    lore, c = lore_of(work), view.card
+    if lore is None:
+        return []
+    scene = " ".join([c["goal"], c.get("turn", ""), c.get("place", ""), *(b["do"] for b in c["beats"])])
+    return [f"{r.text}（{r.work} {r.when}）" for r in pack.events(lore, view.cast, view.pov, scene, count, Lexicon(work.words))]
+
+
 def person(work, view, who):
     p = work.people[who]
     out = [f"\n**{p['name']}**" + (f"（{p['role']}）" if p.get("role") else "") + ("　＝視点人物" if who == view.pov else "")]
@@ -64,7 +85,7 @@ def person(work, view, who):
                          ("使わない言葉", "、".join(p.get("avoid", [])))):
         if value:
             out.append(f"- {title}：{value}")
-    return out + spoken(work, view, who)
+    return out + source(work, view, who) + spoken(work, view, who)
 
 
 def background(work, view, card, room):
@@ -109,6 +130,7 @@ def writer(work, card, extra=None, room=600):
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]
     out += lines(f"{work.name(view.pov)}が知っていて、この場面で使うこと", [facts[k]["text"] for k in named if k in view.active])
     out += lines("背景。必要な時だけ、説明せずに使う", background(work, view, card, room))
+    out += lines("原作で、もう起きていること。ここに無い原作の出来事は、書かない", happened(work, view))
     away = [n for w in work.people if w not in view.cast for n in work.names(w)]
     covers = [c for k, mode in view.secrets.items() if mode in ("hidden", "held", "reader_only") and k in view.active and view.known[k] & set(view.cast)
               for c in [facts[k]["secret"].get("cover")] if c and not any(n in c for n in away)]

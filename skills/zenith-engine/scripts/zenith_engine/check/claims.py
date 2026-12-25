@@ -7,6 +7,7 @@ from collections import Counter
 from ..base import digest, load, norm, require, save, shape
 from ..lang.kana import numbers
 from ..lang.lexicon import Lexicon
+from ..lore.book import FIRM, of as lore_of
 from ..recall.index import Index, of_work, terms
 from ..store.view import View
 from .rules import make
@@ -55,6 +56,8 @@ def sheet(work, card, body, view=None):
                                       *(f"{work.name(t)}を「{w}」と呼ぶ" for t, w in p.get("calls", {}).items() if t in view.cast)) if x)
         if voice:
             ask(f"voice:{who}", f"{work.name(who)}の話し方：{voice}。これに反する台詞があるか", MATCH)
+    for key, question, choices in source(work, view, body):
+        ask(key, question, choices)
     for key, before in view.stock_before.items():
         if work.stock[key]["name"] in body or any(key in b.get("spend", {}) or key in b.get("gain", {}) for b in card["beats"]):
             ask(f"stock:{key}", f"{work.stock[key]['name']}は、場面の始めに {before} ある。本文を読むと、終わりにいくつ残るか。value に数で答える", value="数か null")
@@ -64,6 +67,36 @@ def sheet(work, card, body, view=None):
     ask("new", "上の正本とカードに無い、後の話を縛る新しい事実（家族、過去、地名、組織、能力、約束、名前）を全部挙げる。描写のための小物は挙げない",
         items="[{\"text\": \"…\", \"quote\": \"…\"}]")
     return dict(scene=card["id"], draft=mark(body), items=items)
+
+
+def source(work, view, body, near=5):
+    """原作資料からの問い。言い換えて書かれた分は、機械では拾いきれないので、確かめる役に見てもらう。"""
+    lore = lore_of(work)
+    if lore is None:
+        return
+    lexicon = Lexicon(work.words)
+
+    def close(rows):
+        """本文と関わりの深いものだけに絞る。"""
+        rows = {r.id: r for r in rows}
+        return [rows[k].text for k, _ in Index({k: r.text for k, r in rows.items()}, lexicon).search(body, near)] if rows else []
+
+    events = [r for r in lore.get("event", None) if not r.words]
+    ahead = close(r for r in events if lore.phase(r) == "later")
+    if ahead:
+        yield "lore-early", "原作のこの時点では、次のことはまだ起きていない。起きたこと、決まっていることとして書いた所があるか：" + "／".join(ahead), ("yes", "no")
+    for who in view.cast:
+        blind = close(r for r in events if r.grade in FIRM and lore.phase(r) == "now" and not lore.aware(r, who))
+        if blind:
+            yield f"lore-unaware:{who}", f"{work.name(who)}は、次のことを知らない。知っている前提で話すか動く所、{work.name(who)}の視点の地の文が明かしている所があるか：" + "／".join(blind), ("yes", "no")
+    unsure = close(r for r in events if r.grade in ("guess", "dropped"))
+    if unsure:
+        yield "lore-unsure", "次のことは、確かめられていない推測か、採用されなかった設定。事実として書いた所があるか：" + "／".join(unsure), ("yes", "no")
+    for who in view.cast:
+        limits = [f"{r.say}は、{r.limit}" for r in lore.get("power", who=who) if r.limit and r.grade in FIRM and r.say in body]
+        rules = [r.text for r in lore.get("never", who=who) if r.grade in FIRM] + limits
+        if rules:
+            yield f"lore:{who}", f"原作の{work.name(who)}：{'／'.join(rules)}。これを破っている所があるか", MATCH
 
 
 def told(work, card):
@@ -146,6 +179,8 @@ def judge(work, card, body, answers):
             j.add("speaker_unaware", a, name, fact=name)
         elif kind in ("fact", "state", "voice") and answer == "conflict":
             j.add({"fact": "fact_conflict", "state": "state_conflict", "voice": "voice_conflict"}[kind], a, f"{name}：{a.get('note', '')}")
+        elif kind in ("lore-early", "lore-unaware", "lore-unsure") and answer == "yes" or kind == "lore" and answer == "conflict":
+            j.add({"lore": "lore_never"}.get(kind, kind.replace("-", "_")), a, "：".join(x for x in (work.name(name) if name else "", a.get("note", "")) if x))
         elif kind == "stock":
             value = a.get("value")
             if isinstance(value, str):

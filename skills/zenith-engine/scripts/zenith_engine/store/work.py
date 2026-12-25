@@ -3,7 +3,7 @@ from pathlib import Path
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
 from .journal import Journal
-from .timeline import clock, moment, place, span  # noqa: F401
+from .timeline import clock, moment, place, point, span, tick  # noqa: F401
 
 KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules")
 THREADS = ("clue", "promise", "question", "deadline", "motif")
@@ -62,9 +62,10 @@ def check_config(doc):
     for key in ("author", "publisher", "identifier", "language"):
         if key in doc:
             text(doc[key], f"zenith.json：{key}")
+    require(isinstance(doc.get("clocks", {}), dict), 'zenith.json：clocks は {"原作の名前": "第12話"} の形')
     for name, limit in doc.get("clocks", {}).items():
-        ident(name, "clocks")
-        whole(limit, f"clocks.{name}")
+        text(name, "clocks")
+        tick(limit, f"clocks.{name}")
     return doc
 
 
@@ -166,7 +167,7 @@ class Work:
                 require(refs and set(refs) <= self.sources.keys(), f"{at}.sources：sources に無い出典がある")
             for edge in ("from", "until"):
                 if edge in f:
-                    whole(f[edge], f"{at}.{edge}") if layer == "canon" else place(f[edge], f"{at}.{edge}")
+                    point(f[edge], f"{at}.{edge}") if layer == "canon" else place(f[edge], f"{at}.{edge}")
 
     def _threads(self):
         for key, t in self.threads.items():

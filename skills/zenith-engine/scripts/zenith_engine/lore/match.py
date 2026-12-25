@@ -3,7 +3,9 @@ from collections import defaultdict
 import re
 
 from ..lang.lexicon import Lexicon
-from ..lang.text import bare
+from ..lang.speakers import attribute
+from ..lang.text import Page, bare
+from ..voice.gather import Cast
 from .book import FIRM, HONOR, SOLID
 from . import mention as m
 
@@ -11,22 +13,37 @@ USE = re.compile(r"で|を(?:使|つか|放|かけ|掛|仕掛|唱|試|見せ|発
 SHOUT = re.compile(r"怒鳴|叫|喚|吼|声を(?:荒|張り上げ)|怒声|絶叫")
 SORRY = re.compile(r"すまな|すまん|済まな|すみませ|すいませ|ごめん|申し訳|申しわけ|悪かった|許して|お詫び|謝る")
 POLITE = re.compile(r"(?:です|ます|ました|ません|でした|ください|ございます|でしょう)(?:[よねかわが]*)[。！？!?、…]*$")
-VOWEL = dict(zip("わかがさたなばまら", "うくぐすつぬぶむる", strict=True))
+PLAIN = dict(zip("わかがさたなばまら", "うくぐすつぬぶむる", strict=True))
+MASU = dict(zip("いきぎしちにびみり", "うくぐすつぬぶむる", strict=True))
+HAIL = r"(?:^|[、。！？!?…―　\s]|おい|なあ|ねえ|よう|おう|やあ|さあ|ほら|こら)"
 
 
 def positive(text):
     """「海に入らない」→「海に入る」。禁じ手を、やってしまった時の形に直す。打ち消しで終わっていなければ None。"""
     text = re.sub(r"[。\s]+$", "", text)
-    text = re.sub(r"(?:のは|は|を)?(?:禁止|厳禁|禁物)$", "ない", text)
-    hit = re.search(r"(.)(?:ない|ません|ぬ|まい)$", text)
+    ban = re.fullmatch(r"(.+?)(?:(?:の|こと)?(?:は|を|も)?、?(?:絶対に?|決して)?(?:しない|禁止|厳禁|禁物|だめ|ダメ|NG)|ことは(?:決して|絶対に?)?(?:ない|できない)|(?<=[てで])は(?:いけない|ならない|だめ|ダメ))", text)
+    if ban:
+        body = ban[1]
+        return body if re.search(r"[うくぐすつぬぶむるてで]$", body) else body + "する"
+    hit = re.search(r"(.)(ない|ません|ぬ|まい)$", text)
     if not hit:
         return None
-    head, last = text[:hit.start(1)], hit[1]
-    if last == "し":
+    head, last, how = text[:hit.start(1)], hit[1], hit[2]
+    if last == "し" and (how != "ません" or re.search("[一-龠々]{2}$|を$", head)) or last == "せ" and how == "ぬ":
         return re.sub(r"を$", "", head) + "する"
-    if last == "ま":
-        return positive(head[:-1] + {"き": "か", "し": "さ", "ち": "た", "り": "ら", "み": "ま", "び": "ば", "ぎ": "が", "い": "わ"}.get(head[-1:], head[-1:]) + "ない") if head else None
-    return head + VOWEL[last] if last in VOWEL else text[:hit.end(1)] + "る"
+    if how == "まい" and last in PLAIN.values():
+        return head + last
+    return head + (MASU if how == "ません" else PLAIN).get(last, last + "る")
+
+
+def alone(lore, body, cast, pov=None, lexicon=None):
+    """作品フォルダを使わずに、本文だけを突き合わせる。話者は、名前と呼び方から当てる。"""
+    page, who = Page(body), [lore.person(w) for w in dict.fromkeys(cast)]
+    crew = Cast({w: lore.names[w] for w in dict.fromkeys([*who, *([lore.person(pov)] if pov else [])])})
+    for r in lore.get("call"):
+        if r.who in crew.people:
+            crew.people[r.who]["calls"][r.to] = r.say
+    return page, Match(lore, page, attribute(page, crew, who), who, lore.person(pov) if pov else None, lexicon).run()
 
 
 class Match:
@@ -37,7 +54,8 @@ class Match:
         calls = defaultdict(dict)
         for r in lore.get("call"):
             calls[r.who][r.say] = r.to
-        self.lines = m.read(page, lore, self.lexicon, voices, calls)
+        self.lines = m.read(page, lore, self.lexicon, voices, calls, pov)
+        self.where = m.Where(self.lines)
         self.seen, self.out = set(), []
 
     def add(self, rule, line, a, b, detail, row):
@@ -45,12 +63,6 @@ class Match:
         if (rule, row.id) not in self.seen:
             self.seen.add((rule, row.id))
             self.out.append((rule, line.piece.start + a, line.piece.start + b, line.text[:60], detail, row.id))
-
-    def units(self, row):
-        key = ("units", row.id)
-        if key not in self.lore._kept:
-            self.lore._kept[key] = m.units(row.text, self.lore, self.lexicon)
-        return self.lore._kept[key]
 
     def words(self, row, line):
         """目印の語が、そのまま出ているか。片仮名は、長い語の一部には当てない。"""
@@ -65,7 +77,10 @@ class Match:
         """この文が、その行のことを言っているか。(開始, 終了, 言われ方)。"""
         if row.words:
             return self.words(row, line)
-        found = m.mention(self.units(row), line, self.lore)
+        found = m.mention(self.lore.units(row, self.lexicon), line, self.lore)
+        if found and m.negative(row.text):
+            # 「目が見えない」という行なら、稿の「見えた」は逆のこと、「見えない」がそのこと。
+            return *found[1:3], {"said": "denied", "denied": "said"}.get(found[3], found[3])
         return found and found[1:]
 
     # --- 呼び方 ----------------------------------------------------------------
@@ -77,11 +92,13 @@ class Match:
         for (_, to), by in table.items():
             for r in (r for rows in by.values() for r in rows):
                 fixed.setdefault(r.say, set()).add(to)
-        shape = re.compile("|".join(f"(?<![{SOLID}]){re.escape(w)}(?![{SOLID}]|{HONOR})" for w in sorted(fixed, key=len, reverse=True)) or "(?!)")
+        # 「料理番」「小僧」のような普通の言葉の呼び方は、呼びかけている時だけ数える。「わたしは料理番です」は、呼び方ではない。
+        plain = {w for w, whom in fixed.items() if not re.search(rf"(?:{HONOR})$", w) and not any(n in w for to in whom for n in lore.names[to] if n not in fixed or n == to)}
+        shape = re.compile("|".join(f"(?<![{SOLID}]){re.escape(w)}" + ("(?=[、。！？!?…―　」]|$)" if w in plain else f"(?![{SOLID}]|{HONOR})") for w in sorted(fixed, key=len, reverse=True)) or "(?!)")
         for v in self.voices:
             line = next((x for x in self.lines if x.piece.start >= v.piece.start), None)
             text = bare(v.piece.text)
-            used = [(to, x[0]) for x in shape.finditer(text) for to in sorted(fixed[x[0]])]
+            used = [(to, x[0]) for x in shape.finditer(text) if x[0] not in plain or re.search(f"{HAIL}$", text[:x.start()]) for to in sorted(fixed[x[0]])]
             text = shape.sub(lambda x: "　" * len(x[0]), text)
             # 姓名をそろえて言うのは、名乗りか、話題に出しただけのことが多い。
             used += [(who, word) for who, _, _, word in lore.named(text) if who in targets and not (len(word) > 3 and word.startswith(lore.names[who][0]) and lore.names[who][0] not in fixed)]
@@ -119,18 +136,15 @@ class Match:
     def events(self):
         lore = self.lore
         for who in lore.names:
-            debut = lore.debut(who)
-            row = next((r for r in lore.get("person", None, who=who)), None)
-            if row and lore.phase(row) == "later" and debut:
+            row = lore.debut(who)
+            if row and lore.phase(row) == "later":
                 line = next((x for x in self.lines if who in {w for w, *_ in x.people}), None)
                 if line and who not in self.cast:
                     a, b = next((a, b) for w, a, b, _ in line.people if w == who)
                     self.add("lore_early", line, a, b, f"{lore.name(who)}の初登場は{row.when}（{row.label()}）", row)
-        for row in lore.get("event", None) + lore.get("fact", None):
-            if row.kind == "fact":
-                continue
+        for row in lore.get("event", None):
             phase = lore.phase(row)
-            for line in self.lines:
+            for line in self.lines if row.words else [self.lines[n] for n in self.where.lines(lore.units(row, self.lexicon))]:
                 hit = self.said(row, line)
                 if not hit:
                     continue
@@ -217,7 +231,7 @@ class Match:
         if done is None:
             return None
         if re.search("名(?:前)?(?:を|で)呼ぶ", done):
-            found = [(a, b) for who, a, b, _ in line.people if who != row.who] if mine else []
+            found = [(a, b) for who, a, b, _ in self.lore.named(line.text) if who != row.who] if mine else []
             return found[0] if found else None
         if re.search("謝る|詫びる|謝罪", done):
             hit = SORRY.search(line.text) if mine else None

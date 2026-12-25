@@ -75,7 +75,7 @@ def convert(item, hint, base):
         cell["call"] = cell.pop("aka")
     kind = SECTION.get(str(cell.pop("kind", "")).strip().lower()) or hint
     kind = kind or next((k for k in ("call", "tie") if k in cell and "to" in cell), None) or ("fact" if "attr" in cell and "value" in cell else None)
-    kind = kind or ("person" if {"aka", "self"} & cell.keys() else None) or next((k for k in ("power", "never", "event") if k in cell), "person" if "who" in cell else None)
+    kind = kind or ("person" if {"aka", "self"} & cell.keys() else None) or next((k for k in ("power", "never", "event") if k in cell), "person" if "who" in cell and "to" not in cell else None)
     if kind is None:
         return None
     row = {k: split(cell[k]) if k in MANY else flat(cell[k]) for k in ORDER if k in cell and k != "kind"}
