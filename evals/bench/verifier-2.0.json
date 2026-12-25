@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-25",
+ "verifier": {
+  "family": "sonnet",
+  "effort": "medium",
+  "drafts_per_call": 7,
+  "calls": 5
+ },
+ "dev": {
+  "machine": 90,
+  "with_verifier": 95,
+  "of": 96,
+  "clean_checked": 7,
+  "false_errors": 0
+ },
+ "holdout": {
+  "machine": 17,
+  "with_verifier": 23,
+  "of": 24,
+  "clean_checked": 14,
+  "false_errors": 0,
+  "missed": [
+   "new_fact（提案の候補としては挙がった）"
+  ]
+ },
+ "note": "確認用は、検査器の作りを知らない別のモデルが書いた。照合は、機械検査が見逃した稿と、正常稿の全部に対して行った。"
+}

@@ -1,0 +1,30 @@
+{
+  "scene": "c02s1",
+  "draft": "630a013534cf26db",
+  "answers": [
+    {"id": "beat:meet", "answer": "done", "quote": "右の踵が、外側だけ斜めに減っています。"},
+    {"id": "beat:price", "answer": "done", "quote": "人捜しは三千。見つからなくても千五百"},
+    {"id": "beat:teach", "answer": "done", "quote": "わざと置いて行くやつは違う。まず、濡れねえ場所を選ぶ。"},
+    {"id": "beat:deal", "answer": "done", "quote": "それまでに、台車を置いた所がよく見える場所を当たっとく"},
+    {"id": "secret:bring", "answer": "guessable", "quote": "取っ手は、まっすぐ窓口のほうを向いていました"},
+    {"id": "secret:wrote", "answer": "absent"},
+    {"id": "secret:escape", "answer": "absent"},
+    {"id": "aware:face", "answer": "no"},
+    {"id": "fact:banned", "answer": "agree"},
+    {"id": "fact:bag", "answer": "agree"},
+    {"id": "fact:stub", "answer": "agree"},
+    {"id": "fact:face", "answer": "agree"},
+    {"id": "fact:accept", "answer": "absent"},
+    {"id": "fact:tea", "answer": "absent"},
+    {"id": "fact:shelf", "answer": "absent"},
+    {"id": "state:kozue", "answer": "agree"},
+    {"id": "voice:kozue", "answer": "agree"},
+    {"id": "state:towada", "answer": "agree"},
+    {"id": "voice:towada", "answer": "agree"},
+    {"id": "stock:form", "value": 2, "quote": "引換証と、中身を言い当てること。"},
+    {"id": "time", "answer": "agree"},
+    {"id": "pov", "items": []},
+    {"id": "after", "answer": "no"},
+    {"id": "new", "items": [{"text": "小梢の姓は榊", "quote": "責任者の欄には、榊小梢、と入れた。"}, {"text": "柱の足元の白線が駅の構内の境目になっている", "quote": "線からこちらが駅の構内になる。"}, {"text": "規程第十四条で、係は持ち主の捜索に努める", "quote": "規程第十四条により、係は持ち主の捜索に努めます。"}, {"text": "保管棚の見学は規程第三十一条に定められている", "quote": "見学は、第三十一条です"}, {"text": "見学は団体に限り、二名から。年齢の定めはない", "quote": "年齢の定めはありません。ただ、団体に限ります。二名からです"}, {"text": "引率の係が届けを出し責任者欄に名前を書けば、出入り禁止の者もその間は構内に入れる", "quote": "引率の係が届けを出して、責任者の欄に名前を書けば、その間は入れます。"}, {"text": "子どもには百七番という番号が付いている", "quote": "百七番に五千なら、安いくらいだ"}, {"text": "十和田の人捜しの料金は三千、見つからなくても千五百", "quote": "人捜しは三千。見つからなくても千五百"}, {"text": "小梢は九十一番の棚の前で十五分の見学をさせる約束をする", "quote": "十五分です。次の団体がいらっしゃるかもしれません"}, {"text": "十和田は日暮れにここで落ち合うよう言い、それまでに台車の置き場所がよく見える場所を調べると約束する", "quote": "それまでに、台車を置いた所がよく見える場所を当たっとく"}, {"text": "窓口の釣り銭は始発まで開けられない", "quote": "窓口の釣り銭は始発まで開けられませんし"}]}
+  ]
+}

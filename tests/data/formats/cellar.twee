@@ -1,0 +1,34 @@
+:: StoryTitle
+地下の扉
+
+:: StoryData
+{ "ifid": "D674C58C-DEFA-4F70-B7A2-27742230C0FC", "format": "SugarCube", "start": "廊下" }
+
+:: StoryInit
+<<set $lamp to false>>
+<<set $steps to 0>>
+
+:: 部屋 [dark]
+<<if $lamp>>
+灯りが壁を照らした。
+<<elseif $steps gte 2>>
+目が慣れてきた。
+<<else>>
+何も見えない。
+<</if>>
+<<set $steps += 1>>
+[[もう少し待つ->部屋]]
+<<if $lamp or $steps gt 2>>[[床の扉を開ける|地下]]<</if>>
+
+:: 廊下 {"position":"100,100"}
+ハル「灯りは持ったかい」
+津久井: 持ってません。
+[[灯りを取る->部屋][$lamp to true]]
+[[部屋<-そのまま入る]]
+<<link "帰る" "おしまい">><<set $steps to 9>><</link>>
+
+:: 地下
+階段が[[下へ続いている->おしまい]]。
+
+:: おしまい
+ここまで。

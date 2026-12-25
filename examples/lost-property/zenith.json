@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "title": "忘れ物の持ち主",
+  "form": "novel",
+  "person": "first",
+  "style": "一人称、常体。小梢が窓口で見たことだけを、少しずれた生真面目さで語る。物の見分けは細かく、人の顔は書けない。",
+  "length": [1300, 2400],
+  "branch": "main",
+  "commercial": true
+}

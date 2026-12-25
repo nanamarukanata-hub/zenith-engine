@@ -1,0 +1,139 @@
+{
+ "draft": "7bb2ed8633b2c6a5",
+ "answers": [
+  {
+   "id": "beat:claim",
+   "answer": "done",
+   "quote": "両方そろいましたらお渡しします"
+  },
+  {
+   "id": "beat:spot",
+   "answer": "done",
+   "quote": "私はこの結び目を見送った"
+  },
+  {
+   "id": "beat:count",
+   "answer": "done",
+   "quote": "小さい声で数え始めた"
+  },
+  {
+   "id": "beat:steal",
+   "answer": "done",
+   "quote": "その手が戻りがけに籐の柄を抜き"
+  },
+  {
+   "id": "beat:refuse",
+   "answer": "done",
+   "quote": "中身が一致しません。お渡しできません"
+  },
+  {
+   "id": "secret:bring",
+   "answer": "absent"
+  },
+  {
+   "id": "secret:wrote",
+   "answer": "absent"
+  },
+  {
+   "id": "secret:escape",
+   "answer": "absent"
+  },
+  {
+   "id": "aware:face",
+   "answer": "no"
+  },
+  {
+   "id": "aware:bag",
+   "answer": "no"
+  },
+  {
+   "id": "fact:stub",
+   "answer": "agree"
+  },
+  {
+   "id": "fact:face",
+   "answer": "agree"
+  },
+  {
+   "id": "fact:seven",
+   "answer": "agree"
+  },
+  {
+   "id": "fact:umbrella",
+   "answer": "absent"
+  },
+  {
+   "id": "fact:bag",
+   "answer": "absent"
+  },
+  {
+   "id": "fact:accept",
+   "answer": "absent"
+  },
+  {
+   "id": "fact:banned",
+   "answer": "agree"
+  },
+  {
+   "id": "state:kozue",
+   "answer": "agree"
+  },
+  {
+   "id": "voice:kozue",
+   "answer": "agree"
+  },
+  {
+   "id": "state:sute",
+   "answer": "agree"
+  },
+  {
+   "id": "voice:sute",
+   "answer": "agree"
+  },
+  {
+   "id": "state:towada",
+   "answer": "agree"
+  },
+  {
+   "id": "voice:towada",
+   "answer": "agree"
+  },
+  {
+   "id": "stock:form",
+   "value": null
+  },
+  {
+   "id": "time",
+   "answer": "agree"
+  },
+  {
+   "id": "pov",
+   "items": []
+  },
+  {
+   "id": "after",
+   "answer": "no"
+  },
+  {
+   "id": "new",
+   "items": [
+    {
+     "text": "紳士は、書類をそろえて五日目に来ると言った。期限を一日まちがえたまま帰った。",
+     "quote": "書類をそろえて、五日目に来る"
+    },
+    {
+     "text": "少女に叔母はいないと、紳士は言った。",
+     "quote": "この子に叔母はいない"
+    },
+    {
+     "text": "遺失物取扱規程の第九条が、引換証と中身の説明を求める条である。",
+     "quote": "第九条です。引換証と、中身のご説明と、両方そろいましたらお渡しします"
+    },
+    {
+     "text": "紳士の籐の傘は、受付番号百十四番として受け付けられた。",
+     "quote": "開くと、次の番号は百十四だった"
+    }
+   ]
+  }
+ ]
+}

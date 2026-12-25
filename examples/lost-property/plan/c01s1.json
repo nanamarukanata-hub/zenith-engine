@@ -1,0 +1,14 @@
+{"id": "c01s1", "at": [1, 1], "time": "D1 21:40", "place": "遺失物窓口", "pov": "kozue", "cast": ["kozue", "sute", "makabe"],
+ "title": "百七番",
+ "goal": "小梢は、荷物台車に載って届いた少女を、忘れ物ではないと言って断ろうとする。",
+ "turn": "断る理由を規程の中に探した小梢が、自分で受付番号を付けてしまい、七日の期限が始まる。",
+ "stop": "少女が、受付番号の札を自分の首に掛け直すところまで。", "stop_mark": "首に掛け",
+ "beats": [
+  {"id": "find", "who": "kozue", "do": "閉めかけた窓口の前で、荷札の付いた少女が台車に座っているのを見つける。", "mark": "荷札"},
+  {"id": "cite", "who": "sute", "do": "規程の第二条を言って、受け付けを求める。", "mark": "第二条", "after": ["find"], "needs": ["accept"]},
+  {"id": "ask", "who": "kozue", "do": "駅長に内線で断り方を訊き、時刻表の話で切られる。", "mark": "時刻表", "after": ["cite"]},
+  {"id": "issue", "who": "kozue", "do": "引換証を一枚切り、百七番の札を出す。", "mark": "百七番", "after": ["ask"], "needs": ["number"], "spend": {"form": 1}}
+ ],
+ "use": ["accept", "seven", "number"],
+ "threads": [{"id": "knot", "act": "plant", "as": "荷札を読むために、小梢が紐の蝶結びを解いて結び直そうとし、手を止められる"},
+             {"id": "days", "act": "plant", "as": "七日という期限を、少女のほうが先に確かめる"}]}

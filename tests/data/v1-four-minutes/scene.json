@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "series": "四分遅れ",
+  "branch": "main",
+  "episode": 1,
+  "confirmed": 0,
+  "strict": false,
+  "scope": {"town": 1},
+  "pov": "tsukui",
+  "goal": "監査の前夜、津久井が時計店のハルに、四分遅れた駅の時計を直させようとする。",
+  "stop": "津久井が標準時計の封を破り、四分進んでいると告げるところまで。",
+  "balance": "balanced",
+  "style": "日本語、三人称、常体。視点は津久井だけ。几帳面さを笑いに使い、感情は手順の乱れで示す。",
+  "cast": {
+    "tsukui": {
+      "name": "津久井", "voice": "僕。仕事では丁寧語。数字と順番で話す。",
+      "aim": "明朝の監査までに駅の時計を正しい時刻に戻す",
+      "boundary": "規則を破ったことがなく、それを誇りにしている",
+      "address": {"haru": "榊さん"}, "avoid": ["俺"]
+    },
+    "haru": {
+      "name": "ハル", "voice": "自称を使わない。短く言い切る。大事な話ほど別の用事の途中で言う。",
+      "aim": "遅れの理由を守り、監査をやり過ごす",
+      "boundary": "最初に頼んだ人の名は、本人の家族にも言わない",
+      "address": {"tsukui": "郵便屋さん"}, "avoid": ["わたくし"]
+    }
+  },
+  "sources": {
+    "N1": {"kind": "official", "origin": "作者", "locator": "作者設定・町"},
+    "N2": {"kind": "official", "origin": "作者", "locator": "作者設定・秘密"}
+  },
+  "facts": [
+    {"id": "late", "work": "town", "key": "clock", "from": 1, "layer": "canon", "value": "駅の時計は四分遅れ、汽車はその時計に従って出る。", "refs": ["N1"], "known": ["*"]},
+    {"id": "run", "work": "town", "key": "road", "from": 1, "layer": "canon", "value": "病院の裏門は十時七分に開き、駅まで走って六分。汽車の定刻は十時九分。", "refs": ["N1"], "known": ["*"]},
+    {"id": "audit", "work": "town", "key": "audit", "from": 1, "layer": "canon", "value": "遅れが月三度を超えた駅は、夜の郵便車を失う。監査は明朝。", "refs": ["N1"], "known": ["*"]},
+    {"id": "who", "work": "town", "key": "client", "from": 1, "layer": "canon", "value": "遅らせてほしいと最初に頼んだのは、津久井の母。", "refs": ["N2"], "known": ["haru"], "seal": ["津久井の母", "あなたのお母さん", "あんたの母親"]}
+  ],
+  "required": ["town/clock", "town/road", "town/audit"],
+  "stock": {"seal": 1},
+  "beats": [
+    {"id": "refuse", "actor": "haru", "requires": ["town/clock"], "action": "修理を断り、遅れを知っていると明かす。", "marker": "四分"},
+    {"id": "reason", "actor": "haru", "after": ["refuse"], "requires": ["town/road"], "action": "裏門から駅までの六分を示す。", "marker": "裏門"},
+    {"id": "break", "actor": "tsukui", "after": ["reason"], "requires": ["town/audit"], "spend": {"seal": 1}, "action": "標準時計の封を破る。", "marker": "封"}
+  ],
+  "avoid": [],
+  "length": [1200, 2200]
+}

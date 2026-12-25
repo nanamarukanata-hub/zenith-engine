@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__｜試遊</title>
+<style>
+/* 原稿用紙に写した台本。1枠の字数が、そのまま升の数で見える。朱は、直しの要る所にだけ使う。 */
+:root { color-scheme: light dark;
+  --paper: #eef2ed; --sheet: #fbfdfa; --ink: #1d2b26; --soft: #55685f; --rule: #8db59f; --hair: #c9d9cf; --mark: #dcebe1; --red: #b8301f;
+  --text: "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", "IPAexMincho", "IPAMincho", "IPAGothic", serif;
+  --ui: "Hiragino Sans", "Yu Gothic UI", "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAGothic", sans-serif; }
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #14201b; --sheet: #1b2923; --ink: #e3ece6; --soft: #a0b5aa; --rule: #4f7763; --hair: #2f463b; --mark: #274235; --red: #ff8d7a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--ui); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rule); outline-offset: 2px; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; min-height: 100vh; }
+.stage { padding: 1.5rem clamp(1rem, 4vw, 3.5rem) 2rem; display: flex; flex-direction: column; max-width: 60rem; }
+h1 { font: 600 1.35rem/1.4 var(--text); margin: 0; }
+.where { color: var(--soft); margin: .15rem 0 0; min-height: 1.7em; }
+.log { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .3rem; padding: 1.25rem 0; font: 1rem/1.8 var(--text); color: var(--soft); }
+.log p { margin: 0; }
+.log b { font-weight: 600; margin-right: .75em; }
+.log .act { font-family: var(--ui); font-size: .86rem; }
+.log .took { color: var(--ink); border-left: 4px solid var(--rule); padding-left: .7em; margin: .35rem 0; }
+.card { background: var(--sheet); border: 1px solid var(--rule); padding: 1rem clamp(.75rem, 2vw, 1.4rem) 1.2rem; }
+.who { font: 600 1.1rem/1.5 var(--text); min-height: 1.65rem; display: flex; flex-wrap: wrap; gap: 0 1rem; align-items: baseline; }
+.who small { font: .84rem/1.5 var(--ui); color: var(--soft); }
+.grid { --cell: min(2.35rem, calc((100vw - 5rem) / 12)); display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); margin-top: .5rem; row-gap: .5rem; border-block: 1px solid var(--rule); padding-block: .45rem; }
+.grid span { position: relative; width: var(--cell); height: var(--cell); display: grid; place-items: center; border: 1px solid var(--hair); margin-left: -1px; font: calc(var(--cell) * .66)/1 var(--text); }
+.grid i { position: absolute; top: calc(var(--cell) * -.23); left: 0; white-space: nowrap; font: normal calc(var(--cell) * .24)/1 var(--ui); color: var(--soft); }
+.grid .over { border-color: var(--red); color: var(--red); }
+.count { font-size: .84rem; color: var(--soft); margin: .45rem 0 0; }
+.count.over, .alarm { color: var(--red); }
+.ways { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.ways button { width: 100%; text-align: left; font: 1.08rem/1.6 var(--text); background: var(--mark); border: 0; border-left: 6px solid var(--rule); padding: .6rem .9rem; display: flex; justify-content: space-between; gap: 1rem; }
+.ways button:hover { background: var(--hair); }
+.ways small { font: .82rem/1.9 var(--ui); color: var(--soft); white-space: nowrap; }
+.moves { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.moves button { background: none; border: 1px solid var(--rule); padding: .4rem .9rem; min-height: 2.6rem; }
+.moves .next { background: var(--ink); color: var(--sheet); border-color: var(--ink); padding-inline: 1.8rem; }
+.moves button:disabled { opacity: .4; cursor: default; }
+.side { border-left: 1px solid var(--hair); padding: 1.5rem 1.1rem; font-size: .9rem; }
+.side h2 { font: 600 .95rem/1.5 var(--ui); margin: 1.6rem 0 .4rem; }
+.side h2:first-child { margin-top: 0; }
+.bar { height: 8px; background: var(--hair); }
+.bar div { height: 100%; background: var(--rule); }
+.path { list-style: none; margin: 0; padding: 0 0 0 .2rem; border-left: 2px solid var(--rule); }
+.path button { background: none; border: 0; padding: .2rem 0 .2rem .8rem; text-align: left; width: 100%; line-height: 1.5; }
+.path button:hover { text-decoration: underline; }
+.path .node { color: var(--soft); font-size: .82rem; padding-left: .8rem; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; }
+dt { overflow-wrap: anywhere; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.changed { background: var(--mark); }
+ul.ends { margin: 0; padding-left: 1.2em; }
+.bare .hint { display: none; }
+@media (max-width: 52rem) { .desk { display: block; } .stage { min-height: 82vh; } .side { border-left: 0; border-top: 1px solid var(--hair); } }
+</style>
+</head>
+<body>
+<div class="desk">
+<main class="stage">
+  <h1>__TITLE__</h1>
+  <p class="where" id="where"></p>
+  <div class="log" id="log"></div>
+  <div class="card" id="card" aria-live="polite"></div>
+  <ul class="ways" id="ways"></ul>
+  <div class="moves">
+    <button class="next" id="next">次へ</button>
+    <button id="back">1つ戻る</button>
+    <button id="skip">分かれ道まで送る</button>
+    <button id="unseen">まだ見ていない所へ</button>
+    <button id="hint" aria-pressed="true">指示を隠す</button>
+    <button id="again">最初から</button>
+  </div>
+</main>
+<aside class="side">
+  <h2 id="seen-title"></h2><div class="bar"><div id="seen"></div></div>
+  <h2>たどった道</h2><ol class="path" id="path"></ol>
+  <h2>印と数</h2><dl id="vars"></dl>
+  <h2>見た結末</h2><ul class="ends" id="ends"></ul>
+</aside>
+</div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+"use strict";
+const S = JSON.parse(document.getElementById("data").textContent), LIMIT = S.box || 60, KEY = "zenith-play-__KEY__";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const OPS = { "==": (a, b) => a === b, "!=": (a, b) => a !== b, ">": (a, b) => a > b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b };
+const holds = (e, v) => !e ? true : e[0] === "const" ? e[1] : e[0] === "var" ? !!v[e[1]] : e[0] === "cmp" ? OPS[e[2]](Number(v[e[1]] || 0), e[3])
+  : e[0] === "not" ? !holds(e[1], v) : e[0] === "and" ? holds(e[1], v) && holds(e[2], v) : holds(e[1], v) || holds(e[2], v);
+const lines = S.code.flatMap((c, n) => c.op === "say" || c.op === "tell" ? [n] : c.op === "pick" ? c.options.map((_, i) => n + ":" + i) : []);
+const endings = [...new Set(S.code.filter(c => c.op === "end").map(c => c.name))];
+let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 保存できない環境でも遊べる */ }
+const seen = new Set(kept.seen || []), done = new Set(kept.done || []);
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ seen: [...seen], done: [...done] })); } catch { /* 同上 */ } };
+
+// 1つ先の「止まる所」まで進める。止まるのは、文・選択肢・結末。
+function advance(pc, vars) {
+  const passed = []; vars = { ...vars };
+  for (let guard = 0; guard < 100000; guard++) {
+    const c = S.code[pc];
+    if (c.op === "say" || c.op === "tell" || c.op === "pick" || c.op === "end" || c.op === "open") return { pc, vars, passed };
+    if (c.op === "test") { pc = holds(c.if, vars) ? pc + 1 : c.else; continue; }
+    if (c.op === "goto") { pc = c.to; continue; }
+    if (c.op === "jump") { if (!(c.to in S.entry)) return { pc, vars, passed, out: c.to }; pc = S.entry[c.to]; passed.push({ node: S.code[pc].node }); continue; }
+    if (c.op === "set") vars[c.name] = c.by === "=" ? c.value : Number(vars[c.name] || 0) + (c.by === "+=" ? c.value : -c.value);
+    else if (c.op === "stage") passed.push({ act: c.text });
+    else if (c.op === "reveal") passed.push({ act: "ここで明かす：" + c.fact, hint: true });
+    else if (c.op === "assume" && !holds(c.if, vars)) passed.push({ alarm: "前提の印を持たずに、ここへ着いた" });
+    pc++;
+  }
+  return { pc, vars, passed, out: "くり返しから出られない" };
+}
+const begin = () => { const s = advance(S.entry[S.start], S.vars); return [{ ...s, passed: [{ node: S.start }, ...s.passed], took: null }]; };
+let past = begin();
+const now = () => past[past.length - 1];
+const step = (from, pc, took) => ({ ...advance(pc, from.vars), took });
+const at = () => S.code[now().pc];
+const stopped = () => now().out || ["pick", "end", "open"].includes(at().op);
+
+function record() {
+  const s = now(), c = at();
+  if (c.op === "say" || c.op === "tell") seen.add(s.pc);
+  if (c.op === "end" && !s.out) done.add(c.name);
+  keep();
+}
+const next = () => { if (!stopped()) { past.push(step(now(), now().pc + 1, null)); record(); } };
+const choose = i => { const o = at().options[i]; seen.add(now().pc + ":" + i); past.push(step(now(), o.to, { text: o.text, i })); record(); };
+
+// まだ見ていない選択肢か文へ着く、一番短い選び方を探す。
+function guide() {
+  const first = begin()[0], queue = [{ s: first, way: [] }], met = new Set();
+  while (queue.length && met.size < 30000) {
+    let { s, way } = queue.shift();
+    for (;;) {
+      const c = S.code[s.pc];
+      if ((c.op === "say" || c.op === "tell") && !s.out) { if (!seen.has(s.pc)) return way; s = step(s, s.pc + 1, null); continue; }
+      break;
+    }
+    const c = S.code[s.pc], key = s.pc + JSON.stringify(s.vars);
+    if (s.out || c.op !== "pick" || met.has(key)) continue;
+    met.add(key);
+    for (const [i, o] of c.options.entries()) if (holds(o.if, s.vars)) {
+      if (!seen.has(s.pc + ":" + i)) return [...way, i];
+      queue.push({ s: step(s, o.to, null), way: [...way, i] });
+    }
+  }
+  return null;
+}
+function follow(way) {
+  past = begin(); record();
+  for (const i of way) { while (!stopped()) next(); choose(i); }
+}
+
+function cells(text) {
+  const box = el("div", "grid"); box.setAttribute("aria-hidden", "true");
+  let n = 0;
+  const put = (ch, ruby) => { const c = el("span", ++n > LIMIT ? "over" : "", ch); if (ruby) c.append(el("i", "", ruby)); box.append(c); };
+  for (const m of text.matchAll(/｜([^《]+)《([^》]*)》|([一-龠々]+)《([^》]*)》|[^\s]/gu)) {
+    const base = m[1] || m[3];
+    if (base) [...base].forEach((ch, i) => put(ch, i ? "" : m[2] || m[4])); else put(m[0]);
+  }
+  return [box, n];
+}
+
+function draw() {
+  const s = now(), c = at(), [place, time] = S.places[c.node] || ["", ""];
+  $("where").textContent = [place, time].filter(Boolean).join("、") || c.node;
+  const log = $("log"); log.textContent = "";
+  for (const [i, p] of past.entries()) {
+    if (p.took) log.append(el("p", "took", p.took.text));
+    for (const r of p.passed) if (r.act || r.alarm) log.append(el("p", (r.alarm ? "act alarm" : "act") + (r.hint ? " hint" : ""), r.alarm || r.act));
+    const l = S.code[p.pc];
+    if (i < past.length - 1 && (l.op === "say" || l.op === "tell")) { const line = el("p"); if (l.who) line.append(el("b", "", l.who)); line.append(l.text.replace(/｜|《[^》]*》/g, "")); log.append(line); }
+  }
+  while (log.children.length > 9) log.firstChild.remove();
+  const card = $("card"), ways = $("ways"); card.textContent = ""; ways.textContent = ""; card.hidden = false;
+  if (s.out) card.append(el("div", "who", "この台本の外へ"), el("p", "", "続き：" + s.out));
+  else if (c.op === "say" || c.op === "tell") {
+    const who = el("div", "who", c.who || ""), [grid, n] = cells(c.text);
+    for (const [k, v] of Object.entries(c.notes || {})) who.append(el("small", "hint", k + "：" + v));
+    grid.setAttribute("aria-hidden", "true");
+    const spoken = el("p", "", c.text.replace(/｜|《[^》]*》/g, "")); spoken.style.cssText = "position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0";
+    card.append(who, grid, spoken, el("p", "count" + (n > LIMIT ? " over" : ""), n > LIMIT ? `${n}字。${LIMIT}字を${n - LIMIT}字こえている` : `${n}字`));
+  } else if (c.op === "pick") {
+    card.hidden = true;
+    const open = c.options.filter(o => holds(o.if, s.vars));
+    if (!open.length) { card.hidden = false; card.append(el("p", "alarm", "選べる選択肢が1つも無い。条件を見直す")); }
+    c.options.forEach((o, i) => { if (!holds(o.if, s.vars)) return; const li = el("li"), b = el("button"); b.append(el("span", "", o.text)); if (seen.has(s.pc + ":" + i)) b.append(el("small", "", "選んだことがある")); b.onclick = () => { choose(i); draw(); }; li.append(b); ways.append(li); });
+  } else card.append(el("div", "who", c.op === "end" ? "終：" + (c.name || "結末") : "行き先の無い節"), el("p", c.op === "end" ? "" : "alarm", c.op === "end" ? `${past.filter(p => p.took).length}回えらんで、ここへ着いた` : "最後に行き先か結末を書く"));
+  $("next").disabled = $("skip").disabled = !!stopped(); $("back").disabled = past.length < 2;
+  const got = lines.filter(k => seen.has(k)).length;
+  $("seen-title").textContent = `見た文と選択肢　${got}／${lines.length}`; $("seen").style.width = 100 * got / Math.max(1, lines.length) + "%";
+  const path = $("path"); path.textContent = "";
+  past.forEach((p, i) => {
+    if (p.took) { const li = el("li"), b = el("button", "", p.took.text); b.title = "選び直す"; b.onclick = () => { past = past.slice(0, i); draw(); }; li.append(b); path.append(li); }
+    for (const r of p.passed) if (r.node) path.append(el("li", "node", r.node));
+  });
+  const vars = $("vars"), before = past.length > 1 ? past[past.length - 2].vars : s.vars; vars.textContent = "";
+  for (const [k, v] of Object.entries(s.vars)) { const cls = v !== before[k] ? "changed" : ""; vars.append(el("dt", cls, k), el("dd", cls, v === true ? "立っている" : v === false ? "まだ" : v)); }
+  if (!Object.keys(s.vars).length) vars.append(el("dt", "", "使っていない"));
+  const ends = $("ends"); ends.textContent = "";
+  for (const e of endings) ends.append(el("li", "", done.has(e) ? e : "まだ見ていない結末"));
+}
+$("next").onclick = () => { next(); draw(); };
+$("back").onclick = () => { past.pop(); draw(); };
+$("skip").onclick = () => { while (!stopped()) next(); draw(); };
+$("again").onclick = () => { past = begin(); record(); draw(); };
+$("unseen").onclick = () => { const way = guide(); if (way) follow(way); else $("unseen").textContent = "全部見た"; draw(); };
+$("hint").onclick = () => { const off = document.body.classList.toggle("bare"); $("hint").textContent = off ? "指示を見せる" : "指示を隠す"; $("hint").setAttribute("aria-pressed", String(!off)); };
+document.addEventListener("keydown", e => {
+  if (e.target.closest("button") && (e.key === "Enter" || e.key === " ") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") { e.preventDefault(); next(); draw(); }
+  else if (e.key === "ArrowLeft" && past.length > 1) { past.pop(); draw(); }
+  else if (/^[1-9]$/.test(e.key) && at().op === "pick") { const b = $("ways").querySelectorAll("button")[e.key - 1]; if (b) b.click(); }
+});
+record(); draw();
+})();
+</script>
+</body>
+</html>

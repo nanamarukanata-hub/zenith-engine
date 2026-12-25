@@ -1,0 +1,146 @@
+"""MCP サーバー（標準入出力）。コマンドを動かせない導入先のための、もう1つの入口。
+
+2026-07-28 の版（server/discover）と、それより前の版（initialize）の両方に答える。
+確定・採用・取り消しは公開しない。作者が、自分の手で行う。
+"""
+import json
+from pathlib import Path
+import sys
+
+from .. import __version__
+from ..base import ZenithError, read_text, require
+from ..store import Work, find
+
+MODERN = "2026-07-28"
+LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+META = "io.modelcontextprotocol/"
+TEXT = {"type": "string"}
+
+
+def tool(name, title, about, run, read_only=True, **fields):
+    need = [k for k, v in fields.items() if not v.pop("optional", False)]
+    return name, dict(run=run, spec=dict(name=name, title=title, description=about, inputSchema=dict(type="object", properties=fields, required=need, additionalProperties=False),
+                                         annotations=dict(readOnlyHint=read_only, destructiveHint=False, openWorldHint=False)))
+
+
+def status(work, _):
+    from ..direct.flow import overview
+    return overview(work)
+
+
+def next_(work, _):
+    from ..direct import flow
+    move = flow.step(work)
+    return dict(move, ticket=flow.ticket(work, move))
+
+
+def answer(work, a):
+    from ..direct import desk, flow
+    move = flow.step(work)
+    require(move["role"] == a["role"] and move.get("scene", move.get("task")) == a["scene"], f"今の番は {move['role']}（{move.get('scene', move.get('task', '—'))}）。zenith_next を呼び直す")
+    return dict(saved=desk.store(work, move, a["text"]), next=flow.step(Work(work.root)))
+
+
+def check(work, a):
+    from ..check import inspect
+    from ..store.commit import drafts
+    past = drafts(work, a["scene"])
+    require(past, f"{a['scene']} の稿が無い")
+    found = inspect(work, work.card(a["scene"]), read_text(past[-1]))["findings"]
+    return dict(draft=past[-1].name, findings=[{k: f[k] for k in ("line", "severity", "title", "quote", "detail", "fix")} for f in found if f["severity"] != "note"])
+
+
+def recall(work, a):
+    from ..recall.index import of_work
+    return [dict(id=k, text=work.facts[k]["text"], secret="secret" in work.facts[k]) for k, _ in of_work(work).search(a["query"], 8)]
+
+
+def gap(work, _):
+    from ..check.gap import chart, table
+    return table(work, chart(work))
+
+
+TOOLS = dict([
+    tool("zenith_status", "作品の現在地", "どこまで確定し、次に何をするか。作業の始めに呼ぶ。", status),
+    tool("zenith_next", "次の作業票", "次の役と、その役がすべき仕事の全文。書く時は、この票だけを根拠にする。role が author なら、作者の判断を待つ。", next_),
+    tool("zenith_answer", "返事を渡す", "作業票への返事を保存し、検査する。確定はしない。", answer, False,
+         role={"type": "string", "enum": ["architect", "writer", "reviser", "verifier"]}, scene=dict(TEXT, description="場面のID。architect は people か card"), text=dict(TEXT, description="返事の全文")),
+    tool("zenith_check", "稿の検査", "最新の稿の、誤りと読み直す所。", check, scene=dict(TEXT)),
+    tool("zenith_recall", "設定を探す", "言い換えにも当たる設定の検索。秘密の事実も返すので、執筆中は使わない。", recall, query=dict(TEXT)),
+    tool("zenith_gap", "情報差の地図", "場面ごとに、読者と人物が何を知り、何を知らないか。", gap),
+])
+
+
+class Server:
+    def __init__(self, root):
+        self.root = root
+
+    def handle(self, message):
+        """1つの要求に答える。通知には答えない。"""
+        if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
+            return dict(jsonrpc="2.0", id=None, error=dict(code=-32600, message="Invalid Request"))
+        if "id" not in message:
+            return None
+        params = message.get("params") or {}
+        version = (params.get("_meta") or {}).get(META + "protocolVersion")
+        try:
+            if version not in (None, MODERN, *LEGACY):
+                raise Refusal(-32022, "Unsupported protocol version", dict(supported=[MODERN, *LEGACY], requested=version))
+            result = self.answer(message["method"], params)
+            if version == MODERN or message["method"] == "server/discover":
+                result = dict(resultType="complete", **result)
+                if message["method"] in ("server/discover", "tools/list"):
+                    result.update(ttlMs=3600000, cacheScope="public")
+            return dict(jsonrpc="2.0", id=message["id"], result=result)
+        except Refusal as error:
+            return dict(jsonrpc="2.0", id=message["id"], error=dict(code=error.code, message=str(error), **({"data": error.data} if error.data else {})))
+
+    def answer(self, method, params):
+        info = dict(name="zenith-engine", version=__version__)
+        if method == "server/discover":
+            return dict(supportedVersions=[MODERN, *LEGACY], capabilities=dict(tools={}), instructions=GUIDE, _meta={META + "serverInfo": info})
+        if method == "initialize":
+            asked = params.get("protocolVersion")
+            return dict(protocolVersion=asked if asked in LEGACY else LEGACY[0], capabilities=dict(tools={}), serverInfo=info, instructions=GUIDE)
+        if method == "ping":
+            return {}
+        if method == "tools/list":
+            return dict(tools=[t["spec"] for t in TOOLS.values()])
+        if method == "tools/call":
+            return self.call(params.get("name"), params.get("arguments") or {})
+        raise Refusal(-32601, "Method not found")
+
+    def call(self, name, given):
+        if name not in TOOLS:
+            raise Refusal(-32602, f"Unknown tool: {name}")
+        schema = TOOLS[name]["spec"]["inputSchema"]
+        try:
+            require(isinstance(given, dict) and set(schema["required"]) <= given.keys() <= schema["properties"].keys() and all(isinstance(v, str) for v in given.values()),
+                    f"引数は {'・'.join(schema['properties']) or 'なし'}")
+            value = TOOLS[name]["run"](Work(find(self.root)), given)
+        except ZenithError as error:
+            return dict(content=[dict(type="text", text=str(error))], isError=True)
+        return dict(content=[dict(type="text", text=value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1))], isError=False)
+
+
+class Refusal(Exception):
+    def __init__(self, code, message, data=None):
+        super().__init__(message)
+        self.code, self.data = code, data
+
+
+GUIDE = "長編とゲームシナリオの執筆エンジン。zenith_next で作業票を受け取り、票だけを読んで仕事をし、zenith_answer で返す。確定（accept）と正本の採用（adopt）は作者が行う。"
+
+
+def serve(root, source=None, sink=None):
+    source, sink, server = source or sys.stdin, sink or sys.stdout, Server(Path(root))
+    for line in source:
+        if not line.strip():
+            continue
+        try:
+            reply = server.handle(json.loads(line))
+        except json.JSONDecodeError:
+            reply = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
+        if reply is not None:
+            sink.write(json.dumps(reply, ensure_ascii=False, separators=(",", ":")) + "\n")
+            sink.flush()

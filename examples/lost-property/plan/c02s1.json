@@ -1,0 +1,14 @@
+{"id": "c02s1", "at": [2, 1], "time": "D2 05:20", "place": "跨線橋の下", "pov": "kozue", "cast": ["kozue", "towada"],
+ "title": "弁当は盗らない男",
+ "goal": "小梢は、駅の忘れ物に誰より詳しい置き引きの十和田に、少女の持ち主を捜させようとする。",
+ "turn": "十和田が引き受ける代わりに、小梢は九十一番の鞄を餌にし、自分の仕事を初めて取引に使う。",
+ "stop": "十和田が、小梢の傘を黙って持って行くところまで。", "stop_mark": "私の傘",
+ "beats": [
+  {"id": "meet", "who": "kozue", "do": "始発前の跨線橋の下で、十和田を靴の減り方で見分ける。", "mark": "靴", "needs": ["face", "banned"]},
+  {"id": "price", "who": "towada", "do": "人捜しの値段を先に言う。", "mark": "鞄", "after": ["meet"], "needs": ["bag"]},
+  {"id": "teach", "who": "towada", "do": "人が物を忘れる場所と、わざと置いて行く場所の違いを教える。", "mark": "わざと", "after": ["price"]},
+  {"id": "deal", "who": "kozue", "do": "九十一番の棚の見学を条件に、手伝いを取り付ける。", "mark": "九十一番", "after": ["teach"]}
+ ],
+ "use": ["banned", "bag", "stub", "face"],
+ "threads": [{"id": "early", "act": "plant", "as": "十和田が、百七番、と先に番号を言い、小梢は釣り銭の話に気を取られて流す"}],
+ "changes": [{"set": "kozue.十和田との間柄", "to": "取引の相手", "was": null}]}

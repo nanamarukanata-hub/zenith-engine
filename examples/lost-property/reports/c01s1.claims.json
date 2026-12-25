@@ -1,0 +1,32 @@
+{
+  "scene": "c01s1",
+  "draft": "e8ad2848351f88f9",
+  "answers": [
+    {"id": "beat:find", "answer": "done", "quote": "荷物台車に、紺の外套を着た子どもが座っている。"},
+    {"id": "beat:cite", "answer": "done", "quote": "係は断れない。受け付けをお願いします"},
+    {"id": "beat:ask", "answer": "done", "quote": "断るには、規程の何条を使えばよろしいですか"},
+    {"id": "beat:issue", "answer": "done", "quote": "引換証を一枚、定規を当てて切った。"},
+    {"id": "secret:bring", "answer": "absent"},
+    {"id": "secret:wrote", "answer": "guessable", "quote": "輪の大きさの揃わない、子どもの蝶結びだった。"},
+    {"id": "secret:escape", "answer": "absent"},
+    {"id": "aware:face", "answer": "no"},
+    {"id": "aware:bag", "answer": "no"},
+    {"id": "fact:accept", "answer": "agree"},
+    {"id": "fact:seven", "answer": "agree"},
+    {"id": "fact:number", "answer": "agree"},
+    {"id": "fact:stub", "answer": "agree"},
+    {"id": "fact:umbrella", "answer": "absent"},
+    {"id": "fact:shelf", "answer": "absent"},
+    {"id": "state:kozue", "answer": "agree"},
+    {"id": "voice:kozue", "answer": "agree"},
+    {"id": "state:sute", "answer": "agree"},
+    {"id": "voice:sute", "answer": "agree"},
+    {"id": "state:makabe", "answer": "agree"},
+    {"id": "voice:makabe", "answer": "agree"},
+    {"id": "stock:form", "value": 2, "quote": "残り三枚、の三を消して二に直す。"},
+    {"id": "time", "answer": "agree"},
+    {"id": "pov", "items": []},
+    {"id": "after", "answer": "no"},
+    {"id": "new", "items": [{"text": "駅の名前は霧ヶ浜駅である。", "quote": "霧ヶ浜駅遺失物係御中"}, {"text": "監査の日が控えている。駅長は、その日まで窓口には何も来ていないことにするよう小梢に言った。", "quote": "監査の日まで、そこには何も来ていない。"}, {"text": "引換証の次の納品は来月で、それまで補充されない。", "quote": "印刷所が次を持ってくるのは来月で"}, {"text": "駅長が、二十二時五分の上りを二十二時四分に直すと言った。", "quote": "二十二時五分の上りを、四分に直す"}, {"text": "規程には、受け付ける物の大きさの上限がない。去年は箪笥を受け付けた。", "quote": "上限はなく、そういえば去年は箪笥を受け付けている。"}, {"text": "規程第二条の「もの」は仮名で書かれている。", "quote": "規程集を引いた。仮名だった。"}, {"text": "少女は汽笛が鳴ると数を数え、この時は十九でやめた。", "quote": "少女は十九まで数えて、やめた。"}, {"text": "札は係から見える所に置く決まりがある。", "quote": "札は、係から見える所に置く決まりです。"}, {"text": "客用の茶は客にしか出せない決まりがあり、遺失物に出す茶の決まりはない。", "quote": "客用の茶は、客にしか出せない決まりである。"}, {"text": "少女は十歳くらいである。", "quote": "十歳くらいの少女だった。"}, {"text": "受付番号百六番は、柄が桜のこうもり傘である。", "quote": "百六番、こうもり傘、柄は桜、の下の行に"}]}
+  ]
+}

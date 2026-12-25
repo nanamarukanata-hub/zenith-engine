@@ -1,0 +1,129 @@
+"""出来事を積み上げて、ある位置での状態を出す。
+
+人物の知識と世界の状態は、物語の中の時刻で積む。読者の知識は、読む順で積む。
+回想の場面を後から読ませても、人物が昔から知っていたことと、読者がいま知ったことが混ざらない。
+"""
+from dataclasses import dataclass, field
+
+from ..base import require
+from .timeline import moment, place, tag
+
+
+@dataclass
+class State:
+    at: tuple
+    time: tuple = None
+    slots: dict = field(default_factory=dict)       # 枠 → {"value","at","by"}
+    stock: dict = field(default_factory=dict)       # 物 → 個数
+    knows: dict = field(default_factory=dict)       # 人物 → {事実: {"at","how"}}
+    reader: dict = field(default_factory=dict)      # 事実 → {"at","how"}
+    threads: dict = field(default_factory=dict)     # 伏線 → {"planted","touched","paid","dropped"}
+    used: dict = field(default_factory=dict)        # 事実 → 最後に使った位置
+    issues: list = field(default_factory=list)
+    scenes: list = field(default_factory=list)
+
+    def of(self, who):
+        return {k.split(".", 1)[1]: v["value"] for k, v in self.slots.items() if k.startswith(who + ".")}
+
+
+def timed(rows, extra=()):
+    """時刻の書かれていない場面は、読む順で直前の場面の時刻を引き継ぐ。"""
+    out, carry, scale = [], None, None
+    for row in sorted([*rows, *extra], key=lambda r: (place(r["at"]), r.get("n", 10**9))):
+        t = moment(row.get("time")) or carry
+        if t:
+            require(scale in (None, t[0]), f"{row['id']}：time の書き方が2種類混ざっている（日数と日付）")
+            scale = t[0]
+        carry = t
+        out.append((place(row["at"]), t, row))
+    return out
+
+
+def fold(work, at=None, time=None, branch=None, extra=()):
+    """位置 at の直前の状態。at を省くと、確定済みの全部を積んだ状態。"""
+    lineage = work.lineage(branch)
+    rows = timed(work.journal.live(lineage), extra)
+    at = place(at) if at is not None else (10**9, 0)
+    read = [r for r in rows if r[0] < at]
+    now = moment(time) or (read[-1][1] if read else None)
+
+    def lived(row):
+        where, when, _ = row
+        if now and when and now[0] == when[0]:
+            return when[1] < now[1] or (when[1] == now[1] and where < at)
+        return where < at
+
+    state = State(at, now)
+    issues = state.issues
+    for who, p in work.people.items():
+        state.knows[who] = {}
+        for key, value in p.get("start", {}).items():
+            state.slots[f"{who}.{key}"] = dict(value=value, at=None, by="start")
+        if "dead" in p and place(p["dead"]) <= at:
+            state.slots[f"{who}.dead"] = dict(value=True, at=place(p["dead"]), by="people")
+    for key, row in work.stock.items():
+        state.stock[key] = row["count"]
+    for key, f in work.facts.items():
+        known = f.get("known", ["*"])
+        for who in work.people if known == ["*"] else known:
+            state.knows[who][key] = dict(at=None, how="はじめから")
+        if f.get("reader", "secret" not in f and known == ["*"]):
+            state.reader[key] = dict(at=None, how="はじめから")
+    for key, t in work.threads.items():
+        state.threads[key] = dict(planted=place(t["planted"]) if "planted" in t else None,
+                                  touched=sorted(place(v) for v in t.get("touched", [])),
+                                  paid=place(t["paid"]) if "paid" in t else None, dropped=t.get("dropped"))
+
+    def note(rule, row, detail):
+        issues.append(dict(rule=rule, scene=row["id"], at=list(place(row["at"])), detail=detail))
+
+    for where, _, row in sorted((r for r in rows if lived(r)), key=lambda r: (r[1] or ("", 0), r[0])):
+        for c in row.get("changes", []):
+            if "set" in c:
+                old = state.slots.get(c["set"], {}).get("value")
+                if "was" in c and c["was"] != old:
+                    note("state_conflict", row, f"{c['set']}：前は {old!r} のはずが、{c['was']!r} とある")
+                state.slots[c["set"]] = dict(value=c["to"], at=where, by=row["id"])
+            elif "stock" in c:
+                if c["stock"] not in state.stock:
+                    note("unknown_item", row, c["stock"])
+                    continue
+                state.stock[c["stock"]] += c["by"]
+                if state.stock[c["stock"]] < 0:
+                    note("stock_over", row, f"{work.stock[c['stock']]['name']}が {-state.stock[c['stock']]} 足りない")
+            elif "know" in c:
+                if c["know"] not in work.facts:
+                    note("unknown_fact", row, c["know"])
+                    continue
+                for who in c["who"]:
+                    if who != "reader" and who in state.knows:
+                        state.knows[who].setdefault(c["know"], dict(at=where, how=c.get("how", row["id"])))
+            elif "use" in c:
+                for key in c["use"]:
+                    state.used[key] = where
+    for where, _, row in read:
+        if row["op"] in ("accept", "import") and row.get("draft"):
+            state.scenes.append(row["id"])
+        for c in row.get("changes", []):
+            if "know" in c and "reader" in c["who"] and c["know"] in work.facts:
+                state.reader.setdefault(c["know"], dict(at=where, how=c.get("how", row["id"])))
+            elif "use" in c:
+                # 場面で使われた、秘密ではない事実は、読者もそこで知る。
+                for key in c["use"]:
+                    if "secret" not in work.facts.get(key, {"secret": 1}):
+                        state.reader.setdefault(key, dict(at=where, how=row["id"]))
+            elif "thread" in c:
+                t = state.threads.get(c["thread"])
+                if t is None:
+                    note("unknown_thread", row, c["thread"])
+                elif c["act"] == "plant" and t["planted"] is None:
+                    t["planted"] = where
+                elif c["act"] in ("plant", "touch"):
+                    t["touched"].append(where)
+                elif c["act"] == "pay":
+                    if t["planted"] is None:
+                        note("paid_before_planted", row, f"{c['thread']} は、まだ置かれていない（{tag(where)}）")
+                    t["paid"] = where
+                elif c["act"] == "drop":
+                    t["dropped"] = row["id"]
+    return state

@@ -1,0 +1,422 @@
+"""ZENITH 2 のコマンド。作品フォルダの中で実行する（別の場所からは --work）。"""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+from . import __version__
+from .base import ZenithError, load, parse_json, read_text, require, write_text
+from .show import pretty
+
+COMMANDS = {}
+
+
+def command(name, help_, *options):
+    """コマンドを1つ登録する。options は add_argument へそのまま渡す。"""
+    def register(run):
+        COMMANDS[name] = (help_, options, run)
+        return run
+    return register
+
+
+def opt(*names, **kw):
+    return names, kw
+
+
+def work_of(a):
+    from .store import Work, find
+    return Work(find(a.work or "."))
+
+
+# --- 作品 -------------------------------------------------------------------
+@command("new", "作品フォルダを作る", opt("folder"), opt("--title", required=True), opt("--form", choices=["novel", "game"], default="novel"),
+         opt("--person", choices=["first", "third", "second", "free"]), opt("--style"), opt("--length", type=int, nargs=2, metavar=("下限", "上限")),
+         opt("--commercial", action="store_true", help="商用。許諾の記録が無い素材を、出稿の前に止める"),
+         opt("--derivative", action="store_true", help="二次創作"))
+def new(a):
+    from .store import create
+    root = create(a.folder, a.title, a.form, person=a.person, style=a.style, length=a.length,
+                  commercial=a.commercial or None, derivative=a.derivative or None)
+    return dict(root=str(root), next="canon/ は空。人物と事実の案を plan/proposals/ に置き、作者が `zenith adopt` で採用する")
+
+
+@command("status", "いまどこまで進んだか、次に何をするか")
+def status(a):
+    from .direct.flow import overview
+    return overview(work_of(a))
+
+
+@command("state", "ある位置の直前の状態。誰が何を知り、何がどこにあるか", opt("--at", help="3.2 のように章.場面。省くと最新"),
+         opt("--who", help="人物ID。reader で読者"), opt("--branch"))
+def state(a):
+    from .store import fold
+    work = work_of(a)
+    s = fold(work, a.at, branch=a.branch)
+    people = [a.who] if a.who else list(work.people)
+    require(a.who in (None, "reader", *work.people), f"人物 {a.who} がいない")
+    out = dict(at="最新" if a.at is None else a.at)
+    if a.who == "reader" or not a.who:
+        out["読者が知ること"] = [work.facts[k]["text"] for k, v in s.reader.items() if v["at"] or a.who]
+        people = [p for p in people if p != "reader"]
+    for who in people:
+        learned = {k: v for k, v in s.knows[who].items() if work.facts[k].get("known", ["*"]) != ["*"] or v["at"]}
+        out[work.name(who)] = dict(状態=s.of(who), 知っていること=[work.facts[k]["text"] for k in learned])
+    if not a.who:
+        out["残り"] = {work.stock[k]["name"]: n for k, n in s.stock.items()}
+        out["食い違い"] = s.issues
+    return out
+
+
+@command("accept", "稿を確定し、場面の変化を記録する（作者の承認が要る）", opt("scene"), opt("--file", help="作者が直した稿。省くと最新の稿"),
+         opt("--by", choices=["ai", "human", "both"], help="本文を書いたのは誰か"), opt("--force", metavar="理由", help="残った誤りを、意図した例外として通す"))
+def accept(a):
+    from .store.commit import accept as run
+    return run(work_of(a), a.scene, a.file, a.by, a.force)
+
+
+@command("adopt", "提案を正本へ移す（作者の承認が要る）", opt("file", nargs="?"), opt("--replace", action="store_true", help="同じIDの行を置き換える"),
+         opt("--seal", action="store_true", help="作者が canon/ を直接直した状態を、承認済みとして残す"))
+def adopt(a):
+    from .store.commit import adopt as run, seal
+    work = work_of(a)
+    if a.seal:
+        return seal(work)
+    require(a.file, "提案のファイルを指定する")
+    return run(work, a.file, a.replace)
+
+
+@command("revoke", "確定を取り消す（作者の承認が要る）", opt("scene"), opt("--why", required=True))
+def revoke(a):
+    from .store.commit import revoke as run
+    return run(work_of(a), a.scene, a.why)
+
+
+@command("retcon", "後付けの設定変更を、理由と一緒に残す（作者の承認が要る）", opt("id"), opt("--at", required=True),
+         opt("--changes", required=True, help="変化の配列を書いた JSON ファイル"), opt("--why", required=True))
+def retcon(a):
+    from .store.commit import retcon as run
+    return run(work_of(a), a.id, a.at, load(a.changes), a.why)
+
+
+@command("threads", "伏線・約束・問いの返し忘れ", opt("--gap", type=int, default=5, help="触れない章がこれを超えたら知らせる"),
+         opt("--complete", action="store_true", help="完結した作品として調べる"))
+def threads(a):
+    from .store.threads import audit
+    result = audit(work_of(a), gap=a.gap, complete=a.complete)
+    return dict(result, errors=[f for f in result["findings"] if f["severity"] == "error"])
+
+
+# --- 工程 -------------------------------------------------------------------
+@command("next", "次の役の作業票を机（desk/）に置く", opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面の票もいくつ出すか"),
+         opt("--brief", action="store_true", help="票を置かず、次の一手だけを見る"), opt("--print", action="store_true", dest="show", help="票の全文を画面に出す"))
+def next_(a):
+    from .direct import desk, flow
+    work = work_of(a)
+    moves = flow.moves(work, a.ahead)
+    if a.show:
+        return flow.ticket(work, moves[0]) or pretty(moves[0])
+    out = moves if a.brief else [desk.lay(work, m) for m in moves if m["role"] != "author"] or moves
+    return out[0] if len(out) == 1 else out
+
+
+@command("take", "机に置かれた返事を受け取り、検査して保存する")
+def take(a):
+    from .direct import desk, flow
+    root = work_of(a).root
+    done = desk.take(root)
+    require(done, "机に返事が無い（desk/ の票と同じ名前で、.answer.txt か .answer.json を置く）")
+    from .store import Work
+    return dict(taken=done, next=flow.step(Work(root)))
+
+
+@command("learn", "作者の直しから、規則の候補を作る", opt("--least", type=int, default=2, help="何場面でそろったら候補にするか"))
+def learn(a):
+    from .direct.learn import study
+    return study(work_of(a), a.least)
+
+
+@command("mcp", "MCP サーバーとして待ち受ける（標準入出力）")
+def mcp(a):
+    from .connect.mcp import serve
+    serve(a.work or ".")
+
+
+@command("keep", "本文で新しく決まった事実を、正本への提案にする", opt("scene"), opt("picks", nargs="*", type=int, help="番号。省くと一覧"))
+def keep(a):
+    from .direct.flow import grown, keep as run
+    work = work_of(a)
+    return run(work, a.scene, a.picks) if a.picks else dict(scene=a.scene, 候補=[f"{r['n']}　{r['text']}　〔{r['quote']}〕" for r in grown(work, a.scene)] or "なし")
+
+
+@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
+def ticket(a):
+    from .direct import flow, tickets
+    work = work_of(a)
+    if a.role == "architect":
+        return tickets.architect(work, "card" if work.people else "people")
+    require(a.scene, "場面のIDが要る")
+    return flow.make(work, a.role, a.scene)
+
+
+@command("put", "稿を足す。前の稿は消さない", opt("scene"), opt("file"))
+def put(a):
+    from .direct.extract import prose, script
+    from .store.commit import put as run
+    work = work_of(a)
+    path = run(work, a.scene, (script if work.config["form"] == "game" else prose)(read_text(a.file)))
+    return dict(check(argparse.Namespace(work=a.work, scene=a.scene, file=None, all=False, json=a.json)), draft=path.name)
+
+
+@command("check", "稿を検査する。ファイルだけを渡せば、作品が無くても文体と表記を見る", opt("scene", nargs="?"), opt("--file"),
+         opt("--all", action="store_true", help="参考の指摘も出す"))
+def check(a):
+    from .check import style
+    from .lang import Page
+    if a.file and not a.scene:
+        page = Page(read_text(a.file))
+        found = [dict(f, line=page.line(f["at"])) for f in style.check(page)]
+        result = dict(file=a.file, chars=len(page.body.strip()))
+    else:
+        from .check import inspect
+        from .store.commit import drafts
+        require(a.scene, "場面のIDか --file が要る")
+        work = work_of(a)
+        past = drafts(work, a.scene)
+        require(a.file or past, f"{a.scene} の稿が無い")
+        body = read_text(a.file or past[-1])
+        report = inspect(work, work.card(a.scene), body)
+        found, result = report["findings"], dict(scene=a.scene, draft=str(a.file or past[-1].name), chars=report["chars"])
+    keep = [f for f in found if a.all or f["severity"] != "note"]
+    show = lambda f: dict(line=f["line"], rule=f["rule"], what=f["title"], quote=f["quote"], detail=f["detail"], fix=f["fix"])  # noqa: E731
+    return dict(result, errors=[show(f) for f in keep if f["severity"] == "error"], warnings=[show(f) for f in keep if f["severity"] != "error"])
+
+
+@command("verify", "確かめる役の答えを、正本と突き合わせる", opt("scene"), opt("file"))
+def verify(a):
+    from .check import claims
+    from .direct.flow import answers
+    from .store.commit import drafts
+    work = work_of(a)
+    past = drafts(work, a.scene)
+    require(past, f"{a.scene} の稿が無い")
+    result = claims.file(work, work.card(a.scene), read_text(past[-1]), answers(a.file))
+    line = lambda f: dict(rule=f["rule"], what=f["title"], quote=f["quote"], detail=f["detail"], fix=f["fix"])  # noqa: E731
+    return dict(scene=a.scene, status=result["status"], errors=[line(f) for f in result["findings"] if f["severity"] == "error"],
+                warnings=[line(f) for f in result["findings"] if f["severity"] != "error"])
+
+
+@command("patch", "段落の直しを当てる。悪くなる直しは捨てる", opt("scene"), opt("file"), opt("--allow", action="append", default=[], help="新しく出てよい語"))
+def patch(a):
+    from .direct.flow import answers, patch as run
+    return run(work_of(a), a.scene, answers(a.file), a.allow)
+
+
+@command("read", "初読の感想を残し、真相を言い当てられていないかを見る", opt("scene"), opt("file"))
+def read(a):
+    from .direct.flow import answers, impressions
+    return impressions(work_of(a), a.scene, answers(a.file))
+
+
+@command("gap", "情報差の地図。誰が何を知らないかと、動かない場面")
+def gap(a):
+    from .check.gap import chart, table
+    work = work_of(a)
+    result = chart(work)
+    return result if a.json else table(work, result)
+
+
+@command("tidy", "表記だけを、機械で確実に直せるところまで直す", opt("file"), opt("--write", action="store_true", help="ファイルへ書き戻す"))
+def tidy(a):
+    from .check.style import tidy as run
+    body = run(read_text(a.file))
+    if a.write:
+        write_text(a.file, body)
+        return dict(file=a.file, written=True)
+    return body
+
+
+@command("run", "自走。次の役を順に呼ぶ。確定はしない", opt("--max-calls", type=int, required=True, help="モデルを呼ぶ回数の上限"),
+         opt("--via", choices=["claude", "local", "command"], default="claude"), opt("--model"), opt("--effort"), opt("--url", help="--via local の宛先"),
+         opt("--command", help="--via command で動かすコマンド"), opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面をいくつ書くか"),
+         opt("--plan", action="store_true", help="場面カードも作らせる"), opt("--roles", help="役ごとの model・effort を書いた JSON"))
+def run_(a):
+    from .connect.run import run
+    from .store import find
+    options = {k: v for k, v in (("model", a.model), ("effort", a.effort), ("url", a.url), ("line", a.command)) if v}
+    return run(find(a.work or "."), a.max_calls, a.via, a.ahead, load(a.roles) if a.roles else None, a.plan,
+               log=lambda m: print(m, file=sys.stderr), **options)
+
+
+# --- 探す -------------------------------------------------------------------
+@command("recall", "設定を探す。言い回しが違っても引ける", opt("query"), opt("--limit", type=int, default=10),
+         opt("--who", help="この人物が知っていることだけ"), opt("--at", help="この位置の時点で"))
+def recall(a):
+    from .recall.index import of_work
+    from .store import fold, place
+    from .store.view import resolve
+    work = work_of(a)
+    require(a.who in (None, *work.people), f"人物 {a.who} がいない")
+    only = None
+    if a.at or a.who:
+        state = fold(work, a.at)
+        only = set(resolve(work, place(a.at) if a.at else (10**8, 0))[0])
+        if a.who:
+            only &= set(state.knows[a.who])
+    found = of_work(work, only).search(a.query, a.limit)
+    return dict(query=a.query, found=[dict(id=k, score=s, text=work.facts[k]["text"], secret="secret" in work.facts[k]) for k, s in found])
+
+
+@command("lines", "台詞集を探す。--voice で、その人物の実際の話し方を数える", opt("query", nargs="?", default=""), opt("--who", default=""),
+         opt("--title", default="", help="作品名"), opt("--scene", default=""), opt("--limit", type=int, default=20),
+         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--voice", action="store_true"),
+         opt("--people", action="store_true", help="話者の一覧"), opt("--gather", action="store_true", help="確定稿から台詞集を作る"))
+def lines(a):
+    from .recall.lines import Lines, corpora, gather
+    if a.gather:
+        work = work_of(a)
+        found = gather(work)
+        path = work.root / "lines" / "accepted.jsonl"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in found.rows), encoding="utf-8", newline="\n")
+        return dict(file=str(path), lines=len(found.rows))
+    store = Lines.read(*a.file) if a.file else corpora(work_of(a))
+    if a.people:
+        return dict(people=store.people())
+    if a.voice:
+        require(a.who, "--voice には --who が要る")
+        result = store.voice(a.who, a.title, a.scene, a.limit)
+        require(result, f"{a.who} の台詞が無い")
+        return result
+    return dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
+
+
+@command("duel", "書き手を伏せた2稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
+         opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2稿、ballot は2稿ずつ、count は集めた答え"),
+         opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),
+         opt("--out", help="置き場所。省くと、作品の desk/ か reports/ballot/"), opt("--title", default="読みくらべ", help="ballot：用紙の見出し"))
+def duel(a):
+    from .judge import ballot
+    from .judge import duel as judge
+    work = work_of(a) if a.scene or not a.out else None
+    folder = Path(a.out) if a.out else work.root / ("desk" if a.do in ("lay", "collect") else "reports/ballot")
+    if a.do == "lay":
+        require(len(a.files) == 2, "比べる稿を2つ渡す")
+        require(a.scene or a.ask, "--scene か --ask が要る。依頼が無いと、約束を守ったかを見られない")
+        ask = judge.brief(work, work.card(a.scene)) if a.scene else read_text(a.ask)
+        return dict(tickets=judge.lay(folder, ask, *map(read_text, a.files)), next="2枚を、別々の判定役に渡す。返事がそろったら `zenith duel collect`")
+    if a.do == "collect":
+        return judge.collect(folder)
+    if a.do == "ballot":
+        require(a.files and len(a.files) % 2 == 0, "稿を、2つずつ渡す（1組目の甲 乙 2組目の甲 乙 …）")
+        return ballot.make(folder, list(zip(a.files[::2], a.files[1::2])), a.title)
+    return ballot.count(folder, a.files)
+
+
+@command("script", "台本：check 検査、ids 番号を振る、out 書き出す、read ほかの形から読む、lang 訳",
+         opt("do", choices=["check", "ids", "out", "read", "lang"]), opt("files", nargs="*", help="省くと、作品の全場面と script/ の .zs"),
+         opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "play", "json"], help="md 読み合わせ、csv 収録、play 試遊"),
+         opt("--who", help="この話者の分だけ（md と csv）"), opt("--lang", help="en など。訳で書き出す"), opt("--out"))
+def script(a):
+    from .script import run
+    from .store import Work, find
+    try:
+        work = Work(find(a.work or "."))
+    except ZenithError:
+        require(not a.work and a.files, "作品フォルダが見つからない。台本のファイルを渡す")
+        work = None
+    if a.do == "out":
+        require(a.form, "--as に形を書く（md csv xliff yarn ink play json）")
+        return run.emit(work, a.files, a.form, a.who, a.lang, a.out)
+    if a.do == "read":
+        return run.bring(work, a.files, a.out)
+    return {"check": run.check, "ids": run.ids, "lang": run.translate}[a.do](work, a.files)
+
+
+@command("publish", "確定稿を1冊にする：epub 縦書きの EPUB 3、text 組版や校正へ渡す通し原稿",
+         opt("form", choices=["epub", "text"]), opt("--out", help="省くと out/題.epub"), opt("--cover", help="表紙の画像"), opt("--yoko", action="store_true", help="横書きにする"), opt("--branch"))
+def publish(a):
+    from . import publish as shelf
+    from .store import rights
+    work = work_of(a)
+    cover = Path(a.cover) if a.cover else None
+    require(cover is None or cover.is_file(), f"{cover}：表紙が無い")
+    chapters, waiting = shelf.build(work, a.branch)
+    gaps = rights.missing(work, [cover] if cover else [])
+    if gaps and work.config.get("commercial"):
+        return dict(errors=gaps, note="商用の作品。許諾の記録がそろうまで書き出さない")
+    name = re.sub(r'[\\/:*?"<>|\s]+', "_", work.config["title"])
+    out = Path(a.out) if a.out else work.root / "out" / f"{name}.{'epub' if a.form == 'epub' else 'txt'}"
+    if a.form == "epub":
+        shelf.epub(work, chapters, out, cover, not a.yoko)
+    else:
+        write_text(out, shelf.plain(work, chapters))
+    done = dict(file=str(out), 章=len(chapters), 字数=sum(len(body.strip()) for c in chapters for _, body in c.scenes))
+    if waiting:
+        done["まだ確定していないので入れていない場面"] = waiting
+    if gaps:
+        done["許諾の記録が無い素材"] = [g["name"] for g in gaps]
+    if not work.config.get("author"):
+        done["注意"] = "zenith.json に author が無いので、著者名が入っていない"
+    return done
+
+
+@command("rights", "誰が何を書いたかと、素材の許諾の記録。add で素材を1件足す", opt("do", nargs="?", choices=["show", "add"], default="show"),
+         opt("--name"), opt("--kind", choices=["material", "design", "translation"], default="material"), opt("--license"), opt("--holder"), opt("--proof", help="契約書や利用規約の場所"),
+         opt("--by", choices=["ai", "human", "both"]), opt("--tool"), opt("--note"))
+def rights_(a):
+    from .store import rights
+    work = work_of(a)
+    if a.do == "add":
+        require(a.name, "--name に、素材の名前か、正本の出典ID・画像のファイル名を書く")
+        row = {k: getattr(a, k) for k in ("kind", "name", "license", "holder", "proof", "by", "tool", "note") if getattr(a, k)}
+        return dict(added=rights.add(work, row), 足りない許諾=rights.missing(work))
+    return dict(rights.summary(work), 足りない許諾=rights.missing(work))
+
+
+@command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
+def migrate(a):
+    from .store.migrate import convert
+    return convert(a.files, a.out)
+
+
+def options():
+    parser = argparse.ArgumentParser(prog="zenith", description=__doc__)
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    parser.add_argument("--work", help="作品フォルダ")
+    parser.add_argument("--json", action="store_true", help="JSON で返す")
+    sub = parser.add_subparsers(dest="op", required=True, metavar="コマンド")
+    for name, (help_, opts, _) in COMMANDS.items():
+        p = sub.add_parser(name, help=help_, description=help_)
+        for names, kw in opts:
+            p.add_argument(*names, **kw)
+        # どちらの位置に書いても効くようにする。
+        p.add_argument("--work", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        p.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    return parser
+
+
+def failed(result):
+    return isinstance(result, dict) and (bool(result.get("errors")) or result.get("accepted") is False)
+
+
+def main(argv=None):
+    a = options().parse_args(argv)
+    try:
+        result = COMMANDS[a.op][2](a)
+    except ZenithError as error:
+        print(f"zenith: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"zenith: {type(error).__name__}：{error.filename or error}", file=sys.stderr)
+        return 2
+    if result is None:
+        return 0
+    if isinstance(result, str):
+        sys.stdout.write(result if result.endswith("\n") else result + "\n")
+        return 0
+    print(json.dumps(result, ensure_ascii=False, indent=1) if a.json else pretty(result))
+    return int(failed(result))
+
+
+__all__ = ["COMMANDS", "main", "options", "parse_json", "read_text", "Path"]

@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "title": "四分遅れ",
+  "form": "game",
+  "person": "third",
+  "style": "日本語、三人称、常体。視点は津久井だけ。几帳面さを笑いに使い、感情は手順の乱れで示す。",
+  "length": [400, 2000],
+  "branch": "main",
+  "commercial": false,
+  "clocks": {"town": 1},
+  "strict": false
+}

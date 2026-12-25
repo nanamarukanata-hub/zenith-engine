@@ -1,0 +1,14 @@
+:: StoryData
+{"ifid":"X","format":"Harlowe","start":"Start"}
+
+:: Start
+(set: $brave to true)
+(if: $brave)[You stand tall.](else:)[You shiver.]
+(link-goto: "Enter the cave", "Cave")
+(if: $brave is true)[ [[Shout->Echo]] ]
+
+:: Cave
+Dark.
+
+:: Echo
+Loud.

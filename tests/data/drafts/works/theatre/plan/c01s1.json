@@ -1,0 +1,79 @@
+{
+ "id": "c01s1",
+ "at": [
+  1,
+  1
+ ],
+ "time": "D1 21:20",
+ "place": "小さな劇場の楽屋",
+ "pov": "ashida",
+ "cast": [
+  "ashida",
+  "tachibana",
+  "mizoguchi",
+  "nao"
+ ],
+ "goal": "芦田が、主役の抜けた明日の初日を開けるかどうかを、この場で決めさせようとする。",
+ "turn": "溝口が主役に立つことだけが決まり、誰も納得しないまま稽古が始まる。",
+ "stop": "溝口が、台本の一か所に線を引くところまで。",
+ "stop_mark": "線を引",
+ "beats": [
+  {
+   "id": "news",
+   "who": "ashida",
+   "do": "柏木が降りたことと、残り時間を三人に告げる。",
+   "mark": "柏木",
+   "needs": [
+    "quit"
+   ]
+  },
+  {
+   "id": "refuse",
+   "who": "tachibana",
+   "do": "溝口では年が合わないと言い、延期を口にする。",
+   "mark": "二十三",
+   "after": [
+    "news"
+   ],
+   "needs": [
+    "age"
+   ]
+  },
+  {
+   "id": "cost",
+   "who": "ashida",
+   "do": "延期した時に払えなくなる金額を、枚数で示す。",
+   "mark": "八十二",
+   "after": [
+    "refuse"
+   ],
+   "needs": [
+    "tickets"
+   ]
+  },
+  {
+   "id": "lamp",
+   "who": "nao",
+   "do": "溝口の背では明かりが外れると言い、直しに要る時間を言い切る。",
+   "mark": "十二センチ",
+   "after": [
+    "cost"
+   ],
+   "needs": [
+    "light"
+   ]
+  },
+  {
+   "id": "take",
+   "who": "mizoguchi",
+   "do": "頼まれるのを待ってから、条件を一つ付けて引き受ける。",
+   "mark": "条件",
+   "after": [
+    "lamp"
+   ],
+   "needs": [
+    "cover"
+   ]
+  }
+ ]
+}

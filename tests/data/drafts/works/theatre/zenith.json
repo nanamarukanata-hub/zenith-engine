@@ -1,0 +1,13 @@
+{
+ "schema": 2,
+ "form": "novel",
+ "branch": "main",
+ "commercial": true,
+ "title": "初日前夜",
+ "person": "third",
+ "style": "三人称一元（芦田）、常体。舞台監督の手順の目で書く。気持ちは、段取りの乱れで見せる。",
+ "length": [
+  1500,
+  2300
+ ]
+}

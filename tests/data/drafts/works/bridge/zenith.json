@@ -1,0 +1,13 @@
+{
+ "schema": 2,
+ "form": "novel",
+ "branch": "main",
+ "commercial": true,
+ "title": "隊商の地図師",
+ "person": "first",
+ "style": "一人称（ユーリ）、常体。戦えない地図師の目で書く。距離と高さと残りの数で、場所が分かるように。",
+ "length": [
+  1200,
+  2000
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "c03s2", "at": [3, 2], "time": "D12 22:05", "place": "無線室", "pov": "akari", "cast": ["akari", "hasumi"],
+  "goal": "灯里が、蓮見に五年前の夜のことを訊き、頁を剥がす手伝いを頼もうとする。",
+  "turn": "蓮見は剥がすなと言う。無人のはずの小屋から呼び出しが入る。",
+  "stop": "峠の小屋からの呼び出し音が鳴るところまで。", "stop_mark": "誰もいないはず",
+  "beats": [
+    {"id": "tune", "who": "hasumi", "do": "受信機のダイヤルを合わせている。", "mark": "ダイヤル", "needs": ["radio"]},
+    {"id": "show", "who": "akari", "do": "記録帳の頁を開いて蓮見に見せる。", "mark": "頁を開い", "after": ["tune"]},
+    {"id": "touch", "who": "hasumi", "do": "手袋を外して糊の端に触り、剥がすなと言う。", "mark": "手袋", "after": ["show"]},
+    {"id": "call", "who": "hasumi", "do": "峠の小屋からの呼び出し音を聞き分ける。", "mark": "峠の小屋だ", "after": ["touch"], "needs": ["nobody"]}
+  ],
+  "use": ["radio", "glued", "nobody", "came"],
+  "threads": [{"id": "glove", "act": "plant", "as": "蓮見が手袋を片方だけ外して、糊の端に指を当てる"}]
+}

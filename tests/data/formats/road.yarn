@@ -1,0 +1,40 @@
+title: Start
+tags: intro
+---
+<<declare $gold = 3>>
+<<declare $met = false>>
+Mr Smith: Welcome, traveller! #line:a1
+<<if $gold > 2>>
+    Mr Smith: You look rich.
+<<elseif $gold == 2>>
+    Mr Smith: Two coins.
+<<else>>
+    You have nothing.
+<<endif>>
+-> Buy a sword <<if $gold >= 3>> #line:a2
+    <<set $gold -= 3>>
+    Mr Smith: Good choice.
+    -> Ask about the road
+        <<set $met to true>>
+        Mr Smith: North, then left.
+    -> Say nothing
+    You nod.
+-> Leave // 去る
+    <<jump The_Road>>
+<<wait 1>>
+You step outside.
+<<jump The_Road>>
+===
+title: The_Road
+---
+<<if visited("Start") and $met>>
+    You follow his advice.
+<<endif>>
+<<if not visited("The_Road")>>
+    A crow calls: caw\: caw.
+    -> Turn back
+        <<jump Start>>
+    -> Go on
+<<endif>>
+The end.
+===

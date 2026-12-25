@@ -1,0 +1,155 @@
+"""1場面から見える世界。誰が何を知り、本文に何を出してはいけないか。"""
+from collections import Counter, defaultdict
+
+from ..base import norm, require
+from .state import fold
+from .timeline import place, upto
+from .work import LAYER, LEVEL
+
+
+def evidence(work, fact):
+    """原作の事実は、公式を含む別系統2つで裏づける。strict が false なら1つでよい。"""
+    refs = [r for r in fact.get("sources", []) if work.sources[r]["kind"] in ("archive", "official")]
+    if not refs or not work.config.get("strict", True):
+        return refs
+    enough = (len({norm(work.sources[r]["origin"]) for r in refs}) >= 2
+              and len({norm(work.sources[r]["locator"]) for r in refs}) >= 2
+              and any(work.sources[r]["kind"] == "official" for r in refs))
+    return refs if enough else []
+
+
+def resolve(work, at, branch=None):
+    """時点・分岐・出典の格で、いま有効な事実を1枠に1つ選ぶ。視点で絞るのは、選んだ後。"""
+    lineage, clocks = work.lineage(branch), work.config.get("clocks", {})
+    groups, dropped, conflicts = defaultdict(list), {}, []
+    for key, f in work.facts.items():
+        layer = f.get("layer", "own")
+        if "branch" in f and f["branch"] not in lineage:
+            dropped[key] = "other_branch"
+            continue
+        if layer == "canon":
+            now = clocks[f["work"]]
+            inside = f.get("from", 0) <= now <= f.get("until", 10**9)
+            refs = evidence(work, f)
+        else:
+            inside = place(f.get("from", 0)) <= at <= upto(f.get("until", 10**8))
+            refs = f.get("sources", [])
+        if not inside:
+            dropped[key] = "out_of_time"
+            continue
+        if layer == "canon" and not refs:
+            dropped[key] = "no_evidence"
+            continue
+        rank = (LAYER[layer], max((LEVEL[work.sources[r]["kind"]] for r in refs if r in work.sources), default=0))
+        groups[f"{f.get('work', 'own')}/{f['key']}" if "key" in f else "id/" + key].append((rank, key, f))
+    active = {}
+    for slot, group in groups.items():
+        top = max(g[0] for g in group)
+        best = [g for g in group if g[0] == top]
+        for g in group:
+            if g[0] != top:
+                dropped[g[1]] = "overridden"
+        if len({norm(g[2]["text"]) for g in best}) > 1:
+            conflicts.append(slot)
+            dropped.update({g[1]: "conflict" for g in best})
+            continue
+        active[best[0][1]] = [g[1] for g in best]
+        dropped.update({g[1]: "same" for g in best[1:]})
+    return active, dropped, sorted(conflicts)
+
+
+class View:
+    """場面カードの時点で組み立てた、執筆・検査・情報差の共通の土台。"""
+
+    def __init__(self, work, card, extra=()):
+        self.work, self.card = work, card
+        self.at = place(card["at"])
+        self.branch = card.get("branch", work.branch)
+        self.pov, self.cast = card["pov"], card["cast"]
+        self.state = fold(work, self.at, card.get("time"), self.branch, extra)
+        self.active, self.dropped, self.conflicts = resolve(work, self.at, self.branch)
+        self.known = {}
+        for key, same in self.active.items():
+            # 同じ内容の行が複数ある時は、狭いほうの公開範囲に合わせる。
+            who = set(work.people)
+            for k in same:
+                who &= {w for w in work.people if k in self.state.knows[w]}
+            self.known[key] = who
+        self.reveals = {r["fact"]: r for r in card.get("reveal", [])}
+        for key in self.reveals:
+            require(key in self.active, f"{card['id']}：明かす事実 {key} は、この時点では有効ではない（{self.dropped.get(key)}）")
+        self.secrets = {key: self._secret(key) for key, f in work.facts.items() if "secret" in f and self.dropped.get(key) != "same"}
+        self._simulate()
+
+    def _secret(self, key):
+        if key not in self.active:
+            # 古い説や別の分岐の秘密も、本文に出れば漏れになる。
+            return "hidden"
+        reader, pov = key in self.state.reader, self.pov in self.known[key]
+        if key in self.reveals and "reader" in self.reveals[key]["to"]:
+            return "revealed"
+        if reader and (pov or self.pov in self.reveals.get(key, {}).get("to", [])):
+            return "open"
+        return "reader_only" if reader else "held" if pov else "hidden"
+
+    def _simulate(self):
+        """行動の順に、知識と残量を進める。"""
+        card, work = self.card, self.work
+        knows = {w: {k for k, who in self.known.items() if w in who} for w in self.cast}
+        stock, self.stock_before = dict(self.state.stock), dict(self.state.stock)
+        self.problems = []
+        for b in card["beats"]:
+            for need in b.get("needs", []):
+                if need not in self.active:
+                    self.problems.append(dict(rule="need_inactive", at=b["id"], detail=f"{need}：{self.dropped.get(need)}"))
+                elif need not in knows[b["who"]]:
+                    self.problems.append(dict(rule="actor_unaware", at=b["id"], detail=f"{work.name(b['who'])}は {need} を知らない"))
+            for item, n in b.get("spend", {}).items():
+                stock[item] -= n
+                if stock[item] < 0:
+                    self.problems.append(dict(rule="stock_over", at=b["id"], detail=f"{work.stock[item]['name']}が {-stock[item]} 足りない"))
+            for item, n in b.get("gain", {}).items():
+                stock[item] += n
+            for r in self.reveals.values():
+                if r.get("beat") == b["id"]:
+                    for who in r["to"]:
+                        if who in knows:
+                            knows[who].add(r["fact"])
+        for r in self.reveals.values():
+            for who in r["to"]:
+                if who in knows:
+                    knows[who].add(r["fact"])
+        self.stock_after, self.after = stock, knows
+        for key in card.get("use", []):
+            if key not in self.active:
+                self.problems.append(dict(rule="use_inactive", at="use", detail=f"{key}：{self.dropped.get(key)}"))
+            elif self.pov not in self.known[key] and self.pov not in self.reveals.get(key, {}).get("to", []):
+                self.problems.append(dict(rule="use_unknown", at="use", detail=f"視点人物は {key} を知らない"))
+        for who in self.cast:
+            if self.state.slots.get(who + ".dead", {}).get("value"):
+                self.problems.append(dict(rule="dead_cast", at="cast", detail=f"{work.name(who)}は、この時点で死んでいる"))
+
+    # --- 視点に許されたもの --------------------------------------------------
+    def allowed(self):
+        """視点人物が使ってよい事実。伏せたまま持つものは別に返す。"""
+        free, held = [], []
+        for key in self.active:
+            if self.pov not in self.known[key]:
+                continue
+            (held if self.secrets.get(key) == "held" else free).append(key)
+        return free, held
+
+    def barred(self, *kinds):
+        """本文に出してはいけない秘密。"""
+        kinds = kinds or ("hidden", "held", "reader_only")
+        return [k for k, v in self.secrets.items() if v in kinds]
+
+    def aware(self, who, key):
+        """この場面が終わるまでに、その人がその事実を知りうるか。"""
+        return key in self.after.get(who, ()) or who in self.known.get(key, ())
+
+    def summary(self):
+        return dict(scene=self.card["id"], at=list(self.at), branch=self.branch, problems=self.problems,
+                    conflicts=self.conflicts, dropped=dict(Counter(self.dropped.values())),
+                    secrets={k: v for k, v in self.secrets.items()},
+                    stock={self.work.stock[k]["name"]: [self.stock_before[k], v] for k, v in self.stock_after.items()})

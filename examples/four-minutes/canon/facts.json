@@ -1,0 +1,12 @@
+{
+  "facts": [
+    {"id": "late", "text": "駅の時計は四分遅れ、汽車はその時計に従って出る。", "known": ["*"], "key": "clock", "work": "town", "layer": "canon", "from": 1, "sources": ["N1"]},
+    {"id": "run", "text": "病院の裏門は十時七分に開き、駅まで走って六分。汽車の定刻は十時九分。", "known": ["*"], "key": "road", "work": "town", "layer": "canon", "from": 1, "sources": ["N1"]},
+    {"id": "audit", "text": "遅れが月三度を超えた駅は、夜の郵便車を失う。監査は明朝。", "known": ["*"], "key": "audit", "work": "town", "layer": "canon", "from": 1, "sources": ["N1"]},
+    {"id": "who", "text": "遅らせてほしいと最初に頼んだのは、津久井の母。", "known": ["haru"], "key": "client", "work": "town", "layer": "canon", "from": 1, "sources": ["N2"], "secret": {"words": ["津久井の母", "あなたのお母さん", "あんたの母親"], "read": ["つくいのはは"], "alias": ["僕の母", "うちの母"], "cover": "ハルは、最初に頼みに来た人の話になると、名前は言わない約束だとだけ言う。"}}
+  ],
+  "sources": {
+    "N1": {"kind": "official", "origin": "作者", "locator": "作者設定・町"},
+    "N2": {"kind": "official", "origin": "作者", "locator": "作者設定・秘密"}
+  }
+}

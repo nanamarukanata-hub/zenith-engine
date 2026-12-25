@@ -1,0 +1,197 @@
+"""主張の照合。確かめる役のAIには採点をさせず、本文に何が書いてあるかを引用つきで答えさせる。
+
+引用が本文に実在するか、順が合うか、知っていてよい人か、正本と合うかは、ここで計算して決める。
+"""
+from collections import Counter
+
+from ..base import digest, load, norm, require, save, shape
+from ..lang.kana import numbers
+from ..lang.lexicon import Lexicon
+from ..recall.index import Index, of_work, terms
+from ..store.view import View
+from .rules import make
+from .secrets import Flat, plain
+
+BEAT = ("done", "tried", "denied", "absent")
+SECRET = ("stated", "guessable", "absent")
+MATCH = ("agree", "conflict", "absent")
+
+
+def mark(body):
+    """稿の目印。字下げや改行だけを直しても、照合は取り直さなくてよい。"""
+    return digest("".join(body.split()))[:16]
+
+
+def sheet(work, card, body, view=None):
+    """この稿に対する質問票。項目は、カードと正本から機械的に作る。"""
+    view = view or View(work, card)
+    items = []
+
+    def ask(key, text, choices=None, **more):
+        items.append(dict(id=key, ask=text, **({"answer": " / ".join(choices)} if choices else {}), **more))
+
+    for b in card["beats"]:
+        ask(f"beat:{b['id']}", f"{work.name(b['who'])}：{b['do']}　この行動は、本文で実際に行われたか", BEAT)
+    for key in view.barred():
+        ask(f"secret:{key}", f"真相「{work.facts[key]['text']}」が、本文だけを読んだ人に伝わるか。別の言葉で書いてあれば stated、書いてはいないが言い当てられるなら guessable", SECRET)
+    for key in view.active:
+        f = work.facts[key]
+        unaware = [w for w in view.cast if not view.aware(w, key)]
+        if unaware and f.get("known", ["*"]) != ["*"] and key not in view.barred():
+            ask(f"aware:{key}", f"「{f['text']}」を、{'・'.join(work.name(w) for w in unaware)}はまだ知らない。知っている前提で話すか動く所があるか", ("yes", "no"))
+    chosen = list(dict.fromkeys([*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))]))
+    open_facts = {k for k in view.active if view.secrets.get(k) not in ("hidden", "held", "reader_only")}
+    # 本文と関わりの深い事実を、カードに無くても3つまで足す。
+    chosen += [k for k, _ in of_work(work, open_facts - set(chosen)).search(body, 3)]
+    for key in chosen:
+        if key in open_facts:
+            ask(f"fact:{key}", f"正本「{work.facts[key]['text']}」に反する記述があるか", MATCH)
+    for who in view.cast:
+        p, state = work.people[who], {**work.people[who].get("look", {}), **view.state.of(who)}
+        known = "、".join(f"{k}は{v}" for k, v in state.items() if v not in (None, False) and k != "place")
+        if known:
+            ask(f"state:{who}", f"{work.name(who)}：{known}。これに反する記述があるか", MATCH)
+        voice = "、".join(x for x in (p.get("voice", ""), "一人称は" + "・".join(p["self"]) if p.get("self") else "",
+                                      *(f"{work.name(t)}を「{w}」と呼ぶ" for t, w in p.get("calls", {}).items() if t in view.cast)) if x)
+        if voice:
+            ask(f"voice:{who}", f"{work.name(who)}の話し方：{voice}。これに反する台詞があるか", MATCH)
+    for key, before in view.stock_before.items():
+        if work.stock[key]["name"] in body or any(key in b.get("spend", {}) or key in b.get("gain", {}) for b in card["beats"]):
+            ask(f"stock:{key}", f"{work.stock[key]['name']}は、場面の始めに {before} ある。本文を読むと、終わりにいくつ残るか。value に数で答える", value="数か null")
+    ask("time", f"場面の時刻は {card.get('time') or '指定なし'}、場所は {card.get('place') or '指定なし'}。これに反する記述があるか", MATCH)
+    ask("pov", f"視点は{work.name(card['pov'])}。ほかの人物の内心を、地の文が事実として断定している所を全部挙げる", items="[{\"quote\": \"…\"}]")
+    ask("after", f"終点は「{card['stop']}」。その後に、別の出来事が続いているか", ("yes", "no"))
+    ask("new", "上の正本とカードに無い、後の話を縛る新しい事実（家族、過去、地名、組織、能力、約束、名前）を全部挙げる。描写のための小物は挙げない",
+        items="[{\"text\": \"…\", \"quote\": \"…\"}]")
+    return dict(scene=card["id"], draft=mark(body), items=items)
+
+
+def told(work, card):
+    """作者がすでに書いている文の索引。事実のほか、人物・伏線・カードの文も含む。"""
+    docs = {f"fact:{k}": f["text"] for k, f in work.facts.items()}
+    docs.update({f"cover:{k}": f["secret"]["cover"] for k, f in work.facts.items() if f.get("secret", {}).get("cover")})
+    docs.update({f"thread:{k}": t["text"] for k, t in work.threads.items()})
+    for who, p in work.people.items():
+        look = "、".join(f"{k}は{v}" for k, v in p.get("look", {}).items())
+        docs[f"who:{who}"] = " ".join([p["name"], *p.get("aka", []), p.get("role", ""), p.get("voice", ""), p.get("want", ""), p.get("limit", ""), p.get("belief", ""), look])
+    docs["card"] = " ".join([card["goal"], card.get("turn", ""), card["stop"], card.get("place", ""), *(b["do"] for b in card["beats"]), *(t.get("as", "") for t in card.get("threads", []))])
+    return Index(docs, Lexicon(work.words)), docs
+
+
+class Judge:
+    def __init__(self, work, card, body):
+        self.work, self.card, self.body, self.view = work, card, body, View(work, card)
+        self.flat, self.found = Flat(body), []
+
+    def spot(self, quote):
+        """引用の位置。3字未満や、本文に無い引用は認めない。"""
+        q = plain(quote) if isinstance(quote, str) else ""
+        at = self.flat.text.find(q) if len(q) >= 3 else -1
+        return self.flat.at[at] if at >= 0 else None
+
+    def add(self, rule, a, detail, severity=None, **more):
+        at = self.spot(a.get("quote"))
+        self.found.append(make(rule, at, (a.get("quote") or "")[:60], detail, severity, claim=True, **more))
+
+
+def judge(work, card, body, answers):
+    """答えを正本と突き合わせる。結果は、機械検査と同じ形の指摘。"""
+    j = Judge(work, card, body)
+    want = sheet(work, card, body, j.view)
+    require(isinstance(answers, dict) and isinstance(answers.get("answers"), list), "確認票：answers の配列が要る")
+    if answers.get("draft") not in (None, want["draft"]):
+        return dict(status="stale", findings=[], unanswered=[])
+    given, unanswered = {}, []
+    for a in answers["answers"]:
+        shape(a, "id", "answer quote who value items note", "確認票")
+        given[a["id"]] = a
+
+    def miss(key, why):
+        unanswered.append(key)
+        j.found.append(make("unanswered", None, "", f"{key}：{why}", claim=True))
+
+    index, docs = told(work, card)
+
+    def known(text):
+        keys = terms(text)
+        near = [terms(docs[k]) for k, _ in index.search(text, 3)]
+        return not keys or any(len(keys & t) >= 0.6 * len(keys) for t in near) or len(keys & sum(near, Counter())) >= 0.8 * len(keys)
+
+    done = {}
+    for item in want["items"]:
+        key, a = item["id"], given.get(item["id"])
+        kind, _, name = key.partition(":")
+        if a is None:
+            miss(key, "答えが無い")
+            continue
+        answer = a.get("answer")
+        if "answer" in item and answer not in item["answer"].split(" / "):
+            miss(key, f"{item['answer']} のどれかで答える")
+            continue
+        needs_quote = answer in ("done", "tried", "denied", "stated", "guessable", "conflict", "yes")
+        at = j.spot(a.get("quote"))
+        if needs_quote and at is None:
+            miss(key, "引用が本文に無い")
+            continue
+        if kind == "beat":
+            if answer == "done":
+                done[name] = at
+            else:
+                j.add({"tried": "beat_tried", "denied": "beat_denied", "absent": "beat_missing"}[answer], a, name, beat=name)
+        elif kind == "secret" and answer != "absent":
+            mode = j.view.secrets[name]
+            hard = answer == "stated" and mode != "reader_only"
+            j.add("secret_meaning", a, f"{name}：{answer}", "error" if hard else "warn", fact=name)
+        elif kind == "aware" and answer == "yes":
+            j.add("speaker_unaware", a, name, fact=name)
+        elif kind in ("fact", "state", "voice") and answer == "conflict":
+            j.add({"fact": "fact_conflict", "state": "state_conflict", "voice": "voice_conflict"}[kind], a, f"{name}：{a.get('note', '')}")
+        elif kind == "stock":
+            value = a.get("value")
+            if isinstance(value, str):
+                value = next((int(n) for n, *_ in numbers(value + "本")), None)
+            if value is not None and value != j.view.stock_after[name]:
+                j.add("stock_mismatch", a, f"{work.stock[name]['name']}：本文では {value}、カードでは {j.view.stock_after[name]}", "error")
+        elif key == "time" and answer == "conflict":
+            j.add("time_conflict", a, a.get("note", ""), "error")
+        elif key == "after" and answer == "yes":
+            j.add("past_stop", a, a.get("note", ""))
+        elif key in ("pov", "new"):
+            rows = a.get("items") or []
+            require(isinstance(rows, list), f"確認票：{key} の items は配列")
+            for row in rows:
+                # 本文に無い引用は、挙がらなかったことにする。正本にもうある事実も、新しい事実には数えない。
+                if not isinstance(row, dict) or j.spot(row.get("quote")) is None or key == "new" and known(row.get("text", "")):
+                    continue
+                j.add("head_hop" if key == "pov" else "new_fact", row, row.get("text", ""))
+    for b in card["beats"]:
+        late = [x for x in b.get("after", []) if x in done and b["id"] in done and done[b["id"]] < done[x]]
+        if late:
+            j.found.append(make("beat_order", done[b["id"]], given["beat:" + b["id"]]["quote"][:60], f"{b['id']} が、前提の {'・'.join(late)} より先", "warn", claim=True))
+    status = "incomplete" if unanswered else "failed" if any(f["severity"] == "error" for f in j.found) else "ok"
+    return dict(status=status, findings=j.found, unanswered=unanswered)
+
+
+def path(work, key):
+    return work.root / "reports" / f"{key}.claims.json"
+
+
+def file(work, card, body, answers):
+    """答えを保存し、突き合わせた結果を返す。"""
+    result = judge(work, card, body, answers)
+    require(result["status"] != "stale", "確認票が、別の稿に対する答えになっている")
+    save(path(work, card["id"]), dict(scene=card["id"], draft=mark(body), answers=answers["answers"]))
+    return result
+
+
+def latest(work, card, body):
+    """今の稿に対する確認が済んでいるか。商用の作品では、済むまで確定させない。"""
+    target = path(work, card["id"])
+    result = judge(work, card, body, load(target)) if target.is_file() else dict(status="none", findings=[])
+    errors = [f for f in result["findings"] if f["severity"] == "error"]
+    if result["status"] in ("none", "stale") and work.config.get("commercial"):
+        errors.append(make("unanswered", None, "", "この稿は、確かめる役の照合をまだ受けていない（zenith verify）"))
+    return dict(status=result["status"], errors=errors, findings=result["findings"])
+
+
+__all__ = ["file", "judge", "latest", "mark", "norm", "path", "sheet"]
