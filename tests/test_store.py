@@ -8,7 +8,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "skills/zenith-engine/scripts"))
 from zenith_engine.base import ZenithError, load, save  # noqa: E402
 from zenith_engine.cli import main  # noqa: E402
 from zenith_engine.store import View, Work, create, fold  # noqa: E402

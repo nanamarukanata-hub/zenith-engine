@@ -3,7 +3,7 @@
     python evals/bench/verifier.py run --split holdout --out 結果のフォルダ [--model sonnet] [--batch 7]
     python evals/bench/verifier.py score --split holdout --out 結果のフォルダ
 
-run は、7本につき1回 Claude を呼ぶ（利用者の枠を使う）。結果は verifier-2.0.json に残してある。
+run は、7本につき1回 Claude を呼ぶ（利用者の枠を使う）。結果は verifier-result.json に残してある。
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor

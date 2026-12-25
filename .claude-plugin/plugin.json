@@ -1,0 +1,34 @@
+{
+  "name": "zenith-engine",
+  "displayName": "ZENITH Engine",
+  "version": "1.0.0",
+  "description": "Japanese-first story engine for novels, light novels, game scenarios, manga storyboards (names) and character roleplay. Reproduces each character's voice from your own line index, keeps canon straight across time, branches and secrets, and checks every draft. Python only: no API key, no pip install.",
+  "author": {
+    "name": "PROJECT OMEGA contributors"
+  },
+  "homepage": "https://github.com/nanamarukanata-hub/zenith-engine",
+  "repository": "https://github.com/nanamarukanata-hub/zenith-engine",
+  "license": "MIT",
+  "keywords": [
+    "japanese",
+    "fiction",
+    "novel",
+    "light-novel",
+    "game-scenario",
+    "visual-novel",
+    "manga",
+    "roleplay",
+    "character-voice",
+    "canon",
+    "screenwriting"
+  ],
+  "agents": [
+    "./claude/agents/architect.md",
+    "./claude/agents/writer.md",
+    "./claude/agents/reviser.md",
+    "./claude/agents/verifier.md",
+    "./claude/agents/reader.md",
+    "./claude/agents/judge.md"
+  ],
+  "hooks": "./claude/hooks.json"
+}

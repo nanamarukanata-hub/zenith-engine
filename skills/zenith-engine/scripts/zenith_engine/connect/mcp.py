@@ -15,10 +15,12 @@ MODERN = "2026-07-28"
 LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 META = "io.modelcontextprotocol/"
 TEXT = {"type": "string"}
+# プラグインとして入ると、サーバーはプラグインの保存先で起動する。作品の場所は、道具ごとに受け取る。
+WORK = dict(TEXT, description="作品フォルダ（zenith.json のある所）の絶対パス。省くと、サーバーを起動した場所から探す")
 
 
 def tool(name, title, about, run, read_only=True, **fields):
-    need = [k for k, v in fields.items() if not v.pop("optional", False)]
+    need, fields = list(fields), dict(fields, work=WORK)
     return name, dict(run=run, spec=dict(name=name, title=title, description=about, inputSchema=dict(type="object", properties=fields, required=need, additionalProperties=False),
                                          annotations=dict(readOnlyHint=read_only, destructiveHint=False, openWorldHint=False)))
 
@@ -110,6 +112,15 @@ class Server:
             return self.call(params.get("name"), params.get("arguments") or {})
         raise Refusal(-32601, "Method not found")
 
+    def place(self, given):
+        if given:
+            require(Path(given).expanduser().is_absolute(), "work は絶対パスで渡す")
+            return find(Path(given).expanduser())
+        try:
+            return find(self.root)
+        except ZenithError as error:
+            raise ZenithError(f"{error}。すでにあるなら、そのフォルダの絶対パスを work に渡す") from None
+
     def call(self, name, given):
         if name not in TOOLS:
             raise Refusal(-32602, f"Unknown tool: {name}")
@@ -117,7 +128,7 @@ class Server:
         try:
             require(isinstance(given, dict) and set(schema["required"]) <= given.keys() <= schema["properties"].keys() and all(isinstance(v, str) for v in given.values()),
                     f"引数は {'・'.join(schema['properties']) or 'なし'}")
-            value = TOOLS[name]["run"](Work(find(self.root)), given)
+            value = TOOLS[name]["run"](Work(self.place(given.get("work"))), given)
         except ZenithError as error:
             return dict(content=[dict(type="text", text=str(error))], isError=True)
         return dict(content=[dict(type="text", text=value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1))], isError=False)

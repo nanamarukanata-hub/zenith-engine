@@ -2,13 +2,11 @@ import contextlib
 import io
 import json
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
 
 from tests.test_store import Base, cli
-from zenith_engine.base import ZenithError, load
+from zenith_engine.base import ZenithError
 from zenith_engine.connect import mcp
 from zenith_engine.direct import desk, flow, learn
 from zenith_engine.direct.extract import document, prose
@@ -155,6 +153,13 @@ class Mcp(Base):
         self.assertFalse(call("zenith_answer", role="writer", scene="s", text="朝倉は鍵を渡した。扉が閉まる。")["isError"])
         self.assertIn('"role": "verifier"', call("zenith_next")["content"][0]["text"])
         self.assertTrue(call("zenith_check", scene=3)["isError"])
+
+    def test_the_work_can_be_somewhere_else(self):
+        with tempfile.TemporaryDirectory() as plugin:
+            server = mcp.Server(Path(plugin))
+            self.assertIn("work に渡す", server.call("zenith_status", {})["content"][0]["text"])
+            self.assertFalse(server.call("zenith_status", {"work": str(self.root)})["isError"])
+            self.assertTrue(server.call("zenith_status", {"work": "w"})["isError"])
 
 
 class Duel(unittest.TestCase):

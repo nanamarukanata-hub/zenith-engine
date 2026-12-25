@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zenith-engine"
+dynamic = ["version"]
+description = "Japanese-first story engine: novels, light novels, game scenarios, manga storyboards and character roleplay."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "PROJECT OMEGA contributors"}]
+keywords = ["japanese", "fiction", "novel", "game-scenario", "manga", "roleplay"]
+classifiers = ["Programming Language :: Python :: 3", "Natural Language :: Japanese", "Topic :: Text Processing"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/nanamarukanata-hub/zenith-engine"
+
+[project.scripts]
+zenith = "zenith_engine.__main__:run"
+
+[tool.setuptools.dynamic]
+version = {attr = "zenith_engine.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["skills/zenith-engine/scripts"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.txt", "*.html"]
+
+[tool.ruff]
+line-length = 200
+
+[tool.ruff.lint]
+# ruff の版で既定の規則が変わっても、同じ結果になるように固定する。
+select = ["E4", "E7", "E9", "F", "W"]

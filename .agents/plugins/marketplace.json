@@ -1,0 +1,20 @@
+{
+  "name": "zenith-engine",
+  "interface": {
+    "displayName": "ZENITH Engine"
+  },
+  "plugins": [
+    {
+      "name": "zenith-engine",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Writing"
+    }
+  ]
+}

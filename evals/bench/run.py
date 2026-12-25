@@ -9,7 +9,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "src"))
+sys.path.insert(0, str(HERE.parents[1] / "skills/zenith-engine/scripts"))
 from zenith_engine.check import inspect  # noqa: E402
 from zenith_engine.recall.index import of_work  # noqa: E402
 from zenith_engine.store import Work  # noqa: E402

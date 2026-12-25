@@ -1,0 +1,12 @@
+{
+  "description": "作品の現在地を伝え、正本と確定稿を、承認の手続きを通らない書き込みから守る",
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/claude/guard.py\" start || python \"${CLAUDE_PLUGIN_ROOT}/claude/guard.py\" start", "timeout": 20}]}
+    ],
+    "PreToolUse": [
+      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob|Bash|PowerShell",
+       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/claude/guard.py\" tool || python \"${CLAUDE_PLUGIN_ROOT}/claude/guard.py\" tool", "timeout": 10}]}
+    ]
+  }
+}
