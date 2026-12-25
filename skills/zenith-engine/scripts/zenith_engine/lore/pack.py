@@ -57,6 +57,8 @@ def shut(lore, who, pov=None):
             continue
         if phase == "later":
             out["この時点より先"] += 1
+        elif phase == "unsure":
+            out["もう起きたか決められない"] += 1
         elif r.grade not in FIRM and not usable(lore, r):
             out[f"事実として使えない（{GRADE.get(r.grade, r.grade)}）"] += 1
         elif phase == "now" and pov is not None and not lore.aware(r, pov):
@@ -89,7 +91,7 @@ def find(lore, query, limit=10, lexicon=None):
     """言葉で引く。先の出来事も出すので、書く役には見せない。"""
     docs = {r.id: " ".join(filter(None, [lore.name(r.who), lore.name(r.to), r.attr, r.say, r.text, r.limit, r.note])) for r in lore.rows}
     rows = {r.id: r for r in lore.rows}
-    phase = {"now": "いま使える", "later": "まだ先", "past": "もう終わった", "off": "選んだ版ではない"}
+    phase = {"now": "いま使える", "later": "まだ先", "past": "もう終わった", "off": "選んだ版ではない", "unsure": "決められない"}
     return [{"種類": KIND[rows[k].kind], "内容": plain(lore, rows[k]), "時点": rows[k].when or "—", "いま": phase[lore.phase(rows[k])], "根拠": f"{rows[k].work}・{rows[k].label()}", "id": k}
             for k, _ in Index(docs, lexicon or Lexicon()).search(query, limit)]
 

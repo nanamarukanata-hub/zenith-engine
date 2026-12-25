@@ -75,7 +75,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 会話の設計を、作者が見る（全員の本音を含む） | `zenith talk 場面` |
 | 作者の赤入れから、直し方の規則を作る | 作者の稿を `zenith accept 場面 --file 直した稿 --by both`、たまったら `zenith learn` |
 | 続けて何場面も書かせる | `zenith run --max-calls 6 --ahead 1`（確定はしない。回数の上限は必須） |
-| 手元の台詞・台本・字幕・小説から、話者つきの台詞集を作る | `zenith voice gather 資料… --title 作品名`（話者が不明な行は、別の表に分かれる） |
+| 手元の台詞・台本・字幕・小説から、話者つきの台詞集を作る | `zenith voice gather 資料… --title 作品名 --at 第3話`（話者が不明な行は、別の表に分かれる） |
 | 既存の人物を書く前に、数えた話し方と場面に近い実際の台詞をもらう | `zenith voice pack --who 甲 --who 乙 --scene どんな場面か` |
 | 書いた台詞が、その人物に見えるかを確かめる | `zenith voice match 稿.txt`（作品の中では `zenith check` に含まれる） |
 | 原作の表（呼び方・関係・能力・出来事・禁じ手）から、場面の時点で使える分だけをもらう | `zenith lore pack --file 表… --title 原作 --at 第12話 --who 甲 --who 乙 --pov 甲 --scene どんな場面か` |

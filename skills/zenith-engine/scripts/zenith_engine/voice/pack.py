@@ -56,7 +56,7 @@ def card(book, who, cast=(), names=None, scene="", mood="", count=8, room=600):
         said.append(item)
     works = list(dict.fromkeys(r["work"] for r in rows))
     return dict(id=who, name=names.get(who) or book.name(who), lines=len(rows), works=works, habits=habits(book, who, others, names), samples=said,
-                closed=[w for w in works if w in book.shut], basis="推測を含む（台詞が少ない）" if len(rows) < FEW else "実際の台詞")
+                closed=[w for w in works if w in book.shut], held=sum(id(r) in book.unsure for r in rows), basis="推測を含む（台詞が少ない）" if len(rows) < FEW else "実際の台詞")
 
 
 def sheet(cards):
@@ -66,6 +66,8 @@ def sheet(cards):
         out += ["", f"## {c['name']}（{c['id']}）　{c['lines']}行から。{c['basis']}", *(f"- {h}" for h in c["habits"])]
         if c["closed"]:
             out.append(f"- 見本を出していない作品：{'、'.join(c['closed'])}（商用の作品なので、`zenith rights add --name 作品名 --license … --proof …` の記録が要る）")
+        if c["held"]:
+            out.append(f"- 見本に出していない台詞：{c['held']}行（いつの台詞かが分からず、先の話かもしれない）")
         out += ["- 見本："] if c["samples"] else []
         for s in c["samples"]:
             out.append(f"  - [{s['act']}] " + (f"{s['after']} → " if "after" in s else "") + f"「{s['text']}」" + (f"（{s['mood']}）" if "mood" in s else "") + f"　— {s['source']}")
@@ -94,7 +96,7 @@ def report(book, who):
     calls = [dict(相手=book.name(w), 呼び方="、".join(f"{f}（{n}回）" for f, n in c.most_common(4))) for w, c in sorted(book.calls(who).items(), key=lambda x: -sum(x[1].values()))][:12]
     return dict(人物=f"{book.name(who)}（{who}）", 台詞=len(book.rows(who)), 数えた台詞=t["lines"], 作品=list(dict.fromkeys(r["work"] for r in book.rows(who))), 特徴=habits(book, who),
                 相手別=split(book, who, "to"), 時期別=split(book, who, "at"), 呼び方=calls, 口癖=[dict(言い方=p, 本人=n, ほかの人=m) for p, n, m in book.habits(who, top=12)],
-                確かさ="推測を含む（台詞が少ない）" if t["lines"] < FEW else "実際の台詞")
+                確かさ="推測を含む（台詞が少ない）" if t["lines"] < FEW else "実際の台詞", **({"時点": list(book.notes)} if book.notes else {}))
 
 
 def bundle(book, who, scene="", mood="", count=8, names=None):

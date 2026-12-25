@@ -5,7 +5,7 @@ import json
 import re
 
 from ..base import ZenithError, norm, read_text, require
-from ..store.timeline import ended, point, reached, tick
+from ..store.timeline import ended, point, reached, stage, tick
 
 GRADE = {"official": "公式", "spec": "仕様", "guess": "推測", "if": "IF", "dropped": "廃棄", "": "区分なし"}
 FIRM = ("official", "")          # 作中の事実として使ってよい区分
@@ -99,9 +99,9 @@ class Lore:
 
     def _time(self, r, value, what):
         try:
-            return point(value)
-        except ZenithError:
-            self.troubles.append((r["id"], f"{what}「{value}」は、数で比べられない。第12話、第4章 第2節 のように書く"))
+            return point(value, what)
+        except ZenithError as error:
+            self.troubles.append((r["id"], str(error)))
             return None
 
     def _row(self, r):
@@ -122,10 +122,12 @@ class Lore:
         return self.now.get(row.work)
 
     def phase(self, row):
-        """now いま使える／later まだ先／past もう終わった／off 選んだ版ではない。"""
+        """now いま使える／later まだ先／past もう終わった／off 選んだ版ではない／unsure もう起きたか決められない出来事。"""
         chosen, now = self.ver.get(row.work), self.clock(row)
         if chosen and row.ver and norm(row.ver) != norm(chosen):
             return "off"
+        if row.kind == "event" and row.at and stage(row.when, self.when.get(row.work)) == "unsure":
+            return "unsure"
         return "later" if not reached(row.at, now) else "past" if ended(row.until, now) else "now"
 
     def get(self, kind, phase="now", **want):

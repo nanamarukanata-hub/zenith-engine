@@ -65,6 +65,15 @@ class Reading(unittest.TestCase):
         self.assertEqual(wrong, [])
         self.assertGreaterEqual(sure, 11)
 
+    def test_selves_are_whole_words(self):
+        """別の語の一部を一人称と数えず、後ろに何が来ても見落とさない。"""
+        for said in ("いわしを焼く", "まわしを締める", "この本をわたしに来た", "橋わたしをする", "引きわたしだ", "見ておれ。", "黙っておれ！", "だれのおかげだ", "公私の別", "私立の学校", "俺様だ", "無私の人", "あらわしが飛ぶ",
+                     "鍵をわたし、帰った", "花見わしや"):
+            self.assertEqual(selves(said), [], said)
+        for said, want in {"私から話す": "私", "俺ら三人で行く": "俺", "俺なんかに": "俺", "わしゃ知らん": "わし", "わしらのう": "わし", "おれしかいない": "俺", "あたしだけ": "あたし", "ぼくねえ": None, "ぼくね、": "僕",
+                           "昔わしが見た": "わし", "それはおれのだ": "俺", "と言ったおれが": "俺", "わたしたちは": "私", "私自身": "私", "オレさ": "俺", "ボクより": "僕", "私、帰る": "私", "だれよりわたしが": "私", "拙者ども": "拙者"}.items():
+            self.assertEqual([w for w, _ in selves(said)], [want] if want else [], said)
+
     def test_selves_skip_nested_quotes(self):
         self.assertEqual([w for w, _ in selves("俺は聞いた。『私が直す』とな。私立の学校だ")], ["俺"])
 

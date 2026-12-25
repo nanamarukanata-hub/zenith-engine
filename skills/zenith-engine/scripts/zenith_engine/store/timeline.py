@@ -1,5 +1,6 @@
 """位置・時刻・範囲の読み方。"""
 from datetime import datetime
+from functools import lru_cache
 import re
 import unicodedata
 
@@ -78,13 +79,20 @@ def _arabic(m):
     return str(total + (now or 0))
 
 
+def _plain(value):
+    return re.sub("[〇一二三四五六七八九十百千]+", _arabic, unicodedata.normalize("NFKC", str(value)))
+
+
 def point(value, where="時点"):
     """原作の中の位置。12、'第12話'、'第4章 第2節'、'Ver.2.1' を、比べられる数の並びにする。書かれていなければ None。"""
     if value in (None, ""):
         return None
     require(type(value) in (int, float, str), f"{where}：時点の形が違う（{value!r}）")
-    found = re.findall(r"\d+", re.sub("[〇一二三四五六七八九十百千]+", _arabic, unicodedata.normalize("NFKC", str(value))))
+    plain = _plain(value)
+    found = re.findall(r"\d+", plain)
     require(found, f"{where}：第12話、第4章 第2節、2.1 のように、数で比べられる形で書く（{value!r}）")
+    vague = re.search(r"(?<!\d)(?<!\d\.)(\d{1,3})\.0(\d+)(?![\d.])", plain)
+    require(not vague, vague and f"{where}：{vague[0]} は、{vague[1]}.{int(vague[2])} と区別できない。第{vague[1]}話 第{int(vague[2])}節 のように、単位を付けて書く（{value!r}）")
     return tuple(map(int, found))
 
 
@@ -100,6 +108,41 @@ def tick(value, where="clocks"):
 def reached(at, now):
     """now までに at が来ているか。「第4章」までと言えば、第4章の終わりまでを含む。どちらかが無ければ、来ているとみなす。"""
     return at is None or now is None or at <= (*now, END)
+
+
+PART = re.compile(r"(?:(version|ver|episode|ep|volume|vol|chapter|ch|season|act)\.?\s*)?\d+\s*(話|回|章|巻|節|部|幕|場|編|期|年|月|日|シーズン)?", re.I)
+SAME = {"ver": "版", "version": "版", "ep": "話", "episode": "話", "回": "話", "vol": "巻", "volume": "巻", "ch": "章", "chapter": "章", "season": "期", "シーズン": "期", "act": "幕"}
+
+
+@lru_cache(4096)
+def _parts(value):
+    """[(数, 単位)]。単位が書かれていなければ、空。"""
+    units = [(m[1] or m[2] or "").lower() for m in PART.finditer(_plain(value))]
+    return list(zip(point(value), (SAME.get(u, u) for u in units), strict=True))
+
+
+def _stage(at, now):
+    try:
+        mine, limit = _parts(at), _parts(now)
+    except ZenithError:
+        return "unsure"
+    for (a, unit), (b, other) in zip(mine, limit, strict=False):
+        if unit and other and unit != other:
+            return "unsure"
+        if a != b:
+            return "later" if a > b else "in"
+    return "unsure" if len(mine) < len(limit) else "in"
+
+
+def stage(at, now):
+    """書いてある通りの時点 at は、上限 now までに入るか。in 入る／later 先の話／unsure 決められない。
+
+    決められないのは、時点が無い、数で読めない、単位が違う（第2巻 と 第12話）、上限のほうが細かい（第3話 と 第3話 第5節）時。
+    """
+    if now in (None, ""):
+        return "in"
+    found = {_stage(x, str(now)) for x in re.split("[〜～~]|から", str(at or "")) if x.strip()}
+    return found.pop() if len(found) == 1 else "unsure"
 
 
 def ended(until, now):

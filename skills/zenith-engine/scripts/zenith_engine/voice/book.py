@@ -16,9 +16,14 @@ def of(work):
     if not hasattr(work, "_book"):
         from ..recall.lines import corpora
         from ..store.rights import closed
-        rows = corpora(work, need=False).rows
-        work._book = Book(rows, {who: work.names(who) for who in work.people}, closed(work, {r["work"] for r in rows})) if rows else None
+        found = corpora(work, need=False)
+        work._book = make(found, {who: work.names(who) for who in work.people}, closed(work, {r["work"] for r in found.rows})) if found.rows else None
     return work._book
+
+
+def make(lines, names=None, shut=()):
+    """時点の上限を当てた台詞集から作る。"""
+    return Book(lines.rows, names, shut, lines.spots, lines.unsure, lines.notes)
 
 
 def parts(text):
@@ -26,11 +31,14 @@ def parts(text):
 
 
 class Book:
-    def __init__(self, rows, names=None, shut=()):
-        self.by, self.order, self.where = defaultdict(list), list(rows), {}
-        for n, r in enumerate(self.order):
+    def __init__(self, rows, names=None, shut=(), spots=None, unsure=(), notes=()):
+        """spots は、行を外す前の並びでの位置。unsure は、数えるだけで見本に出さない行の id。"""
+        rows = list(rows)
+        self.by, self.unsure, self.notes = defaultdict(list), unsure, notes
+        self.order = dict(zip(range(len(rows)) if spots is None else spots, rows, strict=True))
+        self.where = {id(r): n for n, r in self.order.items()}
+        for r in rows:
             self.by[r["characterId"]].append(r)
-            self.where[id(r)] = n
         self.names = {who: {r["character"] for r in thin(v, 200)} | set((names or {}).get(who, ())) for who, v in self.by.items()}
         for who, words in (names or {}).items():
             self.names.setdefault(who, set(words))
@@ -50,7 +58,7 @@ class Book:
             return word
         found = [who for who, words in self.names.items() if word in words and self.by.get(who)]
         some = "、".join(f"{self.name(w)}（{w}）" for w in sorted(self.by, key=lambda w: -len(self.by[w]))[:12])
-        require(len(found) == 1, f"「{word}」は{len(found)}人いる。ID で書く：{'、'.join(found)}" if found else f"「{word}」の台詞が無い。台詞の多い人は {some}")
+        require(len(found) == 1, f"「{word}」は{len(found)}人いる。ID で書く：{'、'.join(found)}" if found else f"「{word}」の台詞が無い。台詞の多い人は {some}" + "".join(f"。{x}" for x in self.notes))
         return found[0]
 
     def rows(self, who, to=None):
@@ -59,9 +67,8 @@ class Book:
 
     def before(self, row):
         """直前の、相手の台詞。同じ作品の同じ場面で、すぐ前の行が別の人の時だけ。"""
-        n = self.where[id(row)]
-        last = self.order[n - 1] if n else None
-        same = last and all(last[k] == row[k] for k in ("work", "scene")) and last["characterId"] != row["characterId"]
+        last = self.order.get(self.where[id(row)] - 1)
+        same = last and id(last) not in self.unsure and all(last[k] == row[k] for k in ("work", "scene")) and last["characterId"] != row["characterId"]
         return last if same else None
 
     def traits(self, who, to=None):

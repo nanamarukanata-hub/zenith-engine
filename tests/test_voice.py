@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from tests.test_store import Base
+from tests.test_store import Base, cli
 from zenith_engine.base import ZenithError, load, save
 from zenith_engine.check import inspect
 from zenith_engine.direct.tickets import writer
@@ -15,7 +15,7 @@ from zenith_engine.script.read import KINDS
 from zenith_engine.store import Work
 from zenith_engine.store.commit import accept, put
 from zenith_engine.store.rights import add
-from zenith_engine.voice.book import Book, of
+from zenith_engine.voice.book import Book, make, of
 from zenith_engine.voice.gather import accepted, ask, gather, suggest
 from zenith_engine.voice.match import Match
 from zenith_engine.voice.pack import bundle, card, report
@@ -201,6 +201,68 @@ class InsideAWork(Base):
         ticket = writer(self.work, self.work.card("s"))
         for word in ("一人称：俺（12回）", "実際の台詞", "親父が最後に直した"):
             self.assertIn(word, ticket)
+
+    def dated(self, *pairs, **config):
+        """[(時点, 台詞)] を、朝倉の台詞集にする。間に番場の返事を挟む。"""
+        out = []
+        for n, (at, said) in enumerate(pairs):
+            for who, name, text in (("b", "番場", f"番場の{n}つめの返事です。"), ("a", "朝倉", said)):
+                out.append(dict(characterId=who, character=name, work="灯の町", scene="店", source=str(len(out)), text=text, **({"at": at} if at else {})))
+        (self.root / "lines").mkdir(exist_ok=True)
+        (self.root / "lines/old.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
+        save(self.root / "zenith.json", dict(load(self.root / "zenith.json"), **config))
+        self.work = Work(self.root)
+
+    def test_nothing_after_the_clock_reaches_the_writer(self):
+        self.dated(("第1話", "俺は時計屋だ。医者じゃない。"), ("第9話", "俺が師匠を殺したんだ。"), ("第3話", "そいつは直らないぜ。"), ("", "いつの日か思い出すさ。"), clocks={"灯の町": "第3話"})
+        ticket, made = writer(self.work, self.work.card("s")), bundle(of(self.work), ["a", "b"])
+        for shown in (ticket, made):
+            self.assertIn("時計屋だ", shown)
+            self.assertIn("直らないぜ", shown)
+            for hidden in ("師匠を殺した", "いつの日か", "1つめの返事", "3つめの返事"):
+                self.assertNotIn(hidden, shown)
+        self.assertIn("見本に出していない台詞：1行", made)
+        book = of(self.work)
+        self.assertEqual((len(book.rows("a")), book.before(book.rows("a")[1])["text"]), (3, "番場の2つめの返事です。"))
+        run = lambda *args: cli("--work", str(self.root), *args)  # noqa: E731
+        code, out, _ = run("lines", "た", "--limit", "50", "--json")
+        got = json.loads(out)
+        self.assertEqual((code, [r["text"] for r in got["found"]]), (0, []))
+        self.assertEqual(got["時点"], ["『灯の町』は 第3話 まで。先の話の2行は外し、前後を決められない2行は数えるだけにした"])
+        file = str(self.root / "lines/old.jsonl")
+        for args in (("voice", "pack", "--who", "朝倉", "--file", file), ("lines", "殺", "--file", file), ("voice", "profile", "--who", "朝倉")):
+            code, out, err = run(*args)
+            self.assertEqual((code, "殺した" in out), (0, False), err)
+        self.dated(("第1話", "俺は時計屋だ。医者じゃない。"), ("第9話", "俺が師匠を殺したんだ。"), clocks={})
+        self.assertIn("師匠を殺した", bundle(of(self.work), ["a"]))
+
+    def test_lines_around_a_removed_one_are_not_a_conversation(self):
+        out = [dict(characterId=w, character=w, work="灯の町", scene="店", source=str(n), text=f"{n}つめの長い台詞です。", at=at) for n, (w, at) in enumerate((("甲", "第1話"), ("甲", "第9話"), ("乙", "第1話")))]
+        book = make(Lines(out).until({"灯の町": "第3話"}))
+        self.assertIsNone(book.before(book.rows("乙")[0]))
+
+    def test_the_limit_is_never_dropped_in_silence(self):
+        self.dated(("第9話", "俺が師匠を殺したんだ。"), clocks={"灯の町": "第3話"})
+        code, _, err = cli("--work", str(self.root), "voice", "pack", "--who", "朝倉")
+        self.assertEqual((code, "先の話の2行は外し" in err), (2, True), err)
+        self.dated(("第9話", "俺が師匠を殺したんだ。"), clocks={"灯の街": "第3話"})
+        self.assertIn("この作品名が無い", "".join(of(self.work).notes))
+        save(self.root / "zenith.json", dict(load(self.root / "zenith.json"), clocks={"灯の町": "3.05"}))
+        code, out, err = cli("--work", str(self.root), "voice", "pack", "--who", "朝倉", "--file", str(self.root / "lines/old.jsonl"))
+        self.assertEqual((code, out, "区別できない" in err), (2, "", True), err)
+
+    def test_gather_can_date_the_lines(self):
+        self.dated(("第1話", "俺は時計屋だ。医者じゃない。"), clocks={"灯の町": "第3話"})
+        path = self.root.parent / "三話.txt"
+        path.write_text("朝倉「看板はもう下ろした」\n番場「では、また参ります」\n「誰の声だろうか」\n朝倉「好きにしなよ」\n", encoding="utf-8")
+        run = lambda *args: cli("--work", str(self.root), "voice", "gather", str(path), "--title", "灯の町", *args)  # noqa: E731
+        code, out, _ = run("--out", str(self.root.parent / "x.jsonl"))
+        self.assertIn("時点なし", out)
+        code, out, err = run("--at", "第3話")
+        self.assertEqual((code, "時点なし" in out), (0, False), err)
+        self.assertIn("看板はもう下ろした", bundle(of(Work(self.root)), ["a"]))
+        self.assertIn("第3話", (self.root / "lines/灯の町.話者不明.tsv").read_text(encoding="utf-8"))
+        self.assertEqual(run("--at", "3.05", "--out", str(self.root.parent / "y.jsonl"))[0], 2)
 
     def test_check_uses_the_corpus(self):
         found = self.flags("朝倉は鍵を渡した。\n「僕は時計屋ですわ」と朝倉が言った。\n扉が閉まる。")

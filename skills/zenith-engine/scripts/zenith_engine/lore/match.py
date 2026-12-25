@@ -156,7 +156,7 @@ class Match:
                 elif phase == "later":
                     if way == "said":
                         self.add("lore_early", line, a, b, f"{row.when}の出来事：{row.text}（{row.label()}）", row)
-                elif row.known is not None and way not in ("iffy", "ask", "denied"):
+                elif phase != "unsure" and row.known is not None and way not in ("iffy", "ask", "denied"):
                     who = line.voice.who if line.kind == "say" and line.voice else self.pov if line.kind != "say" else None
                     sure = line.kind != "say" or line.voice and line.voice.sure
                     if who and sure and not lore.aware(row, who) or line.kind == "say" and not sure and not any(lore.aware(row, w) for w in self.cast):

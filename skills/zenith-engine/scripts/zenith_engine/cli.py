@@ -30,6 +30,24 @@ def work_of(a):
     return Work(find(a.work or "."))
 
 
+def near(a):
+    """作品フォルダの中なら、その作品。外なら None。作品の中で zenith.json が読めない時は、時点の上限を黙って落とさず、止まる。"""
+    from .store import Work, find
+    try:
+        root = find(a.work or ".")
+    except ZenithError:
+        require(not a.work, f"{a.work}：作品フォルダではない")
+        return None
+    return Work(root)
+
+
+def corpus(files, work):
+    """渡された台詞集。作品の中では、zenith.json の clocks に書いた時点までに絞る。"""
+    from .recall.lines import Lines
+    found = Lines.read(*files)
+    return found.until(work.config.get("clocks", {}), work.config["title"]) if work else found
+
+
 # --- 作品 -------------------------------------------------------------------
 @command("new", "作品フォルダを作る", opt("folder"), opt("--title", required=True), opt("--form", choices=["novel", "game"], default="novel"),
          opt("--person", choices=["first", "third", "second", "free"]), opt("--style"), opt("--length", type=int, nargs=2, metavar=("下限", "上限")),
@@ -295,9 +313,9 @@ def recall(a):
          opt("--title", default="", help="作品名"), opt("--scene", default=""), opt("--limit", type=int, default=20),
          opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--people", action="store_true", help="話者の一覧"))
 def lines(a):
-    from .recall.lines import Lines, corpora
-    store = Lines.read(*a.file) if a.file else corpora(work_of(a))
-    return dict(people=store.people()) if a.people else dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit))
+    from .recall.lines import corpora
+    store = corpus(a.file, near(a)) if a.file else corpora(work_of(a))
+    return dict(dict(people=store.people()) if a.people else dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit)), **({"時点": store.notes} if store.notes else {}))
 
 
 @command("voice", "声：profile 話し方を数える、pack 場面に合う見本を束ねる、match 書いた台詞を突き合わせる、gather 資料から台詞集を作る",
@@ -305,23 +323,21 @@ def lines(a):
          opt("--who", action="append", default=[], help="人物の名前か ID。pack では、場面に出る人数だけ書く"), opt("--scene", default="", help="どんな場面か"),
          opt("--mood", default="", help="様子。怒り、強がり、など"), opt("--count", type=int, default=8, help="見本の数"),
          opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--name", action="append", default=[], help="gather 用。名前=ID"),
-         opt("--title", default="", help="gather 用。作品名"), opt("--out", help="書き出し先"))
+         opt("--title", default="", help="gather 用。作品名"), opt("--at", default="", metavar="時点", help="gather 用。時点の書かれていない台詞に付ける。「第3話」"),
+         opt("--out", help="書き出し先"))
 def voice_(a):
-    from .recall.lines import Lines
     from .voice import book as books, gather as sources, match as matches, pack as packs
     names = {}
     for pair in a.name:
         word, _, who = pair.partition("=")
         names.setdefault(who or word, []).append(word)
-    try:
-        work = work_of(a)
+    work = near(a)
+    if work:
         names = {**{w: work.names(w) for w in work.people}, **names}
-    except ZenithError:
-        require(not a.work, f"{a.work}：作品フォルダではない")
-        work = None
     if a.do == "gather":
         require(a.paths or work, "資料のファイルを書くか、作品フォルダの中で動かす")
-        rows, unknown, report = sources.gather(a.paths, names, a.title, a.scene) if a.paths else (sources.accepted(work), [], [])
+        require(a.paths or not a.at, "--at は、資料のファイルを渡す時だけ使う。確定稿の時点は、カードから付く")
+        rows, unknown, report = sources.gather(a.paths, names, a.title, a.scene, a.at) if a.paths else (sources.accepted(work), [], [])
         require(a.out or work, "--out に、書き出し先を書く")
         out = Path(a.out) if a.out else work.root / "lines" / (f"{a.title or Path(a.paths[0]).stem}.jsonl" if a.paths else "accepted.jsonl")
         require(not (a.paths and out.exists()), f"{out} がもうある。--out で別の名前にする")
@@ -331,9 +347,16 @@ def voice_(a):
         if unknown:
             write_text(left, sources.ask(sources.suggest(unknown, books.Book(rows))))
         people = Counter(r["character"] for r in rows)
+        undated = sum(r["work"] in (work.config.get("clocks", {}) if work else {}) and not r.get("at") for r in rows)
         return dict(書き出し=str(out) if rows else None, 台詞=len(rows), 人物="、".join(f"{w} {n}" for w, n in people.most_common(20)), 資料=report,
+                    **({"時点なし": f"{undated}行。clocks に上限がある作品なので、見本に出ない。`--at 第3話` を付けて作り直す"} if undated else {}),
                     **({"話者不明": len(unknown), "続き": f"{left} の「話者」を埋めて、`zenith voice gather {left}` で読み直す"} if unknown else {}))
-    book = books.Book(Lines.read(*a.file).rows, names) if a.file else books.of(work) if work else None
+    from .recall.lines import corpora
+    store = corpus(a.file, work) if a.file else None
+    book = books.make(store, names) if a.file else books.of(work) if work else None
+    if not (book and book.by) and work:
+        notes = (store or corpora(work, need=False)).notes
+        require(not notes, "使える台詞が無い。" + "。".join(notes))
     require(book, "台詞集が無い。`--file 台詞集.jsonl` を渡すか、作品フォルダで `zenith voice gather` を動かす")
     who = [book.find(w) for w in a.who]
     if a.do == "profile":

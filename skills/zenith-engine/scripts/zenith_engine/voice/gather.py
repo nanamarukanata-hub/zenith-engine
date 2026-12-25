@@ -16,6 +16,7 @@ from ..lang.text import Page
 from ..script.read import KINDS
 from ..script.read import read as convert
 from ..script.zs import actor, everything, parse
+from ..store.timeline import point
 
 ALIAS = {
     "characterId": "characterid id 人物id",
@@ -177,8 +178,9 @@ def read(path, names):
     return ("書き起こし", transcript(raw)) if marked >= 3 and marked >= len(lines) * .3 else ("小説", novel(raw, names))
 
 
-def gather(paths, names=None, title="", scene=""):
-    """(台詞集の行, 話者が不明な行, 資料ごとの件数)。names は ID → [呼び名…]。"""
+def gather(paths, names=None, title="", scene="", at=""):
+    """(台詞集の行, 話者が不明な行, 資料ごとの件数)。names は ID → [呼び名…]。at は、資料に時点が無い行へ付ける時点。"""
+    point(at)
     names = {k: list(v) for k, v in (names or {}).items()}
     owner = {n: who for who, words in names.items() for n in (who, *words)}
     rows, unknown, report = [], [], []
@@ -193,11 +195,12 @@ def gather(paths, names=None, title="", scene=""):
             if not text:
                 continue
             base = dict(work=r.get("work") or title or Path(path).stem, scene=r.get("scene") or scene, source=r["source"] if ":" in r["source"] else f"{name}:{r['source']}")
+            r["at"] = r.get("at") or at
             if who:
                 more = {k: owner.get(r[k], r[k]) if k == "to" else r[k] for k in ("to", "mood", "at") if r.get(k)}
                 rows.append(dict(characterId=who, character=r.get("character") or (names.get(who) or [who])[0], **base, text=text, **more))
             else:
-                unknown.append(dict(character="", hint=r.get("hint", ""), **base, text=text))
+                unknown.append(dict(character="", hint=r.get("hint", ""), **base, text=text, at=r["at"]))
         report.append(dict(file=name, kind=kind, **{k: count[k] for k in ("lines", "unknown", "skipped")}))
     return rows, unknown, report
 
@@ -225,8 +228,8 @@ def ask(unknown):
     """話者を書き足して、もう一度読ませるための表（TSV）。"""
     out = io.StringIO()
     w = csv.writer(out, delimiter="\t", lineterminator="\n")
-    w.writerow(["話者", "候補", "作品", "場面", "出所", "台詞"])
-    w.writerows([u["character"], u["hint"], u["work"], u["scene"], u["source"], u["text"]] for u in unknown)
+    w.writerow(["話者", "候補", "作品", "場面", "出所", "時点", "台詞"])
+    w.writerows([u["character"], u["hint"], u["work"], u["scene"], u["source"], u["at"], u["text"]] for u in unknown)
     return out.getvalue()
 
 

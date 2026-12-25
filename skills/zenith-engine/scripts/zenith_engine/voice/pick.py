@@ -37,7 +37,7 @@ def near(text, query):
 def pick(book, who, cast=(), scene="", to=None, mood="", count=8, room=600, shortest=6, longest=90):
     """[(台詞の行, 働き, 直前の相手の行 または None)]。count 本まで、合わせて room 字まで。"""
     ask = f"{scene} {mood}"
-    rows = list({r["text"]: r for r in reversed(book.rows(who)) if shortest <= len(r["text"]) <= longest and r["work"] not in book.shut}.values())[::-1]
+    rows = list({r["text"]: r for r in reversed(book.rows(who)) if shortest <= len(r["text"]) <= longest and r["work"] not in book.shut and id(r) not in book.unsure}.values())[::-1]
     if not rows:
         return []
     if len(rows) > MANY:

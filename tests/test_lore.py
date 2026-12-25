@@ -11,7 +11,7 @@ from zenith_engine.lore import audit, book, pack
 from zenith_engine.lore.gather import gather
 from zenith_engine.lore.match import alone, positive
 from zenith_engine.store import View, Work
-from zenith_engine.store.timeline import ended, point, reached, tick
+from zenith_engine.store.timeline import ended, point, reached, stage, tick
 
 SAMPLE = ROOT / "evals/lore"
 
@@ -32,6 +32,19 @@ class Clocks(unittest.TestCase):
         self.assertEqual(tick({"at": "第3話", "ver": "漫画版"}), ((3,), "漫画版", "第3話"))
         with self.assertRaisesRegex(ZenithError, "at と ver"):
             tick({"when": 3})
+
+    def test_a_padded_decimal_is_refused(self):
+        """3.05 と 3.5 は、数にすると同じになる。黙って取り違えず、理由を示して断る。"""
+        for bad in ("3.05", "第3.05話", 3.05, "Ver.2.01"):
+            with self.assertRaisesRegex(ZenithError, "区別できない"):
+                point(bad)
+        self.assertEqual([point(x) for x in ("第05話", "2026.05.12", "3.5", "3.10", "第3話 第05節", "2026.05")], [(5,), (2026, 5, 12), (3, 5), (3, 10), (3, 5), (2026, 5)])
+
+    def test_stage(self):
+        for at, now, want in (("第3話", "第3話", "in"), ("第3話 第9節", "第3話", "in"), ("第9話", "第3話", "later"), ("2", "3.5", "in"), ("3.6", "3.5", "later"), ("3", "3.5", "unsure"), ("第3話", "第3話 第5節", "unsure"),
+                              ("", "第3話", "unsure"), (None, "第3話", "unsure"), ("終盤", "第3話", "unsure"), ("3.05", "3.5", "unsure"), ("第2巻", "第12話", "unsure"), ("第2巻 第1話", "第3巻 第1章", "in"), ("Ep.9", "第12話", "in"),
+                              ("第1話〜第3話", "第5話", "in"), ("第3話〜第9話", "第5話", "unsure"), ("第7話から第9話", "第5話", "later"), ("二十三話", "第12話", "later"), ("", "", "in"), ("第9話", None, "in")):
+            self.assertEqual(stage(at, now), want, (at, now))
 
 
 class Reading(Base):
@@ -175,6 +188,17 @@ class InTheWork(Base):
         self.card(goal="鍵を渡す")
         body = "== s\n灯台が倒れてから、三日。鍵を渡した。\n番場「助かる」\n扉が閉まる。\n=> END 終わり\n"
         self.assertIn("lore_early", {f["rule"] for f in inspect(self.work, self.work.card("s"), body)["findings"]})
+
+    def test_an_event_that_cannot_be_ordered_is_only_counted(self):
+        """上限が第3話 第5節の時、「第3話」とだけ書いた出来事は、もう起きたか決められない。"""
+        table = [rows(id="e", at="第3話", text="橋が落ちる"), rows(id="f", at="第2話", text="市場に雪が降る"), rows("call", id="c", at="第3話", who="甲", to="乙", say="おまえ"), rows("person", id="p", who="甲")]
+        lore = book.Lore(table, {"海の本": "第3話 第5節"})
+        self.assertEqual([lore.phase(r) for r in lore.rows], ["unsure", "now", "now", "now"])
+        made = pack.bundle(lore, ["甲"], scene="橋と市場")
+        self.assertIn("もう起きたか決められない 1件", made)
+        self.assertNotIn("橋が落ちる", made)
+        self.assertIn("雪が降る", made)
+        self.assertEqual(book.Lore(table, {"海の本": "第3話"}).phase(lore.rows[0]), "now")
 
     def test_canon_facts_take_the_same_clock(self):
         save(self.root / "canon/c.json", {"sources": {"o": {"kind": "official", "origin": "本", "locator": "3話"}, "p": {"kind": "archive", "origin": "別の本", "locator": "p.4"}},
