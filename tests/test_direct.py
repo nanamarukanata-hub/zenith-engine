@@ -8,7 +8,7 @@ import unittest
 from tests.test_store import Base, cli
 from zenith_engine.base import ZenithError
 from zenith_engine.connect import mcp
-from zenith_engine.direct import desk, flow, learn
+from zenith_engine.direct import desk, flow, learn, tickets
 from zenith_engine.direct.extract import document, prose
 from zenith_engine.cli import main as run
 from zenith_engine.judge import ballot, duel
@@ -163,27 +163,69 @@ class Mcp(Base):
 
 
 class Duel(unittest.TestCase):
+    TEXTS = ("　朝倉は、受け取った鍵を袖で二度拭いてから、黙って真島の手のひらへ置いた。", "　朝倉は鍵を渡した。それはとても悲しいことだったと、朝倉は心の底から思った。",
+             "　真島は鍵を受け取り、数を確かめるふりをして、窓の外の車を一台ずつ見ていた。", "　鍵は渡された。空はどこまでも青く、二人の新しい朝が、静かに始まろうとしていた。")
+
+    def judge(self, points, **more):
+        """稿の中身で決まる点を付ける判定役。引用は、本文の頭から取る。"""
+        def call(prompt):
+            out = {}
+            for name in "XYZW":
+                if f"<稿{name}>" not in prompt:
+                    continue
+                body = prompt.split(f"<稿{name}>\n")[1].split(f"\n</稿{name}>")[0]
+                side = self.TEXTS.index(body)
+                out[name] = dict(broken=more.get("broken", {}).get(side, []), faults=more.get("faults", {}).get(side, []),
+                                 points={k: dict(quote=more.get("quote") or body[1:20], point=points[side]) for k, _, _ in tickets.goals()})
+            return json.dumps(out, ensure_ascii=False)
+        return call
+
     def test_only_consistent_wins_count(self):
-        good, bad = "　朝倉は鍵を渡した。袖で拭いてから、渡した。", "　朝倉は鍵を渡した。とても悲しかった。"
-
-        def fair(prompt):
-            x = prompt.split("<稿X>\n")[1].split("\n</稿X>")[0]
-            return json.dumps({"winner": "X" if "袖" in x else "Y", "margin": 2, "x": {"best": x[:12]}, "y": {}, "reason": ""}, ensure_ascii=False)
-
-        self.assertEqual(duel.compare("依頼", good, bad, fair)["winner"], "a")
-        self.assertEqual(duel.compare("依頼", bad, good, fair)["winner"], "b")
-        lazy = duel.compare("依頼", good, bad, lambda _: '{"winner": "X"}')
-        self.assertEqual(lazy["winner"], "split")
+        self.assertEqual(duel.compare("依頼", self.TEXTS[:2], self.judge([4, 2]))["winner"], "a")
+        self.assertEqual(duel.compare("依頼", self.TEXTS[:2], self.judge([2, 4]))["winner"], "b")
+        shape = {k: dict(quote="", point=1) for k, _, _ in tickets.goals()}
+        lazy = duel.compare("依頼", self.TEXTS[:2], lambda _: json.dumps({"X": dict(points={k: dict(v, point=2) for k, v in shape.items()}), "Y": dict(points=shape)}))
+        self.assertEqual((lazy["winner"], lazy["rank"]), ("split", {"a": 1, "b": 1}))
         self.assertEqual(duel.tally([lazy])["first_seen_wins"], 1.0)
+
+    def test_four_drafts_are_ranked(self):
+        r = duel.compare("依頼", self.TEXTS, self.judge([3, 1, 5, 3]))
+        self.assertEqual((r["rank"], r["winner"]), ({"a": 2, "b": 4, "c": 1, "d": 2}, "c"))
+        self.assertEqual(sorted(r["votes"][0]["drafts"]), ["a", "b", "c", "d"])
+        self.assertEqual(duel.agree(r["rank"], {"a": 2, "b": 3, "c": 1, "d": 3}), (4, 5))
+        first, second = (s["order"] for s in duel.sheets("依頼", *self.TEXTS))
+        self.assertEqual(first, second[::-1])
+
+    def test_points_need_proof(self):
+        """本文に無い引用の点は認めない。傷を挙げた項目は、最低線を超えない。約束を破った稿は、点が高くても下。"""
+        self.assertEqual(duel.compare("依頼", self.TEXTS[:2], self.judge([5, 3], quote="どこにも書いていない一文です"))["rank"], {"a": 1, "b": 1})
+        top = tickets.goals()[0][0]
+        r = duel.compare("依頼", self.TEXTS[:2], self.judge([5, 5], faults={0: [dict(item=top, quote=self.TEXTS[0][1:20], why="")], 1: [dict(item=top, quote="書いていない傷の引用です", why="")]}))
+        self.assertEqual([r["votes"][0]["drafts"][s]["points"][top] for s in "ab"], [3, 5])
+        self.assertEqual(duel.compare("依頼", self.TEXTS[:2], self.judge([5, 3], broken={0: [dict(what="終点まで書いていない", quote="")]}))["rank"], {"a": 2, "b": 1})
+        with self.assertRaises(ZenithError):
+            duel.compare("依頼", self.TEXTS[:2], lambda _: '{"X": {"points": {}}}')
 
     def test_the_key_is_not_on_the_sheet(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
-            paths = duel.lay(folder, "依頼", "　甲の稿。", "　乙の稿。")
-            for n, path in enumerate(paths, 1):
-                self.assertNotIn("order", Path(path).read_text(encoding="utf-8"))
-                (folder / f"duel.r{n}.judge.answer.json").write_text('{"winner": "tie"}', encoding="utf-8")
-            self.assertEqual(duel.collect(folder)["winner"], "tie")
+            for n, path in enumerate(duel.lay(folder, "依頼", *self.TEXTS[:3]), 1):
+                page = Path(path).read_text(encoding="utf-8")
+                self.assertNotIn("order", page)
+                (folder / f"duel.r{n}.judge.answer.json").write_text(self.judge([3, 3, 3])(page), encoding="utf-8")
+            self.assertEqual(duel.collect(folder)["rank"], {"a": 1, "b": 1, "c": 1})
+
+    def test_writer_judge_and_review_share_the_goals(self):
+        novel, game = tickets.goals(), tickets.goals(True)
+        self.assertEqual([w for *_, w in novel], [2, 2, 1, 1, 1, 1])
+        self.assertEqual([k for k, *_ in game if k not in [n for n, *_ in novel]], ["選んだことが残る"])
+        review = (ROOT / "skills/zenith-engine/references/revision.md").read_text(encoding="utf-8")
+        script = duel.sheets("依頼", "== a\nハル「断る」\n=> END 朝", "== a\nハル「いいよ」\n=> END 朝")[0]["prompt"]
+        for name, say, _ in game:
+            self.assertIn(f"| {name}", review)
+            self.assertIn(f"{name}", script)
+            self.assertIn(say, script)
+        self.assertNotIn("選んだことが残る", duel.sheets("依頼", *self.TEXTS[:2])[0]["prompt"])
 
 
 class Ballot(unittest.TestCase):
@@ -191,14 +233,16 @@ class Ballot(unittest.TestCase):
         self.box = tempfile.TemporaryDirectory()
         self.addCleanup(self.box.cleanup)
         self.root = Path(self.box.name)
-        for name, text in (("旧.txt", "　甲の稿。</script>\n"), ("新.txt", "　乙の稿。\n")):
+        for name, text in (("s.旧.txt", "　甲の稿。</script>\n"), ("s.新.txt", "　乙の稿。\n"), ("s.素.txt", "　丙の稿。\n")):
             (self.root / name).write_text(text, encoding="utf-8")
-        self.made = ballot.make(self.root / "用紙", [(self.root / "旧.txt", self.root / "新.txt")], "読み<くらべ")
+        self.files = [self.root / f"s.{x}.txt" for x in ("旧", "新", "素")]
+        self.made = ballot.make(self.root / "用紙", [self.files], "読み<くらべ")
         self.key = json.loads((self.root / "用紙/鍵.json").read_text(encoding="utf-8"))
-        self.code = {c["side"]: code for code, c in self.key["pairs"]["1"].items()}
+        self.code = {c["arm"]: code for code, c in self.key["sets"]["1"].items()}
 
-    def vote(self, voter, pick, **more):
-        return json.dumps(dict(ballot=self.key["ballot"], voter=voter, votes=[dict(dict(pair="1", pick=self.code.get(pick, pick), first=self.code["a"], known=False, note="", seconds=[60, 60]), **more)]), ensure_ascii=False)
+    def vote(self, voter, old, new, bare, **more):
+        rank = {self.code["旧"]: old, self.code["新"]: new, self.code["素"]: bare}
+        return json.dumps(dict(ballot=self.key["ballot"], voter=voter, votes=[dict(dict(set="1", rank=rank, first=self.code["旧"], known=False, note="", seconds=[60, 60, 60]), **more)]), ensure_ascii=False)
 
     def count(self, *lines):
         (self.root / "票.txt").write_text("\n".join(lines), encoding="utf-8")
@@ -206,29 +250,32 @@ class Ballot(unittest.TestCase):
 
     def test_the_paper_does_not_tell_who_wrote_what(self):
         page = (self.root / "用紙/読みくらべ.html").read_text(encoding="utf-8")
-        for word in ("旧.txt", "新.txt", "読み<くらべ", "稿。</script>"):
+        for word in ("旧", "新.txt", "素", "読み<くらべ", "稿。</script>", str(self.root)):
             self.assertNotIn(word, page)
         data = json.loads(page.split('id="data">')[1].split("</script>")[0])
-        self.assertEqual([sorted(d) for d in data["pairs"][0]["drafts"]], [["code", "text"]] * 2)
+        self.assertEqual([sorted(d) for d in data["sets"][0]["drafts"]], [["code", "text"]] * 3)
         self.assertNotIn("http", page)
         with self.assertRaises(ZenithError):
-            ballot.make(self.root / "用紙", [(self.root / "旧.txt", self.root / "新.txt")])
+            ballot.make(self.root / "用紙", [self.files])
 
     def test_votes_are_counted_with_care(self):
-        r = self.count(self.vote("p", "b"), self.vote("p", "a"), self.vote("q", "same"), self.vote("r", "a", known=True), self.vote("s", "b", note="終わりの札"), "ありがとう", self.vote("t", "a").replace(self.key["ballot"], "ffff"))
-        self.assertEqual((r["a"], r["b"], r["same"], r["readers"], len(r["left"])), (0, 2, 1, 4, 4))
-        self.assertEqual((r["reading"], r["chance"], r["first_shown"]), ("この票数では、差があるとは言えない", 0.5, 0.0))
-        self.assertEqual(r["notes"], [dict(pair="1", side="b", note="終わりの札")])
-        self.assertEqual(self.count(*(self.vote(str(n), "b") for n in range(6)))["reading"], "差があると言ってよい")
+        r = self.count(self.vote("p", 2, 1, 3), self.vote("p", 1, 2, 3), self.vote("q", 1, 1, 2), self.vote("r", 1, 2, 3, known=True), self.vote("s", 3, 1, 2, note="終わりの札"),
+                       "ありがとう", self.vote("t", 1, 2, 3).replace(self.key["ballot"], "ffff"), self.vote("u", 1, 2, 9))
+        self.assertEqual((r["readers"], len(r["left"]), r["first_shown"]), (5, 5, 0.0))
+        row = next(v for v in r["versus"] if {v["a"], v["b"]} == {"旧", "新"})
+        self.assertEqual((row["a"], row["a_wins"], row["b_wins"], row["same"], row["chance"], row["reading"]), ("新", 2, 0, 1, 0.5, "この票数では、差があるとは言えない"))
+        self.assertEqual([v["note"] for v in r["sets"][0]["votes"]], ["", "", "終わりの札"])
+        self.assertEqual(self.count(*(self.vote(str(n), 2, 1, 3) for n in range(6)))["versus"][0]["reading"], "差があると言ってよい")
         self.assertEqual((ballot.chance(9, 3), ballot.chance(10, 2), ballot.chance(0, 0)), (0.146, 0.039, None))
 
     def test_command(self):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.assertEqual(run(["duel", "ballot", str(self.root / "旧.txt"), str(self.root / "新.txt"), "--out", str(self.root / "二")]), 0)
+        a, b, c = map(str, self.files)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(run(["duel", "ballot", a, b, c, "/", b, c, "--out", str(self.root / "二")]), 0)
             (self.root / "依頼.txt").write_text("短い場面", encoding="utf-8")
-            self.assertEqual(run(["duel", "lay", str(self.root / "旧.txt"), str(self.root / "新.txt"), "--ask", str(self.root / "依頼.txt"), "--out", str(self.root / "机")]), 0)
-        self.assertTrue((self.root / "二/鍵.json").exists() and (self.root / "机/duel.r2.judge.md").exists())
+            self.assertEqual(run(["duel", "lay", a, b, "--ask", str(self.root / "依頼.txt"), "--out", str(self.root / "机")]), 0)
+        self.assertEqual([len(s) for s in json.loads((self.root / "二/鍵.json").read_text(encoding="utf-8"))["sets"].values()], [3, 2])
+        self.assertTrue((self.root / "机/duel.r2.judge.md").exists())
 
 
 if __name__ == "__main__":

@@ -1,16 +1,20 @@
-"""伏せた2稿の比較。順を入れ替えて2度見せ、両方で同じ稿が選ばれた時だけ勝ちに数える。
+"""伏せた2〜4稿の比較。並べる順を変えて2度見せ、項目ごとの点から順位を決める。
 
-別々に採点させるより、2稿を同時に見せるほうが人の好みに近い。判定役の癖（先に出たほう、長いほうを選ぶ）は、入れ替えと検定で測る。
+別々に採点させるより、同時に見せるほうが人の好みに近い。点は、本文にある引用で支えられた所だけを数える。
+判定役の癖（先に出たほうを選ぶ）は並べ替えで、当てになるかは傷を付けた稿との検定と、人の順位との一致で測る。
 """
 from collections import Counter
 import hashlib
+from itertools import combinations
 import json
+import re
 
 from ..base import read_text, require, save, write_text
 from ..direct import tickets
 from ..direct.extract import document
 
-NAMES = ("甲", "乙")
+SIDES, NAMES = "abcd", "XYZW"
+LINE, FLOOR = 3, 2     # 傷を挙げた項目の上限／引用で支えられていない点の上限
 
 
 def brief(work, card):
@@ -29,59 +33,90 @@ def brief(work, card):
     return "\n".join(out)
 
 
-def sheets(ask, a, b):
-    """甲乙を入れ替えた2枚の票。どちらが先かは、中身から決まる（毎回同じになり、偏りも出ない）。"""
-    first = int(hashlib.sha256((a + "\0" + b).encode()).hexdigest(), 16) % 2
-    orders = [("a", "b"), ("b", "a")][first:] + [("a", "b"), ("b", "a")][:first]
-    text = {"a": a, "b": b}
-    return [dict(order=o, prompt=tickets.judge(ask, text[o[0]].strip("\n"), text[o[1]].strip("\n"))) for o in orders]
+def is_script(texts):
+    return all(re.search(r"^== \S", t, re.M) for t in texts)
 
 
-def read(raw, order):
-    """判定を、稿の名前に直す。引用が稿に無くても、勝敗は変えない（数だけ残す）。"""
-    doc = document(raw)
-    require(isinstance(doc, dict) and doc.get("winner") in ("X", "Y", "tie"), "判定に winner が無い")
-    who = {"X": order[0], "Y": order[1], "tie": "tie"}
-    return dict(winner=who[doc["winner"]], margin=doc.get("margin", 1), reason=doc.get("reason", ""), first=order[0],
-                **{order[0]: doc.get("x", {}), order[1]: doc.get("y", {})})
+def sheets(ask, *drafts):
+    """並べる順を変えた2枚の票。順は、中身から決まる（毎回同じになり、偏りも出ない）。2枚目は、1枚目の逆。"""
+    require(2 <= len(drafts) <= len(SIDES), f"比べる稿は、2〜{len(SIDES)}つ")
+    text = dict(zip(SIDES, drafts))
+    first = sorted(text, key=lambda s: hashlib.sha256(("\0".join(drafts) + "\0" + s).encode()).hexdigest())
+    game = is_script(drafts)
+    return [dict(order=o, prompt=tickets.judge(ask, {NAMES[n]: text[s].strip("\n") for n, s in enumerate(o)}, game)) for o in (first, first[::-1])]
+
+
+def read(raw, order, texts):
+    """判定を、稿の名前に直して点を数える。本文に無い引用の点は認めず、傷を挙げた項目は出版の最低線を超えない。"""
+    from ..check.secrets import plain
+    doc, out, game = document(raw), {}, is_script(texts.values())
+    require(isinstance(doc, dict), "判定が、稿ごとの JSON になっていない")
+    quoted = [0, 0]
+    for n, side in enumerate(order):
+        row, body = doc.get(NAMES[n]), plain(texts[side])
+        require(isinstance(row, dict) and isinstance(row.get("points"), dict), f"稿{NAMES[n]} の判定が無い")
+
+        def real(quote, body=body):
+            q = plain(str(quote or ""))
+            found = len(q) >= 6 and any(q[i:i + 10] in body for i in range(max(1, len(q) - 9)))
+            quoted[0], quoted[1] = quoted[0] + found, quoted[1] + 1
+            return found
+
+        faults = [f for f in row.get("faults") or [] if isinstance(f, dict) and real(f.get("quote"))]
+        broken = [f for f in row.get("broken") or [] if isinstance(f, dict) and f.get("what") and (not f.get("quote") or real(f["quote"]))]
+        points, total = {}, 0
+        for name, _, weight in tickets.goals(game):
+            given = row["points"].get(name)
+            require(isinstance(given, dict) and type(given.get("point")) is int and 1 <= given["point"] <= 5, f"稿{NAMES[n]} の「{name}」に、1〜5 の点が無い")
+            points[name] = min(given["point"], LINE if any(f.get("item") == name for f in faults) else 5, 5 if given["point"] <= FLOOR or real(given.get("quote")) else FLOOR)
+            total += points[name] * weight
+        out[side] = dict(total=total, points=points, broken=broken, faults=faults)
+    return dict(first=order[0], drafts=out, rank=ranks({s: (bool(r["broken"]), -r["total"]) for s, r in out.items()}), quoted=round(quoted[0] / quoted[1], 2) if quoted[1] else None)
+
+
+def ranks(keys):
+    """{稿: 並べる鍵} → {稿: 順位}。同じ鍵は同じ順位（1・1・3）。"""
+    return {s: 1 + sum(other < k for other in keys.values()) for s, k in keys.items()}
 
 
 def settle(votes):
-    """両方の順で同じ稿が選ばれたら勝ち。割れたら引き分け。"""
-    picks = [v["winner"] for v in votes]
-    return picks[0] if len(set(picks)) == 1 else "split"
+    """2枚の合計で順位を決める。約束を破ったとするのは、2枚とも挙げた時だけ。"""
+    sides = sorted(votes[0]["drafts"])
+    rank = ranks({s: (all(v["drafts"][s]["broken"] for v in votes), -sum(v["drafts"][s]["total"] for v in votes)) for s in sides})
+    tops = [{s for s, n in v["rank"].items() if n == 1} for v in votes]
+    # 並べる順を変えても同じ稿が1位の時だけ、勝ちと呼ぶ。
+    return dict(rank=rank, winner=next(iter(tops[0])) if len(tops[0]) == 1 and all(t == tops[0] for t in tops) else "split")
 
 
-def quotes(votes, texts):
-    """判定が挙げた引用のうち、本当に稿にある割合。低ければ、読まずに決めている。"""
-    from ..check.secrets import plain
-    seen = [(plain(str(v[s].get(k, ""))), s) for v in votes for s in ("a", "b") for k in ("best", "worst") if isinstance(v.get(s), dict) and v[s].get(k)]
-    body = {s: plain(t) for s, t in texts.items()}
-    hit = sum(any(q[i:i + 10] in body[s] for i in range(0, max(1, len(q) - 9))) for q, s in seen if len(q) >= 10)
-    return round(hit / len(seen), 2) if seen else None
+def agree(mine, theirs):
+    """2つの順位が、同じ向きに並べた組の数。theirs（人の順位）で同じ位の組は、数えない。→ (合った組, 全部の組)"""
+    pairs = [(x, y) for x, y in combinations(sorted(theirs), 2) if theirs[x] != theirs[y]]
+    return sum((mine[x] < mine[y]) == (theirs[x] < theirs[y]) and mine[x] != mine[y] for x, y in pairs), len(pairs)
 
 
 def tally(results):
     """何組かの勝敗と、判定役の癖。"""
     count = Counter(r["winner"] for r in results)
     votes = [v for r in results for v in r["votes"]]
-    return dict(a=count["a"], b=count["b"], split=count["split"] + count["tie"], pairs=len(results), votes_a=sum(v["winner"] == "a" for v in votes), votes_b=sum(v["winner"] == "b" for v in votes),
-                first_seen_wins=round(sum(v["winner"] == v["first"] for v in votes) / len(votes), 2) if votes else None)
+    tops = [v for v in votes if sum(n == 1 for n in v["rank"].values()) == 1]
+    return dict(wins={s: count[s] for s in SIDES if count[s]}, split=count["split"], sets=len(results),
+                first_seen_wins=round(sum(v["rank"][v["first"]] == 1 for v in tops) / len(tops), 2) if tops else None)
 
 
-def compare(ask, a, b, call):
-    votes = [read(call(s["prompt"]), s["order"]) for s in sheets(ask, a, b)]
-    return dict(winner=settle(votes), votes=votes, quoted=quotes(votes, {"a": a, "b": b}))
+def compare(ask, drafts, call):
+    texts = dict(zip(SIDES, drafts))
+    votes = [read(call(s["prompt"]), s["order"], texts) for s in sheets(ask, *drafts)]
+    return dict(settle(votes), votes=votes)
 
 
-def lay(folder, ask, a, b):
-    """判定の票を2枚と、どちらがどちらかの鍵を置く。鍵は、票とは別の所に置く。"""
+def lay(folder, ask, *drafts):
+    """判定の票を2枚と、どれがどれかの鍵を置く。鍵は、票とは別の所に置く。"""
     folder.mkdir(parents=True, exist_ok=True)
     keys = []
-    for n, s in enumerate(sheets(ask, a, b), 1):
+    for n, s in enumerate(sheets(ask, *drafts), 1):
         write_text(folder / f"duel.r{n}.judge.md", s["prompt"] + f"\n<!-- 返事の置き場所：duel.r{n}.judge.answer.json -->\n")
         keys.append(s["order"])
-    save(folder / "done" / "duel.key.json", dict(orders=keys, a=a, b=b))
+    save(folder / "done" / "duel.key.json", dict(orders=keys, drafts=dict(zip(SIDES, drafts))))
     return [str(folder / f"duel.r{n}.judge.md") for n in (1, 2)]
 
 
@@ -91,8 +126,8 @@ def collect(folder):
     for n, order in enumerate(key["orders"], 1):
         path = folder / f"duel.r{n}.judge.answer.json"
         require(path.is_file(), f"{path.name} がまだ無い")
-        votes.append(read(read_text(path), order))
-    return dict(winner=settle(votes), votes=votes, quoted=quotes(votes, {"a": key["a"], "b": key["b"]}))
+        votes.append(read(read_text(path), order, key["drafts"]))
+    return dict(settle(votes), votes=votes)
 
 
-__all__ = ["NAMES", "brief", "collect", "compare", "lay", "settle", "sheets", "tally"]
+__all__ = ["agree", "brief", "collect", "compare", "lay", "ranks", "read", "settle", "sheets", "tally"]

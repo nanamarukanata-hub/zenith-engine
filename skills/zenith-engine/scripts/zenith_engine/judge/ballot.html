@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__｜読みくらべ</title>
 <style>
-/* 読む紙がいちばん広い。選ぶ所は、両方を読み終えてから出る。 */
+/* 読む紙がいちばん広い。並べる所は、1組を読み終えてから出る。 */
 :root { color-scheme: light dark;
   --paper: #eef2ed; --sheet: #fbfdfa; --ink: #1d2b26; --soft: #55685f; --rule: #8db59f; --hair: #c9d9cf; --mark: #dcebe1;
   --text: "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", "IPAexMincho", "IPAMincho", "IPAGothic", serif;
@@ -30,9 +30,15 @@ main { flex: 1; min-height: 0; min-width: 0; padding: 0 clamp(1rem, 4vw, 3rem) 1
 .start p, .end p { margin: 0 0 1rem; }
 fieldset { border: 0; min-width: 0; padding: 0; margin: 0 0 1.6rem; display: grid; gap: .5rem; }
 legend, .label { font: 600 1.15rem/1.6 var(--text); padding: 0; margin-bottom: .5rem; display: block; }
-.pick { min-width: 0; background: var(--sheet); border: 1px solid var(--rule); border-left-width: 6px; text-align: left; padding: .7rem 1rem; display: flex; justify-content: space-between; gap: 1rem; }
-.pick span { flex: 1; min-width: 0; text-align: right; color: var(--soft); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick[aria-pressed=true] { background: var(--mark); border-color: var(--ink); }
+.hint { margin: 0; color: var(--soft); font-size: .9rem; }
+.label + .hint { margin-bottom: 1.4rem; }
+.rank { background: var(--sheet); border: 1px solid var(--rule); border-left-width: 6px; padding: .4rem 1rem 1rem; }
+.rank legend { float: left; width: 100%; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pick { flex: 1; min-width: 3.6rem; min-height: 2.8rem; white-space: nowrap; background: none; border: 1px solid var(--rule); padding: .4rem; display: flex; justify-content: center; align-items: center; gap: .5rem; cursor: pointer; }
+.pick:has(:checked) { background: var(--mark); border-color: var(--ink); }
+.pick:has(:focus-visible) { outline: 3px solid var(--rule); outline-offset: 2px; }
+.pick input { accent-color: var(--ink); }
 textarea { width: 100%; min-height: 5.5rem; background: var(--sheet); border: 1px solid var(--rule); padding: .6rem .8rem; }
 .known { display: flex; gap: .6rem; align-items: baseline; margin: 1rem 0; }
 nav { display: flex; gap: .6rem; padding: .7rem clamp(1rem, 4vw, 3rem) 1.2rem; }
@@ -52,42 +58,47 @@ nav button:disabled { opacity: .4; cursor: default; }
 "use strict";
 const S = JSON.parse(document.getElementById("data").textContent), KEY = "zenith-ballot-" + S.ballot, $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const coin = () => crypto.getRandomValues(new Uint8Array(1))[0] & 1;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let kept = null; try { kept = JSON.parse(localStorage.getItem(KEY)); } catch { /* 保存できなくても、開いている間は続けられる */ }
 const st = kept || { at: 0, voter: [...crypto.getRandomValues(new Uint8Array(5))].map(x => x.toString(36).padStart(2, "0")).join(""), tate: innerWidth > 830,
-  votes: S.pairs.map(p => { const o = p.drafts.map(d => d.code); return { pair: p.id, order: coin() ? o : o.reverse(), pick: null, known: false, note: "", seconds: [0, 0] }; }) };
+  votes: S.sets.map(p => ({ set: p.id, order: shuffle(p.drafts.map(d => d.code)), rank: {}, known: false, note: "", seconds: p.drafts.map(() => 0) })) };
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* 同上 */ } };
-const steps = [["start"], ...S.pairs.flatMap((_, n) => [["read", n, 0], ["read", n, 1], ["vote", n]]), ["end"]];
-const NAMES = ["甲", "乙"], body = (n, i) => S.pairs[n].drafts.find(d => d.code === st.votes[n].order[i]).text;
+const steps = [["start"], ...S.sets.flatMap((p, n) => [...p.drafts.map((_, i) => ["read", n, i]), ["vote", n]]), ["end"]];
+const NAMES = ["甲", "乙", "丙", "丁"], body = (n, i) => S.sets[n].drafts.find(d => d.code === st.votes[n].order[i]).text;
 let since = Date.now();
 const clock = () => { const s = steps[st.at]; if (s[0] === "read") st.votes[s[1]].seconds[s[2]] += Math.min(1800, Math.round((Date.now() - since) / 1000)); since = Date.now(); };
-const result = () => JSON.stringify({ ballot: S.ballot, voter: st.voter, votes: st.votes.map(v => ({ pair: v.pair, pick: v.pick, first: v.order[0], known: v.known, note: v.note.trim(), seconds: v.seconds })) });
+const result = () => JSON.stringify({ ballot: S.ballot, voter: st.voter, votes: st.votes.map(v => ({ set: v.set, rank: v.rank, first: v.order[0], known: v.known, note: v.note.trim(), seconds: v.seconds })) });
 
 function show() {
   const [kind, n, i] = steps[st.at], main = $("main"); main.replaceChildren(); $("turn").hidden = kind !== "read"; $("back").disabled = st.at === 0;
-  $("where").textContent = kind === "read" || kind === "vote" ? `${n + 1}組目（全${S.pairs.length}組）` : ""; $("go").disabled = false; $("go").hidden = kind === "end";
+  $("where").textContent = kind === "read" || kind === "vote" ? `${n + 1}組目（全${S.sets.length}組）` : ""; $("go").disabled = false; $("go").hidden = kind === "end";
   if (kind === "start") {
     $("head").textContent = S.title; $("go").textContent = "読みはじめる"; const box = el("div", "start");
-    box.append(el("p", "", `同じ場面を別々に書いた2つの稿を、続けて読んでもらいます。全部で${S.pairs.length}組、${S.chars.toLocaleString()}字ほどです。`),
-      el("p", "", "読み終えたら、続きを読みたいほうを選んでください。上手下手の採点ではありません。"),
-      el("p", "", "誰がどう書いたかは伏せてあります。どちらを先に出すかも、人によって変わります。答えと一緒に、それぞれを開いていた秒数が記録されます。"),
+    box.append(el("p", "", `同じ場面を別々に書いた稿を、続けて読んでもらいます。全部で${S.sets.length}組${S.sets.reduce((a, p) => a + p.drafts.length, 0)}稿、${S.chars.toLocaleString()}字ほどです。`),
+      el("p", "", "1組を読み終えたら、続きを読みたい順に並べてください。上手下手の採点ではありません。"),
+      el("p", "", "誰がどう書いたかは伏せてあります。出す順も、人によって変わります。答えと一緒に、それぞれを開いていた秒数が記録されます。"),
       el("p", "", "途中で閉じても、同じ端末なら続きから再開できます。")); main.append(box);
   } else if (kind === "read") {
-    $("head").textContent = `${NAMES[i]}の稿`; $("go").textContent = i ? "選ぶ" : "乙の稿へ"; $("turn").textContent = st.tate ? "横書きにする" : "縦書きにする";
+    $("head").textContent = `${NAMES[i]}の稿`; $("go").textContent = i + 1 < S.sets[n].drafts.length ? `${NAMES[i + 1]}の稿へ` : "順番を付ける"; $("turn").textContent = st.tate ? "横書きにする" : "縦書きにする";
     const page = el("article", "text " + (st.tate ? "tate" : "yoko")); page.tabIndex = 0; page.setAttribute("aria-label", `${NAMES[i]}の稿`);
     for (const line of body(n, i).split("\n")) page.append(el("p", "", line));
     if (st.tate) page.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { page.scrollLeft -= e.deltaY; e.preventDefault(); } }, { passive: false });
     main.append(page);
   } else if (kind === "vote") {
-    const v = st.votes[n], box = el("div", "vote"), set = el("fieldset"); $("head").textContent = "選ぶ"; $("go").textContent = n + 1 < S.pairs.length ? "次の組へ" : "答えを出す"; $("go").disabled = !v.pick;
-    set.append(el("legend", "", "続きを読むなら、どちらですか"));
-    for (const [code, name, hint] of [[v.order[0], "甲", body(n, 0)], [v.order[1], "乙", body(n, 1)], ["same", "どちらも同じくらい", ""]]) {
-      const b = el("button", "pick", name); b.type = "button"; b.setAttribute("aria-pressed", v.pick === code); if (hint) b.append(el("span", "", hint.trim().slice(0, 24) + "……"));
-      b.onclick = () => { v.pick = code; for (const x of set.querySelectorAll(".pick")) x.setAttribute("aria-pressed", x === b); $("go").disabled = false; keep(); }; set.append(b);
-    }
+    const v = st.votes[n], size = v.order.length, box = el("div", "vote"); $("head").textContent = "並べる"; $("go").textContent = n + 1 < S.sets.length ? "次の組へ" : "答えを出す";
+    const ready = () => { $("go").disabled = v.order.some(c => !v.rank[c]); }; ready();
+    box.append(el("p", "label", "続きを読みたい順に、番号を付けてください"), el("p", "hint", "同じくらいなら、同じ番号でかまいません。稿は「戻る」で読み返せます。"));
+    v.order.forEach((code, i) => {
+      const set = el("fieldset", "rank"), name = el("legend", "", NAMES[i]), row = el("div", "row"); set.append(name, el("p", "hint", body(n, i).trim().slice(0, 32) + "……"), row);
+      for (let r = 1; r <= size; r++) {
+        const wrap = el("label", "pick"), dot = el("input"); dot.type = "radio"; dot.name = `r${n}-${i}`; dot.checked = v.rank[code] === r;
+        dot.onchange = () => { v.rank[code] = r; ready(); keep(); }; wrap.append(dot, el("span", "", `${r}番`)); row.append(wrap);
+      }
+      box.append(set);
+    });
     const why = el("textarea"), label = el("label", "label", "どこで決まりましたか（書かなくてもかまいません）"); why.id = "why"; label.htmlFor = "why"; why.value = v.note; why.oninput = () => { v.note = why.value; keep(); };
     const known = el("label", "known"), tick = el("input"); tick.type = "checkbox"; tick.checked = v.known; tick.onchange = () => { v.known = tick.checked; keep(); };
-    known.append(tick, el("span", "", "この場面を、前に読んだことがある")); box.append(set, label, why, known); main.append(box);
+    known.append(tick, el("span", "", "この場面を、前に読んだことがある")); box.append(label, why, known); main.append(box);
   } else {
     const box = el("div", "end"), out = el("textarea"), copy = el("button", "pick", "答えをコピーする"); $("head").textContent = "ありがとうございました"; out.readOnly = true; out.value = result(); out.setAttribute("aria-label", "答え");
     copy.type = "button"; copy.onclick = async () => { out.select(); try { await navigator.clipboard.writeText(out.value); } catch { document.execCommand("copy"); } copy.textContent = "コピーしました"; };

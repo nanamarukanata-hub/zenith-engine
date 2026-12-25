@@ -56,7 +56,7 @@ def corpus(files, work):
 def new(a):
     from .store import create
     root = create(a.folder, a.title, a.form, person=a.person, style=a.style, length=a.length,
-                  commercial=a.commercial or None, derivative=a.derivative or None, talk=True)
+                  commercial=a.commercial or None, derivative=a.derivative or None, talk=a.form == "novel")
     return dict(root=str(root), next="canon/ は空。人物と事実の案を plan/proposals/ に置き、作者が `zenith adopt` で採用する")
 
 
@@ -213,12 +213,12 @@ def put(a):
 @command("check", "稿を検査する。ファイルだけを渡せば、作品が無くても文体と表記を見る", opt("scene", nargs="?"), opt("--file"),
          opt("--all", action="store_true", help="参考の指摘も出す"))
 def check(a):
-    from .check import style
+    from .check import ASIDE, style
     from .lang import Page
     if a.file and not a.scene:
         page = Page(read_text(a.file))
         found = [dict(f, line=page.line(f["at"])) for f in style.check(page)]
-        result = dict(file=a.file, chars=len(page.body.strip()))
+        result, unseen = dict(file=a.file, chars=len(page.body.strip())), ["作品の外なので、文体と表記だけを見た。秘密、約束した行動、人物の知識、話し方は見ていない", ASIDE]
     else:
         from .check import inspect
         from .store.commit import drafts
@@ -228,10 +228,13 @@ def check(a):
         require(a.file or past, f"{a.scene} の稿が無い")
         body = read_text(a.file or past[-1])
         report = inspect(work, work.card(a.scene), body)
-        found, result = report["findings"], dict(scene=a.scene, draft=str(a.file or past[-1].name), chars=report["chars"])
+        found, unseen, result = report["findings"], report["unseen"], dict(scene=a.scene, draft=str(a.file or past[-1].name), chars=report["chars"])
+        if len(past) > 1 and not a.file:
+            before = inspect(work, work.card(a.scene), read_text(past[-2]))["counts"]
+            result["change"] = {"直す前": past[-2].name, "誤り": [before["error"], report["counts"]["error"]], "警告": [before["warn"], report["counts"]["warn"]]}
     keep = [f for f in found if a.all or f["severity"] != "note"]
     show = lambda f: dict(line=f["line"], rule=f["rule"], what=f["title"], quote=f["quote"], detail=f["detail"], fix=f["fix"])  # noqa: E731
-    return dict(result, errors=[show(f) for f in keep if f["severity"] == "error"], warnings=[show(f) for f in keep if f["severity"] != "error"])
+    return dict(result, errors=[show(f) for f in keep if f["severity"] == "error"], warnings=[show(f) for f in keep if f["severity"] != "error"], unseen=unseen)
 
 
 @command("verify", "確かめる役の答えを、正本と突き合わせる", opt("scene"), opt("file"))
@@ -442,8 +445,8 @@ def lore_(a):
                 **({} if a.pov else {"注意": "--pov が無いので、地の文が視点人物の知らないことを書いていても分からない"}))
 
 
-@command("duel", "書き手を伏せた2稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
-         opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2稿、ballot は2稿ずつ、count は集めた答え"),
+@command("duel", "書き手を伏せた2〜4稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
+         opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2〜4稿。ballot は1組2〜4稿で、組の間に / を置く。count は集めた答え"),
          opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),
          opt("--out", help="置き場所。省くと、作品の desk/ か reports/ballot/"), opt("--title", default="読みくらべ", help="ballot：用紙の見出し"))
 def duel(a):
@@ -452,15 +455,17 @@ def duel(a):
     work = work_of(a) if a.scene or not a.out else None
     folder = Path(a.out) if a.out else work.root / ("desk" if a.do in ("lay", "collect") else "reports/ballot")
     if a.do == "lay":
-        require(len(a.files) == 2, "比べる稿を2つ渡す")
+        require(2 <= len(a.files) <= 4, "比べる稿を、2〜4つ渡す")
         require(a.scene or a.ask, "--scene か --ask が要る。依頼が無いと、約束を守ったかを見られない")
         ask = judge.brief(work, work.card(a.scene)) if a.scene else read_text(a.ask)
         return dict(tickets=judge.lay(folder, ask, *map(read_text, a.files)), next="2枚を、別々の判定役に渡す。返事がそろったら `zenith duel collect`")
     if a.do == "collect":
         return judge.collect(folder)
     if a.do == "ballot":
-        require(a.files and len(a.files) % 2 == 0, "稿を、2つずつ渡す（1組目の甲 乙 2組目の甲 乙 …）")
-        return ballot.make(folder, list(zip(a.files[::2], a.files[1::2])), a.title)
+        sets = [[]]
+        for f in a.files:
+            sets.append([]) if f == "/" else sets[-1].append(f)
+        return ballot.make(folder, sets, a.title)
     return ballot.count(folder, a.files)
 
 

@@ -6,6 +6,7 @@ import unittest
 from tests.test_store import ROOT, Base, cli
 from zenith_engine.base import ZenithError, save
 from zenith_engine.check import claims, gap, inspect, patch, standing, style
+from zenith_engine.check.rules import RULES
 from zenith_engine.lang import Page
 from zenith_engine.store import Work
 from zenith_engine.store.commit import put
@@ -185,8 +186,8 @@ class Prose(unittest.TestCase):
         return {f["rule"] for f in style.check(Page(text))}
 
     def test_notation_is_fixed_not_only_reported(self):
-        raw = "　「待て。」と言った。\n　本当か！行くぞ…。\n　ﾃﾞｰﾀを見た。"
-        self.assertLessEqual({"period_in_quote", "space_after_mark", "single_mark", "half_width"}, self.rules(raw))
+        raw = "　「待て。」と言った。\n　本当か！行くぞ…。\n　ﾃﾞｰﾀを見た。。"
+        self.assertLessEqual({"period_in_quote", "space_after_mark", "single_mark", "half_width", "doubled_mark"}, self.rules(raw))
         clean = style.tidy(raw)
         self.assertEqual(clean, "　「待て」と言った。\n　本当か！　行くぞ……。\n　データを見た。")
         self.assertEqual(self.rules(clean), set())
@@ -205,11 +206,45 @@ class Prose(unittest.TestCase):
             code, out, _ = cli("check", "--file", str(path))
             self.assertEqual(code, 0)
             self.assertIn("句点", out)
+            self.assertIn("作品の外なので", out)
             self.assertEqual(cli("tidy", str(path), "--write")[0], 0)
             self.assertEqual(path.read_text(encoding="utf-8"), "「待て」")
 
 
+class Proof(unittest.TestCase):
+    # 物差しの中では、別の名前で数えている規則
+    ELSEWHERE = {"voice_other": "evals/voice/run.py（別人の10行）", "lore_locked": "evals/lore/run.py の locked", "habit_opening": "evals/craft/run.py の opening", "habit_phrase": "evals/craft/run.py の phrase"}
+
+    def test_every_rule_is_used_and_has_a_measure(self):
+        """どこからも呼ばれない規則と、テストにも物差しにも出てこない規則を残さない。"""
+        root = Path(__file__).resolve().parents[1]
+        code = "".join(p.read_text(encoding="utf-8") for p in (root / "skills/zenith-engine/scripts/zenith_engine").rglob("*.py") if p.name != "rules.py")
+        proof = "".join(p.read_text(encoding="utf-8") for d in ("tests", "evals") for p in (root / d).rglob("*.py"))
+        self.assertEqual([r for r in RULES if f'"{r}"' not in code], [])
+        self.assertEqual([r for r in RULES if r not in proof and r not in self.ELSEWHERE], [])
+
+
 class Flow(Base):
+    def test_words_kept_out_and_the_end_mark(self):
+        self.work.people["a"]["avoid"] = ["やばい"]
+        body = "朝倉は番場に鍵を渡した。\n朝倉「やばいな」\n扉が閉まる。\n"
+        found = lambda text, **card: {f["rule"] for f in inspect(self.work, self.card(length=[1, 400], **card), text, styled=False)["findings"]} & {"avoid", "stop_missing"}  # noqa: E731
+        self.assertEqual(found(body.replace("朝倉「やばいな」", "朝倉は「やばいな」と言った。")), {"avoid"})
+        self.assertEqual(found(body.replace("やばいな", "まずいな"), stop_mark="扉が閉まる"), set())
+        self.assertEqual(found(body.replace("やばいな", "まずいな"), stop_mark="灯が消える"), {"stop_missing"})
+        self.assertEqual(found(body.replace("やばいな", "まずいな"), avoid=["まずい"]), {"avoid"})
+
+    def test_what_was_not_looked_at_is_said(self):
+        """指摘が0件でも、見ていないことは結果に出る。直した稿では、前の稿との件数の差も出る。"""
+        self.card(length=[1, 400])
+        put(self.work, "s", "朝倉は鍵を渡さなかった。扉が閉まる。\n")
+        put(self.work, "s", "朝倉は番場に鍵を渡した。扉が閉まる。\n")
+        out = json.loads(cli("--work", str(self.root), "check", "s", "--json")[1])
+        self.assertEqual(out["errors"], [])
+        self.assertTrue(any("台詞集が無い：朝倉・番場" in x for x in out["unseen"]), out["unseen"])
+        self.assertTrue(any("確認票" in x for x in out["unseen"]))
+        self.assertEqual((out["change"]["誤り"][0] > 0, out["change"]["誤り"][1]), (True, 0))
+
     def test_step_follows_the_files(self):
         from zenith_engine.direct import flow
         self.card(length=[1, 400])

@@ -19,6 +19,7 @@ SOFT = {"voice_ending", "voice_polite", "voice_habit", "voice_other"}
 
 
 def wanted(work, card):
+    """ゲームでは、台本そのものが会話なので、作品を作る時に切ってある（cli.new）。"""
     return bool(work.config.get("talk")) and len(set(card["cast"])) > 1
 
 

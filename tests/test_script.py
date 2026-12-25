@@ -1,4 +1,5 @@
 import csv
+import functools
 import io
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 from xml.etree import ElementTree
 
 from tests.test_store import cli
@@ -14,7 +16,7 @@ from zenith_engine.base import ZenithError, load, save
 from zenith_engine.direct import desk, flow
 from zenith_engine.script import from_v1, lang, out, parse, stamp, write
 from zenith_engine.script.check import check, inspect
-from zenith_engine.script.flow import transcripts
+from zenith_engine.script.flow import Tour, transcripts
 from zenith_engine.script.read import read
 from zenith_engine.script.zs import bare, everything, speaking
 from zenith_engine.store import Work, create
@@ -128,6 +130,11 @@ class Paths(unittest.TestCase):
     def found(self, body):
         return check([(None, parse(body))])[0]
 
+    def test_giving_up_is_said(self):
+        with mock.patch("zenith_engine.script.check.Tour", functools.partial(Tour, cap=3)):
+            self.assertIn("too_many_paths", rules(self.found(SHOP)))
+        self.assertNotIn("too_many_paths", rules(self.found(SHOP)))
+
     def test_holes(self):
         cases = {
             "unknown_target": "== a\nあ。\n-> none\n", "open_end": "== a\nあ。\n", "unreachable": "== a\nあ。\n=> END x\n\n== b\nい。\n=> END y\n",
@@ -137,10 +144,15 @@ class Paths(unittest.TestCase):
             "path_missing": "== a\n? 鍵を取る +key -> b\n? 置いていく -> b\n\n== b\n~ assume {key}\n=> END x\n",
             "unused_flag": "== a\n~ seen = true\nあ。\n=> END x\n",
             "flat_choice": "== a\n? はい -> b\n? ええ -> b\n\n== b\nあ。\n=> END x\n",
+            "masked_speaker": None, "never_shown": "~ k = false\n\n== a\n? 進む -> b\n? 抜ける -> c\n\n== b\n{k} あ。\n=> END x\n\n== c\n~ k = true\n=> END y\n",
+            "type_clash": "~ k = 0\n\n== a\n? 進む +k -> b\n? 戻る {k >= 2} -> b\n\n== b\n=> END x\n",
+            "duplicate_choice": "== a\n? はい -> b\n? はい -> c\n\n== b\nあ。\n=> END x\n\n== c\nい。\n=> END y\n",
             "monologue": "== a\n" + "ハル「あ」\n" * 5 + "=> END x\n",
             "box_length": "== a\nハル「" + "長" * 90 + "」\n=> END x\n"}
+        del cases["masked_speaker"]
         for rule, body in cases.items():
             self.assertIn(rule, rules(self.found(body)), rule)
+        self.assertLessEqual(rules(self.found(SHOP)), {"flat_choice"})
         self.assertEqual([f for f in self.found(SHOP) if f["severity"] == "error"], [])
 
     def test_the_path_is_shown(self):
@@ -280,6 +292,16 @@ class Game(unittest.TestCase):
         self.assertNotIn("secret_word", rules(self.look("a", body.format("津久井「また来ます」"))))
         found = self.look("a", body.format("津久井「津久井の母に聞きます」"))
         self.assertIn("帰る", next(f for f in found if f["rule"] in ("secret_word", "speaker_unaware"))["detail"])
+
+    def test_reveals_follow_the_card(self):
+        body = "== a\n津久井「証拠があります」\n~ reveal who\nハル「……見せな」\n-> b\n"
+        self.assertIn("reveal_unplanned", rules(self.look("a", body)))
+        self.assertIn("reveal_unknown", rules(self.look("a", body.replace("reveal who", "reveal ghost"))))
+        self.assertIn("masked_speaker", rules(self.look("a", body.replace("ハル「", "？？？「"))))
+        self.assertNotIn("masked_speaker", rules(self.look("a", body.replace("ハル「……見せな」", "？？？「……見せな」 [正体:ハル]"))))
+        self.card("a", [1, 1], exits=["b"], reveal=[{"fact": "who", "to": ["t", "reader"]}])
+        self.assertLessEqual({"reveal_unplanned", "reveal_skipped"} & rules(self.look("a", body)), set())
+        self.assertIn("reveal_skipped", rules(self.look("a", "== a\n津久井「証拠があります」\n? 問う\n    ~ reveal who\n? 帰る -> b\n-> b\n")))
 
     def test_earlier_scenes_decide_what_is_carried(self):
         self.card("b", [1, 2])

@@ -39,7 +39,7 @@ def examine(work, card, body):
     sheet = claims.latest(work, card, body)
     errors = [f for f in machine["findings"] if f["severity"] == "error"]
     errors += [f for f in sheet["findings"] if f["severity"] == "error" and f["rule"] != "unanswered"]
-    return dict(machine=machine, claims=sheet["status"], errors=errors, findings=machine["findings"] + sheet["findings"])
+    return dict(machine=machine, claims=sheet["status"], unseen=machine["unseen"], errors=errors, findings=machine["findings"] + sheet["findings"])
 
 
 def scene_step(work, card):
@@ -70,7 +70,7 @@ def scene_step(work, card):
         return dict(scene=key, role="reader", why="初めて読む人の感想を待っている", draft=past[-1].name, save=f"zenith read {key} 感想の JSON")
     fresh = [f["detail"] for f in result["findings"] if f["rule"] == "new_fact"]
     warns = [f"{f['title']}：{f['quote'] or f['detail']}" for f in result["findings"] if f["severity"] == "warn"]
-    return dict(scene=key, role="author", why="確定を待っている", draft=past[-1].name, save=f"zenith accept {key}", 読み直す所=warns, 正本に加える候補=fresh)
+    return dict(scene=key, role="author", why="確定を待っている", draft=past[-1].name, save=f"zenith accept {key}", 読み直す所=warns, 見ていないこと=result["unseen"], 正本に加える候補=fresh)
 
 
 def step(work):
@@ -126,13 +126,14 @@ def patch(work, key, doc, allow=()):
     require(past, f"{key} の稿が無い")
     require(isinstance(doc, dict) and isinstance(doc.get("patches"), list) and doc["patches"], "直しは {\"patches\": [{\"line\": 行番号, \"text\": \"段落\"}]} の形")
     body, done, refused = read_text(past[-1]), [], []
+    before = inspect(work, card, body)["counts"]
     # 下から当てれば、段落の中の改行が増えても、上の行番号は動かない。
     for row in sorted(doc["patches"], key=lambda r: -r["line"]):
         result = replace(work, card, body, row["line"], row["text"], allow)
         body = result.pop("body")
         (done if result["patched"] else refused).append(result)
     saved = put(work, key, body).name if done else None
-    return dict(scene=key, draft=saved, patched=done, refused=refused, left=inspect(work, card, body)["counts"])
+    return dict(scene=key, draft=saved, patched=done, refused=refused, before=before, left=inspect(work, card, body)["counts"])
 
 
 def grown(work, key):

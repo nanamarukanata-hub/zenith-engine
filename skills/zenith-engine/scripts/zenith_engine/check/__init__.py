@@ -7,6 +7,7 @@ from . import habit, lore, secrets, style, voice, world
 from .rules import RULES, make  # noqa: F401
 
 ORDER = {"error": 0, "warn": 1, "note": 2}
+ASIDE = "読みやすさと面白さは、採点していない"
 
 
 def inspect(work, card, body, styled=True):
@@ -14,7 +15,7 @@ def inspect(work, card, body, styled=True):
     if work.config["form"] == "game":
         from ..script.check import inspect as script
         found, chars = script(work, card, body)
-        return _report(card, found, chars, View(work, card).problems)
+        return _report(card, found, chars, View(work, card).problems, unseen(work, card, body))
     page, view = Page(body), View(work, card)
     lexicon = Lexicon(work.words)
     voices = attribute(page, work, view.cast)
@@ -26,12 +27,31 @@ def inspect(work, card, body, styled=True):
         found += [*style.check(page), *style.house(page, work.rules), *habit.check(work, card, page)]
     for f in found:
         f["line"] = page.line(f["at"]) if f["at"] is not None else None
-    return _report(card, found, len(body.strip()), view.problems)
+    return _report(card, found, len(body.strip()), view.problems, unseen(work, card, body, voices))
 
 
-def _report(card, found, chars, plan):
+def unseen(work, card, body, voices=()):
+    """この検査で見ていないこと。指摘が0件でも、ここにある物は確かめたことにならない。"""
+    from ..lore.book import of as lore_of
+    from ..voice.book import of as book_of
+    from .claims import latest
+    out, book = [], book_of(work)
+    if latest(work, card, body)["status"] in ("none", "stale", "incomplete"):
+        out.append("確認票（zenith verify）がまだ無い。言い換えた秘密、行動の中身、正本との意味の食い違いは、語の一致でしか見ていない")
+    mute = [work.name(w) for w in card["cast"] if book is None or not book.rows(w)]
+    if mute:
+        out.append(f"台詞集が無い：{'・'.join(mute)}。話し方は、人物表に書いた一人称と呼び方だけを見た")
+    if lore_of(work) is None and (work.config.get("derivative") or work.config.get("clocks")):
+        out.append("原作の表が無い。原作の時点、呼び方、知識との食い違いは見ていない")
+    vague = sum(not v.sure for v in voices)
+    if vague:
+        out.append(f"話者を決められない台詞が{vague}行ある。その行の話し方と知識は見ていない")
+    return [*out, ASIDE]
+
+
+def _report(card, found, chars, plan, blind):
     found.sort(key=lambda f: (ORDER[f["severity"]], f["at"] if f["at"] is not None else -1, f["rule"]))
-    return dict(scene=card["id"], chars=chars, findings=found, plan=plan, counts={s: sum(f["severity"] == s for f in found) for s in ORDER})
+    return dict(scene=card["id"], chars=chars, findings=found, plan=plan, counts={s: sum(f["severity"] == s for f in found) for s in ORDER}, unseen=blind)
 
 
 def standing(work, card, body):
