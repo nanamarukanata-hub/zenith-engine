@@ -1,0 +1,14 @@
+{
+ "schema": 2,
+ "title": "ひのえ湯の釜番",
+ "form": "novel",
+ "person": "first",
+ "style": "一人称（槙）、常体。槙の目と耳に入るものだけで書く。釜と湯の扱いを、人の扱いより先に覚えた人の語り。",
+ "length": [
+  1000,
+  1500
+ ],
+ "branch": "main",
+ "commercial": true,
+ "talk": true
+}

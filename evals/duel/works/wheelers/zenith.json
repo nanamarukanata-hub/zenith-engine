@@ -1,0 +1,14 @@
+{
+ "schema": 2,
+ "title": "車輪組、橋を渡る",
+ "form": "game",
+ "person": "third",
+ "style": "日本語、三人称、常体。視点はロクだけ。旅の荷物の言い争いで、四人の仲を見せる。軽さを保つ。",
+ "length": [
+  1000,
+  1500
+ ],
+ "branch": "main",
+ "commercial": true,
+ "talk": false
+}

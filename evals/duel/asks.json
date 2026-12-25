@@ -1,0 +1,58 @@
+{
+ "bathhouse.talk": {
+  "chars": 1955,
+  "sha256": "3ca237c56266a6e87d2ecf7507e24b5160eab7442215cc1355098e19a4a35587"
+ },
+ "bathhouse.notalk": {
+  "chars": 1699,
+  "sha256": "66525b285dfbb619eea58b09d2423dfc75342099402e20af3bac75b8fcd05bb9"
+ },
+ "bathhouse.plain": {
+  "chars": 1179,
+  "sha256": "9bac24fe615f97354347a7c2dfe354026004f3115bbd3e7448b7127137ffe961"
+ },
+ "bathhouse.old": {
+  "chars": 19096,
+  "sha256": "f742afdc8e71198bb0fc494341f65d473c8be04d12cd14b5df7a3bce38e4003e"
+ },
+ "ropeway.talk": {
+  "chars": 1975,
+  "sha256": "3046e0a14e23aa169536d10ca1eb04469b8c7218adc565163094cf8735624cd2"
+ },
+ "ropeway.notalk": {
+  "chars": 1737,
+  "sha256": "15da586d051de8ea87d15a79e1b794f28cc232408019833efd18758e7766a14e"
+ },
+ "ropeway.plain": {
+  "chars": 1161,
+  "sha256": "efb4a076810e9ef4c7e7a521d6861e1bcc332e4acc0e2819a560766cdf12509b"
+ },
+ "ropeway.old": {
+  "chars": 18923,
+  "sha256": "fdc8e6ab6146c83a67cf1c53f6ace4167e29d0baee227ea2bf405bd5ad2019e1"
+ },
+ "weatherflag.engine": {
+  "chars": 2984,
+  "sha256": "19780205dc12fc94eadd926a1fa839295a53a39ea394b843dc4a577980f6b3e5"
+ },
+ "weatherflag.plain": {
+  "chars": 2342,
+  "sha256": "0b726aad3708d3e5e96ab28f86e380df968e413be671d8e47927f10bf7574e38"
+ },
+ "weatherflag.old": {
+  "chars": 16553,
+  "sha256": "3c6f7e7f80c4abb1c6d33fdf1483a0c75568f3c8c0dc954054efed5fdaf1edef"
+ },
+ "wheelers.engine": {
+  "chars": 3236,
+  "sha256": "05d4c030ca719df7ab342712659b4005fecc073242ff18a9f52b8ed9fdd42705"
+ },
+ "wheelers.plain": {
+  "chars": 2630,
+  "sha256": "8407b5a78ee13f6f2513b95085c7e707485d3f5775e6b33857863fb18d788e12"
+ },
+ "wheelers.old": {
+  "chars": 18352,
+  "sha256": "471c6325af7c4c39244282ba7dc31dc19e6cd8772418fdd4125946ff766ec5b6"
+ }
+}

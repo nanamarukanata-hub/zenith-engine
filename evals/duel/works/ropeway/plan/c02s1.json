@@ -1,0 +1,77 @@
+{
+ "id": "c02s1",
+ "at": [
+  2,
+  1
+ ],
+ "time": "D9 16:40",
+ "place": "六号支柱の上と、止まった籠",
+ "pov": "mikumo",
+ "cast": [
+  "mikumo",
+  "narumi",
+  "taku"
+ ],
+ "goal": "三雲が、支柱から主索を渡って、止まった籠に一人で残った子どもを下ろそうとする。",
+ "turn": "子どもは地上へ下り、三雲は自分の命綱を失って、籠に残る。",
+ "stop": "三雲が、籠の戸を内側から閉めるところまで。",
+ "stop_mark": "内側から",
+ "use": [
+  "stop",
+  "gust",
+  "order"
+ ],
+ "beats": [
+  {
+   "id": "brake",
+   "who": "mikumo",
+   "do": "支柱の上で、手回しの制動を締める。",
+   "mark": "手回し",
+   "needs": [
+    "order"
+   ]
+  },
+  {
+   "id": "cross",
+   "who": "mikumo",
+   "do": "主索を伝って籠へ渡り、取り付く。",
+   "mark": "主索",
+   "after": [
+    "brake"
+   ],
+   "needs": [
+    "stop"
+   ]
+  },
+  {
+   "id": "drop",
+   "who": "mikumo",
+   "do": "拓に帯を着けている間に籠が揺れ、予備の金具を落とす。",
+   "mark": "予備",
+   "after": [
+    "cross"
+   ],
+   "needs": [
+    "hook"
+   ]
+  },
+  {
+   "id": "give",
+   "who": "mikumo",
+   "do": "自分の腰の金具を外し、拓の帯に掛ける。",
+   "mark": "自分の",
+   "after": [
+    "drop"
+   ]
+  },
+  {
+   "id": "lower",
+   "who": "narumi",
+   "do": "拓を地上で受け取り、無線で次の番号を言う。",
+   "mark": "五",
+   "after": [
+    "give"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_": "節目5bの4課題。old は、zenith-novel 1.7.0 の SKILL.md の表が、その依頼で「先に読む」「場面に応じて足す」と指す資料と、手順5が指す revision.md。",
+ "old": {"repo": "https://github.com/nanamarukanata-hub/zenith-novel", "commit": "69782d5", "version": "1.7.0"},
+ "tasks": {
+  "bathhouse": {"scene": "c03s1", "kind": "小説：隠し事のある相手との会話", "read": ["workflow", "bunko-craft", "dialogue", "narration", "revision"]},
+  "ropeway": {"scene": "c02s1", "kind": "小説：動きと手順が中心の場面", "read": ["workflow", "bunko-craft", "combat", "narration", "revision"]},
+  "weatherflag": {"scene": "c02s1", "kind": "ゲーム：選択肢のある会話", "read": ["scenario-craft", "dialogue", "revision"]},
+  "wheelers": {"scene": "c04s1", "kind": "ゲーム：4人の場面", "read": ["scenario-craft", "dialogue", "ensemble", "revision"]}
+ }
+}

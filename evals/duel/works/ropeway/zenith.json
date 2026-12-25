@@ -1,0 +1,14 @@
+{
+ "schema": 2,
+ "title": "白綱索道保線日誌",
+ "form": "novel",
+ "person": "third",
+ "style": "三人称、常体。視点は三雲だけ。手順と道具の名を、迷いの代わりに使う。",
+ "length": [
+  1000,
+  1500
+ ],
+ "branch": "main",
+ "commercial": true,
+ "talk": true
+}

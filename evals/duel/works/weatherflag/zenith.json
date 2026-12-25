@@ -1,0 +1,14 @@
+{
+ "schema": 2,
+ "title": "晴れの旗、嵐の旗",
+ "form": "game",
+ "person": "third",
+ "style": "日本語、三人称、常体。視点は楠だけ。気象の決まり文句を、本音の言い換えに使う。",
+ "length": [
+  1000,
+  1500
+ ],
+ "branch": "main",
+ "commercial": true,
+ "talk": false
+}
