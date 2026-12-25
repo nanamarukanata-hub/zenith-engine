@@ -274,8 +274,10 @@ def world(page, view, lexicon):
             # 「払い戻すと、払えない」のように、条件のついた決まりは、言い切りとは比べられない。
             if re.search(r"(?:と|ば|たら|なら|ては|時は|時|間は|うちは)、[^。]*$", text[:m.start()]):
                 continue
+            # 「十時を過ぎないと越えない」に反するのは、「昼でも越える」のように、条件など無いと言っている文だけ。
+            bound = re.search(r"(?:ないと|なければ|ねば|までは?|以外は?|しか)[^、。]*$", text[:m.start()])
             for s in page.sentences:
-                if owner and owner not in s.text:
+                if owner and owner not in s.text or bound and not re.search(r"でも|いつ|どこ|誰で|何で|かまわず|構わず|関係な|楽に|簡単に|平気で", s.text):
                     continue
                 hit = re.search(rf"{noun}[はがもを]([^。]{{0,8}}){stem}([ぁ-ん]*[^、。]*)", s.text)
                 if hit and not NEG.search(NOT_NEG.sub("〇", hit[2])) and not re.search(r"か[？?]?$|たら|れば|ても", hit[2]):

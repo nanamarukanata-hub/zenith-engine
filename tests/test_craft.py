@@ -7,7 +7,7 @@ from tests.test_store import Base, cli
 from zenith_engine.base import ZenithError, load, save
 from zenith_engine.check import habit, inspect
 from zenith_engine.check.gap import chart
-from zenith_engine.direct import tickets
+from zenith_engine.direct import desk, flow, talk, tickets
 from zenith_engine.lang.text import Page
 from zenith_engine.store import Work
 from zenith_engine.store.commit import put
@@ -139,3 +139,80 @@ class Channels(Base):
     def test_channel_names_are_checked(self):
         with self.assertRaisesRegex(ZenithError, "channel"):
             self.card("s1", channel="twitter").get("id")
+
+
+class Talking(Base):
+    """会話の設計。全員の腹の内を知る役の返事から、書く役へ渡してよい所だけが渡ること。"""
+
+    DESIGN = {"people": {"朝倉": {"aim": "鍵を受け取らせる", "under": "番場を疑い始めている"},
+                         "b": {"aim": "朝倉を早く帰す", "front": "笑って、椅子を勧める", "under": "犯人は番場だと、朝倉に気づかれたくない", "unknown": "鍵が偽物であること"}},
+              "lines": [{"who": "a", "act": "差し出す", "say": "これ、返しておく", "do": "鍵を机に置く"}, {"who": "番場", "act": "はぐらかす", "say": "座れよ。茶でも淹れる"},
+                        {"who": "a", "act": "迫る", "say": "数えてくれ"}, {"who": "b", "act": "折れる", "do": "鍵を数え、引き出しへしまう"}], "turn": 3}
+
+    def setUp(self):
+        super().setUp()
+        save(self.root / "zenith.json", {**load(self.root / "zenith.json"), "talk": True})
+        self.card(length=[1, 900])
+
+    def design(self, *edits):
+        doc = json.loads(json.dumps(self.DESIGN))
+        for kind, where, field, value in edits:
+            doc[kind][where][field] = value
+        return doc
+
+    def answer(self, doc):
+        laid = desk.lay(Work(self.root), flow.step(Work(self.root)))
+        self.assertEqual(laid["role"], "talker")
+        Path(laid["answer"]).write_text("設計です。\n```json\n" + json.dumps(doc, ensure_ascii=False) + "\n```", encoding="utf-8")
+        return desk.take(self.root)[0]
+
+    def test_the_writer_gets_words_but_not_the_reasons(self):
+        ticket = tickets.talker(self.work, self.work.card("s"))
+        self.assertIn("犯人は番場だ。　知っている：番場　知らない：朝倉・読者　→この場面では明かさない", ticket)
+        self.assertNotIn("手紙", ticket)  # ここにいる誰も知らない秘密は、会話の役にも渡さない
+        self.assertEqual(self.answer(self.DESIGN)["外した所"], "なし")
+        self.assertEqual(flow.step(Work(self.root))["role"], "writer")
+        said = tickets.writer(Work(self.root), self.work.card("s"))
+        for word in ("1. 朝倉「これ、返しておく」　鍵を机に置く", "★3. 朝倉「数えてくれ」", "4. 番場　鍵を数え", "番場の、外から見える態度：笑って、椅子を勧める", "鍵を受け取らせる／番場を疑い始めている"):
+            self.assertIn(word, said)
+        for word in ("犯人", "早く帰す", "偽物", "はぐらかす", "迫る"):
+            self.assertNotIn(word, said)
+        code, out, _ = cli("--work", str(self.root), "talk", "s")
+        self.assertIn("はぐらかす", out)
+
+    def test_a_leak_is_cut_before_the_writer_sees_it(self):
+        done = self.answer(self.design(("lines", 1, "say", "犯人は番場、とでも言いたいのか"), ("people", "b", "front", "内心では怯えている")))
+        self.assertEqual(len(done["外した所"]), 2)
+        said = tickets.writer(Work(self.root), self.work.card("s"))
+        self.assertIn("2. 番場（ここで言うことは、書き手が決める）", said)
+        self.assertNotIn("犯人", said)
+        self.assertNotIn("怯えて", said)
+
+    def test_a_broken_turn_is_designed_again_but_not_forever(self):
+        bad = self.design(("lines", 2, "say", "犯人は番場だろう"))
+        for _ in range(2):
+            self.assertIn("作り直す", self.answer(bad)["error"])
+            self.assertIn("前の案が使えなかった理由", tickets.talker(Work(self.root), self.work.card("s")))
+            self.assertEqual(flow.step(Work(self.root))["role"], "talker")
+        self.assertIn("talk", self.answer(bad))
+        self.assertNotIn("犯人", tickets.writer(Work(self.root), self.work.card("s")))
+
+    def test_the_design_belongs_to_one_card(self):
+        self.answer(self.DESIGN)
+        self.card(length=[1, 800])
+        self.assertEqual(flow.step(self.work)["role"], "talker")
+        self.card(length=[1, 800], cast=["a"])
+        self.assertEqual(flow.step(self.work)["role"], "writer")
+        for doc in ({"people": {}, "lines": [{"who": "c", "say": "あ"}, {"who": "a", "say": "い"}]}, {"people": {}, "lines": [{"who": "a", "say": "い"}] * 2, "turn": 9}, {"lines": []}):
+            with self.assertRaises(ZenithError):
+                talk.read(self.work, {"cast": ["a", "b"]}, doc)
+
+    def test_planted_faults(self):
+        import run
+        clean, out = run.talks()
+        self.assertEqual({k: v for k, v in clean.items() if v}, {})
+        self.assertGreaterEqual(sum(r["hit"] for r in out), 23, [r["id"] for r in out if not r["hit"]])
+
+    def test_new_works_talk_first(self):
+        code, _, err = cli("new", str(self.root.parent / "n"), "--title", "題")
+        self.assertEqual((code, load(self.root.parent / "n/zenith.json")["talk"]), (0, True), err)

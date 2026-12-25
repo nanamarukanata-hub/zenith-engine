@@ -11,7 +11,7 @@ from ..store import Work
 from .models import VIA
 
 # 役ごとの力加減。--effort と --roles が優先する。
-DEFAULTS = {"writer": {"effort": "high"}, "reviser": {"effort": "medium"}, "verifier": {"effort": "medium"}, "reader": {"effort": "low"}, "architect": {"effort": "high"}}
+DEFAULTS = {"talker": {"effort": "medium"}, "writer": {"effort": "high"}, "reviser": {"effort": "medium"}, "verifier": {"effort": "medium"}, "reader": {"effort": "low"}, "architect": {"effort": "high"}}
 
 
 def run(root, calls, via="claude", ahead=0, roles=None, plan=False, log=print, **options):

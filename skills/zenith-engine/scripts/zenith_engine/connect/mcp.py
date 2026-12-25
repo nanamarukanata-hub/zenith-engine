@@ -66,7 +66,7 @@ TOOLS = dict([
     tool("zenith_status", "作品の現在地", "どこまで確定し、次に何をするか。作業の始めに呼ぶ。", status),
     tool("zenith_next", "次の作業票", "次の役と、その役がすべき仕事の全文。書く時は、この票だけを根拠にする。role が author なら、作者の判断を待つ。", next_),
     tool("zenith_answer", "返事を渡す", "作業票への返事を保存し、検査する。確定はしない。", answer, False,
-         role={"type": "string", "enum": ["architect", "writer", "reviser", "verifier"]}, scene=dict(TEXT, description="場面のID。architect は people か card"), text=dict(TEXT, description="返事の全文")),
+         role={"type": "string", "enum": ["architect", "talker", "writer", "reviser", "verifier", "reader"]}, scene=dict(TEXT, description="場面のID。architect は people か card"), text=dict(TEXT, description="返事の全文")),
     tool("zenith_check", "稿の検査", "最新の稿の、誤りと読み直す所。", check, scene=dict(TEXT)),
     tool("zenith_recall", "設定を探す", "言い換えにも当たる設定の検索。秘密の事実も返すので、執筆中は使わない。", recall, query=dict(TEXT)),
     tool("zenith_gap", "情報差の地図", "場面ごとに、読者と人物が何を知り、何を知らないか。", gap),

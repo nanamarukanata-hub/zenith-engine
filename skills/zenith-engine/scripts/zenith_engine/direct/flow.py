@@ -10,7 +10,7 @@ from ..store.rights import missing
 from ..store.threads import audit
 from ..store.timeline import tag
 from ..store.view import View
-from . import tickets
+from . import talk, tickets
 
 ROUNDS = 3
 
@@ -51,6 +51,9 @@ def scene_step(work, card):
         return dict(scene=key, role="architect", why="カードと正本が食い違っている。" + "／".join(why), save=f"plan/{key}.json を直す")
     past = drafts(work, key)
     if not past:
+        if talk.wanted(work, card) and not talk.ready(work, card):
+            why = "会話の設計を作り直す" if talk.saved(work, card) else "会話の設計が、まだ無い"
+            return dict(scene=key, role="talker", why=why, save=f"zenith talk {key} 設計の JSON")
         return dict(scene=key, role="writer", why="稿が無い", save=f"zenith put {key} 稿のファイル")
     body = read_text(past[-1])
     result = examine(work, card, body)
@@ -103,9 +106,9 @@ def ticket(work, move):
 
 def make(work, role, key):
     card = work.card(key)
-    require(role in ("writer", "reviser", "verifier", "reader"), "場面の作業票は writer・reviser・verifier・reader")
-    if role == "writer":
-        return tickets.writer(work, card)
+    require(role in ("talker", "writer", "reviser", "verifier", "reader"), "場面の作業票は talker・writer・reviser・verifier・reader")
+    if role in ("talker", "writer"):
+        return (tickets.talker if role == "talker" else tickets.writer)(work, card)
     past = drafts(work, key)
     require(past, f"{key} の稿が無い")
     body = read_text(past[-1])

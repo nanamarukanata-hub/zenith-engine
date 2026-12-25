@@ -38,7 +38,7 @@ def work_of(a):
 def new(a):
     from .store import create
     root = create(a.folder, a.title, a.form, person=a.person, style=a.style, length=a.length,
-                  commercial=a.commercial or None, derivative=a.derivative or None)
+                  commercial=a.commercial or None, derivative=a.derivative or None, talk=True)
     return dict(root=str(root), next="canon/ は空。人物と事実の案を plan/proposals/ に置き、作者が `zenith adopt` で採用する")
 
 
@@ -165,7 +165,7 @@ def keep(a):
     return run(work, a.scene, a.picks) if a.picks else dict(scene=a.scene, 候補=[f"{r['n']}　{r['text']}　〔{r['quote']}〕" for r in grown(work, a.scene)] or "なし")
 
 
-@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
+@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["talker", "writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
 def ticket(a):
     from .direct import flow, tickets
     work = work_of(a)
@@ -173,6 +173,14 @@ def ticket(a):
         return tickets.architect(work, "card" if work.people else "people")
     require(a.scene, "場面のIDが要る")
     return flow.make(work, a.role, a.scene)
+
+
+@command("talk", "会話の設計：検査して保存する。ファイルを省くと、いまの設計を見せる（全員の本音を含む）", opt("scene"), opt("file", nargs="?"))
+def talk(a):
+    from .direct import talk as talks
+    from .direct.flow import answers
+    work = work_of(a)
+    return talks.file(work, work.card(a.scene), answers(a.file)) if a.file else talks.show(work, work.card(a.scene))
 
 
 @command("put", "稿を足す。前の稿は消さない", opt("scene"), opt("file"))

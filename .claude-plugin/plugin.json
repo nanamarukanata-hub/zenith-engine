@@ -24,6 +24,7 @@
   ],
   "agents": [
     "./claude/agents/architect.md",
+    "./claude/agents/talker.md",
     "./claude/agents/writer.md",
     "./claude/agents/reviser.md",
     "./claude/agents/verifier.md",
