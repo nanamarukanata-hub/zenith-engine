@@ -6,7 +6,7 @@ import json
 import re
 
 from ..base import require, section
-from ..check import channel, claims, habit
+from ..check import alibi, channel, claims, habit
 from ..check.gap import planned
 from ..lang.lexicon import Lexicon
 from ..lang.text import Page
@@ -158,6 +158,31 @@ def uneven(work, view, card, count=12):
     return out
 
 
+def falsehoods(work, view, inside=False):
+    """この場面で、事実と違うことを言う人と、信じている人。
+
+    書く役には、視点人物が嘘だと知っている時だけ、嘘だと伝える。知らない時は、その人がそう言う、とだけ渡す。
+    """
+    out, named = [], lambda who: "・".join("読者" if w == "reader" else work.name(w) for w in who)
+    for key, r in view.misled.items():
+        aware = inside or view.pov in view.known.get(key, ()) or view.pov == r.get("by")
+        if r["kind"] == "lie" and r["by"] in view.cast:
+            out.append(f"{work.name(r['by'])}は「{r['as']}」と言う" + (f"（嘘。{r['why']}）。地の文では、嘘とも本当とも書かない" if aware else ""))
+        elif r["kind"] == "trick":
+            out.append(f"読者には、「{r['as']}」と見えるように書く。地の文で、そうだと言い切らない")
+        elif r["kind"] == "mistake":
+            out.append(f"{named([w for w in r['to'] if w != 'reader']) or '読者'}は「{r['as']}」と思う" + (f"（思い違い。{r['why']}）" if aware else ""))
+    for who in view.cast:
+        for key, held in view.state.beliefs.get(who, {}).items():
+            if key in view.active and key not in view.misled:
+                out.append(f"{work.name(who)}は「{held['as']}」と思っている。そのつもりで話し、動く" + ("（本当は違う）" if inside or view.pov in view.known[key] else ""))
+    for s in work.says.values():
+        if s["who"] in view.cast:
+            aware = "kind" in s and (inside or view.pov == s["who"])
+            out.append(f"{work.name(s['who'])}は、訊かれればこう答える：「{s['text']}」" + (f"（{'嘘' if s['kind'] == 'lie' else '思い違い'}。{s['why']}）" if aware else ""))
+    return out
+
+
 def exits(work, card):
     """台本の場面の出口。カードに無ければ、次の場面。"""
     after = [c["id"] for c in work.cards.values() if place(c["at"]) > place(card["at"]) and c.get("branch", work.branch) == card.get("branch", work.branch)]
@@ -189,6 +214,7 @@ def writer(work, card, extra=None, room=600):
     covers = [c for k, mode in view.secrets.items() if mode in ("hidden", "held", "reader_only") and k in view.active and view.known[k] & set(view.cast)
               for c in [facts[k]["secret"].get("cover")] if c and not any(n in c for n in away)]
     out += lines("見えていて、わけの分からないこと。書くなら見えたままにし、わけを推測させる文を添えない", covers)
+    out += lines("人物の言い分", falsehoods(work, view))
     before, ending = previous(work, card)
     if before:
         out += lines("直前の場面", [f"{before['goal']}　{before.get('turn', '')}"])
@@ -232,6 +258,7 @@ def talker(work, card):
     out += lines("この作品の決まり", [r["say"] for r in work.rules if r.get("status", "on") == "on"] + ([f"使わない：{'、'.join(card['avoid'])}"] if card.get("avoid") else []))
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who, True))]
     out += lines("知っていることの差", uneven(work, view, card))
+    out += lines("嘘と思い込み", falsehoods(work, view, True))
     named = dict.fromkeys([*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))])
     out += lines("この場面で使うこと", [facts[k]["text"] for k in named if k in view.active and set(view.cast) <= view.known[k]])
     out += lines("原作で、もう起きていること。ここに無い原作の出来事は、台詞に出さない", happened(work, view))
@@ -391,6 +418,7 @@ def architect(work, task):
     past = list(work.cards.values())[-4:]
     out += lines("ここまでの場面", [f"{c['id']} {tag(c['at'])}：{c['goal']}　{c.get('turn', '')}" for c in past])
     out += lines("続けて読む人のために、変える所。stop と始まりを決める時に使う", habit.advice(work))
+    out += lines("時間割と証言の食い違い", [f"{f['title']}：{f['detail']}　{f['fix']}" for f in alibi.report(work)["findings"]][:8]) if work.events or work.says or work.places else []
     out += lines("情報差の指摘", [f"{f['scene']}：{f['fix']}　{f['detail']}" for f in chart(work)["findings"]][:8])
     out += ["", section("planning", "場面カード"), "", "## 出力", "", "次の1場面のカードを、JSON だけで返す。plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
             json.dumps({"card": {"id": "c05s1", "at": [5, 1]}, "proposal": {"facts": []}}, ensure_ascii=False)]

@@ -13,14 +13,16 @@ def check_changes(rows, where):
     require(isinstance(rows, list), f"{where}：changes は配列")
     for row in rows:
         require(isinstance(row, dict), f"{where}：changes の行がオブジェクトではない")
-        kinds = [k for k in ("set", "know", "thread", "stock", "use") if k in row]
-        require(len(kinds) == 1, f"{where}：changes の1行に、set・know・thread・stock・use のどれか1つ")
+        kinds = [k for k in ("set", "know", "believe", "thread", "stock", "use") if k in row]
+        require(len(kinds) == 1, f"{where}：changes の1行に、set・know・believe・thread・stock・use のどれか1つ")
         kind = kinds[0]
         if kind == "set":
             shape(row, "set to", "was why", where)
             require(row["to"] is None or type(row["to"]) in (str, int, bool), f"{where}：set.to は文字列・整数・真偽・null")
         elif kind == "know":
             shape(row, "know who", "how", where)
+        elif kind == "believe":
+            shape(row, "believe who as kind", "from", where)
         elif kind == "thread":
             shape(row, "thread act", "", where)
         elif kind == "stock":

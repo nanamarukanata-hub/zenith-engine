@@ -40,13 +40,21 @@ def sheet(work, card, body, view=None):
         unaware = [w for w in view.cast if not view.aware(w, key)]
         if unaware and f.get("known", ["*"]) != ["*"] and key not in view.barred():
             ask(f"aware:{key}", f"「{f['text']}」を、{'・'.join(work.name(w) for w in unaware)}はまだ知らない。知っている前提で話すか動く所があるか", ("yes", "no"))
+    for key, r in view.misled.items():
+        if key not in view.active:
+            continue
+        if r["kind"] == "lie" and r["by"] in view.cast:
+            ask(f"lie:{key}", f"{work.name(r['by'])}が「{r['as']}」と言うか、そう思わせる台詞があるか", ("done", "absent"))
+        if r["kind"] == "trick" or view.pov not in r["to"]:
+            ask(f"fair:{key}", f"「{r['as']}」と、台詞ではなく地の文が、事実として言い切っている所があるか", ("yes", "no"))
     chosen = list(dict.fromkeys([*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))]))
     open_facts = {k for k in view.active if view.secrets.get(k) not in ("hidden", "held", "reader_only")}
     # 本文と関わりの深い事実を、カードに無くても3つまで足す。
     chosen += [k for k, _ in of_work(work, open_facts - set(chosen)).search(body, 3)]
     for key in chosen:
         if key in open_facts:
-            ask(f"fact:{key}", f"正本「{work.facts[key]['text']}」に反する記述があるか", MATCH)
+            meant = [f"{work.name(w)}が「{said}」と言うか思うのは、作者の決めた嘘か思い込みなので数えない" for w in view.cast for said in [view.believes(w, key)] if said]
+            ask(f"fact:{key}", f"正本「{work.facts[key]['text']}」に反する記述があるか" + (f"（{'。'.join(meant)}）" if meant else ""), MATCH)
     for who in view.cast:
         p, state = work.people[who], {**work.people[who].get("look", {}), **view.state.of(who)}
         known = "、".join(f"{k}は{v}" for k, v in state.items() if v not in (None, False) and k != "place")
@@ -177,6 +185,10 @@ def judge(work, card, body, answers):
             j.add("secret_meaning", a, f"{name}：{answer}", "error" if hard else "warn", fact=name)
         elif kind == "aware" and answer == "yes":
             j.add("speaker_unaware", a, name, fact=name)
+        elif kind == "lie" and answer == "absent":
+            j.add("lie_missing", a, f"{name}：「{j.view.misled[name]['as']}」")
+        elif kind == "fair" and answer == "yes":
+            j.add("narrator_lies", a, name)
         elif kind in ("fact", "state", "voice") and answer == "conflict":
             j.add({"fact": "fact_conflict", "state": "state_conflict", "voice": "voice_conflict"}[kind], a, f"{name}：{a.get('note', '')}")
         elif kind in ("lore-early", "lore-unaware", "lore-unsure") and answer == "yes" or kind == "lore" and answer == "conflict":

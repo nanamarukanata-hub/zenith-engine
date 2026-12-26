@@ -2,15 +2,27 @@
 from pathlib import Path
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
+from .hours import read_events, read_places
 from .journal import Journal
 from .timeline import clock, moment, place, point, span, tick  # noqa: F401
 
-KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules")
+KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules", "places", "roads", "events", "says")
 THREADS = ("clue", "promise", "question", "deadline", "motif")
 LEVEL = {"fan": 0, "archive": 1, "official": 2, "approved": 3}
 LAYER = {"canon": 0, "own": 1, "if": 2}
 FORMS = ("novel", "game")
 BRANCH = "main"
+
+
+def wrong(row, to, people, at):
+    """思い込み1件。誰が、何だと思っているか。誰かに言われたのか（lie）、自分で取り違えたのか（mistake）、書き方でそう見せるのか（trick）。"""
+    shape(row, f"{to} as kind why", "by beat fact", at)
+    text(row["as"], at + ".as")
+    text(row["why"], at + ".why")
+    require(row[to] and set(strings(row[to], f"{at}.{to}")) <= people, f"{at}.{to}：知らない相手がいる")
+    require(row["kind"] in ("lie", "mistake", "trick"), f"{at}.kind：lie（嘘）・mistake（思い違い）・trick（読者にそう見せる）")
+    require((row["kind"] == "lie") == ("by" in row), f"{at}：嘘（lie）には、誰の嘘か（by）を書く。嘘でなければ by は要らない")
+    require(row.get("by") in {None, *people} - {"reader"}, f"{at}.by：知らない人物")
 
 
 def find(path="."):
@@ -81,6 +93,7 @@ class Work:
         self.branch = self.config.get("branch", BRANCH)
         self.people, self.stock, self.sources = {}, {}, {}
         self.facts, self.threads, self.words, self.rules = {}, {}, [], []
+        self.places, self.roads, self.events, self.says = {}, [], {}, {}
         self.origin = {}
         self._canon()
         self.journal = Journal(self.root / "journal.jsonl")
@@ -98,14 +111,14 @@ class Work:
             require(isinstance(doc, dict), f"{name}：オブジェクトが要る")
             extra = doc.keys() - set(KINDS)
             require(not extra, f"{name}：知らない項目 {'、'.join(sorted(extra))}")
-            for kind in ("people", "stock", "sources"):
+            for kind in ("people", "stock", "sources", "places"):
                 require(isinstance(doc.get(kind, {}), dict), f"{name}：{kind} はオブジェクト")
                 for key, row in doc.get(kind, {}).items():
                     ident(key, f"{name}：{kind}")
                     require(key not in getattr(self, kind), f"{name}：{kind}.{key} が別のファイルにもある（{self.origin.get((kind, key))}）")
                     getattr(self, kind)[key] = row
                     self.origin[kind, key] = name
-            for kind in ("facts", "threads"):
+            for kind in ("facts", "threads", "events", "says"):
                 require(isinstance(doc.get(kind, []), list), f"{name}：{kind} は配列")
                 for row in doc.get(kind, []):
                     require(isinstance(row, dict) and "id" in row, f"{name}：{kind} に id の無い行がある")
@@ -119,9 +132,13 @@ class Work:
                 strings(row.get("same", []), "same")
                 self.words.append(row)
             self.rules += doc.get("rules", [])
+            require(isinstance(doc.get("roads", []), list), f"{name}：roads は配列")
+            self.roads += doc.get("roads", [])
         self._people()
         self._facts()
         self._threads()
+        read_places(self)
+        read_events(self)
         for key, row in self.stock.items():
             shape(row, "name count", "aka holder unit", f"stock.{key}")
             whole(row["count"], f"stock.{key}.count")
@@ -147,7 +164,7 @@ class Work:
     def _facts(self):
         for key, f in self.facts.items():
             at = f"facts.{key}"
-            shape(f, "id text", "known reader secret about attr value key work layer branch from until sources note", at)
+            shape(f, "id text", "known reader secret about attr value key work layer branch from until sources wrong note", at)
             text(f["text"], at + ".text")
             known = f.get("known", ["*"])
             strings(known, at + ".known")
@@ -159,6 +176,9 @@ class Work:
                 require("known" in f, f"{at}：secret には known が要る（誰が知っているか）")
                 if "reveal" in s:
                     place(s["reveal"], at + ".secret.reveal")
+            for row in f.get("wrong", []):
+                wrong(row, "who", {"reader", *self.people}, at + ".wrong")
+                require(not set(row["who"]) & set(known) and known != ["*"], f"{at}.wrong：本当のことを知っている人（known）は、思い込めない")
             layer = f.get("layer", "own")
             require(layer in LAYER, f"{at}.layer：{'・'.join(LAYER)} のどれか")
             require((layer == "if") <= ("branch" in f), f"{at}：layer が if なら branch が要る")

@@ -49,7 +49,12 @@ def chart(work):
             shown = "reader" in view.reveals.get(key, {}).get("to", []) or key in used and "secret" not in work.facts[key]
             reader = (key in view.state.reader, key in view.state.reader or shown)
             line[key] = {"reader": reader, **people}
-        rows.append(dict(scene=card["id"], at=tag(card["at"]), pov=card["pov"], know=line))
+        wrong = {}
+        for key, cells in line.items():
+            held = [w for w, (_, after) in cells.items() if not after and (key in view.state.beliefs.get(w, {}) or w in view.misled.get(key, {}).get("to", []))]
+            if held:
+                wrong[key] = held
+        rows.append(dict(scene=card["id"], at=tag(card["at"]), pov=card["pov"], know=line, **({"wrong": wrong} if wrong else {})))
         if not [c for c in delta if "use" not in c] and not any(r[0] != r[1] for r in (v["reader"] for v in line.values())):
             note("static_scene", card)
         if not card.get("turn"):
@@ -86,13 +91,13 @@ def chart(work):
 
 
 def table(work, result):
-    """読むための表。○は知っている、●はこの場面で知る、－は知らない。"""
+    """読むための表。○は知っている、●はこの場面で知る、－は知らない、△は間違ったことを信じている。"""
     out = []
     for key, text in result["facts"].items():
         out.append(f"■ {key}：{text}")
         for row in result["scenes"]:
             if key in row["know"]:
-                cells = [("読者" if w == "reader" else work.name(w)) + ("○" if a else "●" if b else "－") for w, (a, b) in row["know"][key].items()]
+                cells = [("読者" if w == "reader" else work.name(w)) + ("○" if a else "●" if b else "△" if w in row.get("wrong", {}).get(key, []) else "－") for w, (a, b) in row["know"][key].items()]
                 out.append(f"  {row['scene']}　" + "　".join(cells))
     out += ["", "■ 気になる所"] + [f"  {f['scene']}　{f['rule']}　{f['detail']}　{f['fix']}" for f in result["findings"]] if result["findings"] else []
     return "\n".join(out)

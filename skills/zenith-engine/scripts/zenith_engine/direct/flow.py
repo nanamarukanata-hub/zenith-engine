@@ -2,7 +2,7 @@
 import re
 
 from ..base import load, read_text, require, save
-from ..check import claims, inspect
+from ..check import alibi, claims, inspect
 from ..check.gap import planned
 from ..check.patch import replace
 from ..store.commit import drafts, drifted, put, tampered
@@ -46,8 +46,9 @@ def scene_step(work, card):
     """1場面の次の一手。"""
     key = card["id"]
     view = View(work, card, planned(work, card["at"]))
-    if view.problems or view.conflicts:
-        why = [f"{p['at']}：{p['detail']}" for p in view.problems] + [f"{c}：同じ格の事実が食い違う" for c in view.conflicts]
+    clash = [f for f in alibi.scene(work, card) if f["severity"] == "error"]
+    if view.problems or view.conflicts or clash:
+        why = [f"{p['at']}：{p['detail']}" for p in view.problems] + [f"{f['title']}：{f['detail']}" for f in clash] + [f"{c}：同じ格の事実が食い違う" for c in view.conflicts]
         return dict(scene=key, role="architect", why="カードと正本が食い違っている。" + "／".join(why), save=f"plan/{key}.json を直す")
     past = drafts(work, key)
     if not past:

@@ -1,17 +1,20 @@
 """場面カード。1場面で何が起き、誰に何が知られ、何が変わるか。"""
 from ..base import ident, require, shape, strings, text, whole
+from .hours import hours
 from .timeline import place, moment, span
 
 CHANNELS = ("main", "side", "npc", "item", "voice", "pv")
 
 
 def read_card(work, card, name):
+    from .work import wrong
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time branch place person turn stop_mark use reveal threads avoid length changes note title exits channel", at)
+          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title exits channel", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
+    hours(card, at)
     for key in ("goal", "stop"):
         text(card[key], f"{at}：{key}")
     cast = strings(card["cast"], at + "：cast")
@@ -43,6 +46,10 @@ def read_card(work, card, name):
         require(row["fact"] in work.facts, f"{at}：reveal の {row['fact']} が facts に無い")
         require(set(strings(row["to"])) <= {"reader", *work.people}, f"{at}：reveal.to に知らない相手がいる")
         require("beat" not in row or row["beat"] in done, f"{at}：reveal.beat が beats に無い")
+    for row in card.get("mislead", []):
+        wrong(row, "to", {"reader", *work.people}, at + "：mislead")
+        require(row.get("fact") in work.facts, f"{at}：mislead の {row.get('fact')} が facts に無い")
+        require("beat" not in row or row["beat"] in done, f"{at}：mislead.beat が beats に無い")
     for row in card.get("threads", []):
         shape(row, "id act", "as", at + "：threads")
         require(row["id"] in work.threads, f"{at}：threads の {row['id']} が伏線表に無い")
@@ -62,6 +69,7 @@ def changes(card):
         for op, sign in (("spend", -1), ("gain", 1)):
             out += [{"stock": item, "by": sign * n} for item, n in beat.get(op, {}).items()]
     out += [{"know": r["fact"], "who": list(r["to"]), **({"how": r["how"]} if "how" in r else {})} for r in card.get("reveal", [])]
+    out += [{"believe": r["fact"], "who": list(r["to"]), "as": r["as"], "kind": r["kind"], **({"from": r["by"]} if "by" in r else {})} for r in card.get("mislead", [])]
     out += [{"thread": t["id"], "act": t["act"]} for t in card.get("threads", [])]
     used = sorted({*card.get("use", []), *(n for b in card["beats"] for n in b.get("needs", []))})
     out += [{"use": used}] if used else []

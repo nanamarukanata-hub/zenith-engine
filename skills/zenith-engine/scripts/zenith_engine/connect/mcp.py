@@ -64,6 +64,11 @@ def gap(work, _):
     return table(work, chart(work))
 
 
+def alibi(work, _):
+    from ..check.alibi import report, table
+    return table(report(work))
+
+
 def several(value):
     return [w for w in re.split(r"[、,\n]", value or "") if w.strip()]
 
@@ -120,6 +125,7 @@ TOOLS = dict([
     tool("zenith_check", "稿の検査", "最新の稿の、誤りと読み直す所。", check, scene=dict(TEXT)),
     tool("zenith_recall", "設定を探す", "言い換えにも当たる設定の検索。秘密の事実も返すので、執筆中は使わない。", recall, query=dict(TEXT)),
     tool("zenith_gap", "情報差の地図", "場面ごとに、読者と人物が何を知り、何を知らないか。", gap),
+    tool("zenith_alibi", "時間割と証言", "誰がいつどこにいたか。移動が間に合わない所、証言と事実のずれ、見破れない嘘、解けない思い込み。真相も出るので、執筆中は使わない。", alibi),
     tool("zenith_voice", "声の手本", "実際の台詞から数えた話し方と、場面に近い見本。既存の人物の台詞を書く前に読む。言い回しは写さない。", voice, more=dict(scene=SCENE, mood=dict(TEXT, description="様子。怒り、強がり、など")), who=WHO),
     tool("zenith_voice_check", "台詞の突き合わせ", "書いた台詞が、その人物に見えるか。一人称、呼び方、口調、丸写しを見る。", voice_check, text=dict(TEXT, description="話者の分かる文章。「名前「台詞」」の並びか、小説の本文")),
     tool("zenith_lore", "原作の束", "場面の時点で使える、呼び方・関係・能力・出来事・禁じ手。先の出来事は、件数だけ知らせる。", lore, more=dict(pov=POV, scene=SCENE), who=WHO),

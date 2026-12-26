@@ -1,0 +1,2792 @@
+{
+ "worlds": {
+  "a": {
+   "zenith.json": {
+    "schema": 2,
+    "title": "潮見荘の夜",
+    "form": "novel",
+    "person": "third",
+    "style": "三人称一元、常体。",
+    "length": [
+     1,
+     9000
+    ]
+   },
+   "canon/people.json": {
+    "people": {
+     "satomi": {
+      "name": "里見"
+     },
+     "kuga": {
+      "name": "久我"
+     },
+     "hayase": {
+      "name": "早瀬"
+     },
+     "chiyo": {
+      "name": "千代"
+     },
+     "miyoshi": {
+      "name": "三好"
+     }
+    }
+   },
+   "canon/facts.json": {
+    "facts": [
+     {
+      "id": "keys",
+      "text": "書斎の鍵は二本ある。",
+      "about": "書斎の鍵",
+      "value": "二本",
+      "known": [
+       "kuga",
+       "miyoshi",
+       "chiyo"
+      ]
+     },
+     {
+      "id": "killer",
+      "text": "三好を刺したのは久我である。",
+      "known": [
+       "kuga"
+      ],
+      "secret": {
+       "words": [
+        "久我が刺した"
+       ],
+       "cover": "久我は、三好の話になると右手を隠す。"
+      }
+     },
+     {
+      "id": "rope",
+      "text": "舟の綱を切ったのは早瀬である。",
+      "known": [
+       "hayase"
+      ],
+      "secret": {
+       "words": [
+        "早瀬が切った"
+       ],
+       "cover": "早瀬の袖に、麻のくずが付いている。"
+      }
+     },
+     {
+      "id": "empty",
+      "text": "八時の大広間には、誰もいなかった。",
+      "known": [
+       "chiyo"
+      ]
+     },
+     {
+      "id": "hemp",
+      "text": "早瀬の袖に、麻のくずが付いていた。",
+      "known": [
+       "satomi",
+       "chiyo"
+      ]
+     }
+    ]
+   },
+   "canon/clock.json": {
+    "places": {
+     "inn": {
+      "name": "潮見荘",
+      "within": 1
+     },
+     "hall": {
+      "name": "大広間",
+      "in": "inn"
+     },
+     "study": {
+      "name": "書斎",
+      "in": "inn"
+     },
+     "kitchen": {
+      "name": "厨房",
+      "in": "inn"
+     },
+     "boat": {
+      "name": "舟小屋"
+     },
+     "light": {
+      "name": "灯台"
+     },
+     "station": {
+      "name": "駅",
+      "aka": [
+       "停車場"
+      ]
+     }
+    },
+    "roads": [
+     {
+      "from": "inn",
+      "to": "boat",
+      "minutes": 8
+     },
+     {
+      "from": "boat",
+      "to": "light",
+      "minutes": 12
+     },
+     {
+      "from": "inn",
+      "to": "station",
+      "minutes": 25,
+      "by": {
+       "車": 8
+      }
+     }
+    ],
+    "events": [
+     {
+      "id": "dinner",
+      "time": "D1 18:00",
+      "until": "D1 18:40",
+      "place": "hall",
+      "who": [
+       "satomi",
+       "kuga",
+       "hayase",
+       "chiyo",
+       "miyoshi"
+      ],
+      "do": "夕食"
+     },
+     {
+      "id": "quarrel",
+      "time": "D1 19:05",
+      "until": "D1 19:15",
+      "place": "study",
+      "who": [
+       "miyoshi",
+       "kuga"
+      ],
+      "do": "三好と久我が言い争う"
+     },
+     {
+      "id": "cut",
+      "time": "D1 19:30",
+      "until": "D1 19:35",
+      "place": "boat",
+      "who": [
+       "hayase"
+      ],
+      "do": "早瀬が舟の綱を切る"
+     },
+     {
+      "id": "stab",
+      "time": "D1 20:00",
+      "until": "D1 20:05",
+      "place": "study",
+      "who": [
+       "kuga",
+       "miyoshi"
+      ],
+      "do": "久我が三好を刺す",
+      "dead": [
+       "miyoshi"
+      ]
+     },
+     {
+      "id": "wash",
+      "time": "D1 20:00",
+      "until": "D1 20:20",
+      "place": "kitchen",
+      "who": [
+       "chiyo"
+      ],
+      "do": "千代が皿を洗う"
+     },
+     {
+      "id": "back",
+      "time": "D1 20:30",
+      "place": "hall",
+      "who": [
+       "hayase",
+       "chiyo"
+      ],
+      "do": "早瀬が戻り、千代と会う"
+     },
+     {
+      "id": "found",
+      "time": "D1 20:40",
+      "place": "study",
+      "who": [
+       "chiyo"
+      ],
+      "do": "千代が三好を見つける"
+     }
+    ],
+    "says": [
+     {
+      "id": "s-chiyo",
+      "who": "chiyo",
+      "text": "八時は、厨房で皿を洗っていました",
+      "time": "D1 20:00",
+      "place": "kitchen"
+     },
+     {
+      "id": "s-voice",
+      "who": "chiyo",
+      "text": "七時過ぎに、書斎で言い争う声がしました",
+      "time": "D1 19:05",
+      "event": "quarrel"
+     },
+     {
+      "id": "s-kuga",
+      "who": "kuga",
+      "text": "八時には、大広間にいました",
+      "time": "D1 20:00",
+      "place": "hall",
+      "kind": "lie",
+      "why": "刺したことを隠す",
+      "broken": [
+       "empty"
+      ]
+     },
+     {
+      "id": "s-hayase",
+      "who": "hayase",
+      "text": "七時半は、灯台にいました",
+      "time": "D1 19:30",
+      "place": "light",
+      "kind": "lie",
+      "why": "綱を切ったことを隠す",
+      "broken": [
+       "hemp"
+      ]
+     }
+    ]
+   },
+   "plan/c01s1.json": {
+    "id": "c01s1",
+    "at": [
+     1,
+     1
+    ],
+    "time": "D1 21:00",
+    "place": "大広間",
+    "pov": "satomi",
+    "cast": [
+     "satomi",
+     "kuga",
+     "hayase",
+     "chiyo"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "satomi",
+      "do": "話を聞く"
+     }
+    ],
+    "until": "D1 21:20"
+   },
+   "plan/c01s2.json": {
+    "id": "c01s2",
+    "at": [
+     1,
+     2
+    ],
+    "time": "D1 21:40",
+    "place": "舟小屋",
+    "pov": "satomi",
+    "cast": [
+     "satomi",
+     "hayase"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "satomi",
+      "do": "話を聞く"
+     }
+    ]
+   },
+   "plan/c02s1.json": {
+    "id": "c02s1",
+    "at": [
+     2,
+     1
+    ],
+    "time": "D1 22:20",
+    "place": "書斎",
+    "pov": "satomi",
+    "cast": [
+     "satomi",
+     "kuga"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "satomi",
+      "do": "話を聞く"
+     }
+    ],
+    "until": "D1 22:50",
+    "mislead": [
+     {
+      "fact": "keys",
+      "to": [
+       "satomi",
+       "reader"
+      ],
+      "as": "書斎の鍵は一本しかない",
+      "by": "kuga",
+      "kind": "lie",
+      "why": "合鍵で入れたことを隠す"
+     }
+    ]
+   },
+   "plan/c02s2.json": {
+    "id": "c02s2",
+    "at": [
+     2,
+     2
+    ],
+    "time": "D2 06:30",
+    "place": "灯台",
+    "pov": "satomi",
+    "cast": [
+     "satomi",
+     "hayase"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "satomi",
+      "do": "話を聞く"
+     }
+    ],
+    "reveal": [
+     {
+      "fact": "rope",
+      "to": [
+       "satomi",
+       "reader"
+      ]
+     }
+    ]
+   },
+   "plan/c03s1.json": {
+    "id": "c03s1",
+    "at": [
+     3,
+     1
+    ],
+    "time": "D2 09:00",
+    "place": "大広間",
+    "pov": "satomi",
+    "cast": [
+     "satomi",
+     "kuga",
+     "hayase",
+     "chiyo"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "satomi",
+      "do": "話を聞く"
+     }
+    ],
+    "reveal": [
+     {
+      "fact": "keys",
+      "to": [
+       "satomi",
+       "reader"
+      ]
+     },
+     {
+      "fact": "empty",
+      "to": [
+       "satomi",
+       "reader"
+      ]
+     },
+     {
+      "fact": "hemp",
+      "to": [
+       "reader"
+      ]
+     },
+     {
+      "fact": "killer",
+      "to": [
+       "satomi",
+       "reader"
+      ]
+     }
+    ]
+   }
+  },
+  "b": {
+   "zenith.json": {
+    "schema": 2,
+    "title": "雲雀号の航路",
+    "form": "novel",
+    "person": "third",
+    "style": "三人称一元、常体。",
+    "length": [
+     1,
+     9000
+    ]
+   },
+   "canon/people.json": {
+    "people": {
+     "mirei": {
+      "name": "ミレイ"
+     },
+     "tojo": {
+      "name": "東条"
+     },
+     "hayama": {
+      "name": "葉山"
+     },
+     "otsuki": {
+      "name": "大槻",
+      "aka": [
+       "船長"
+      ]
+     }
+    }
+   },
+   "canon/facts.json": {
+    "facts": [
+     {
+      "id": "crates",
+      "text": "貨物室の木箱は九つある。",
+      "about": "貨物室の木箱",
+      "value": "九個",
+      "known": [
+       "otsuki",
+       "hayama"
+      ]
+     },
+     {
+      "id": "swap",
+      "text": "積み荷をすり替えたのは葉山である。",
+      "known": [
+       "hayama"
+      ],
+      "secret": {
+       "words": [
+        "葉山がすり替えた"
+       ],
+       "cover": "葉山の爪に、封蝋の赤が残っている。"
+      }
+     },
+     {
+      "id": "wax",
+      "text": "葉山の爪に、封蝋の赤が残っていた。",
+      "known": [
+       "tojo"
+      ]
+     },
+     {
+      "id": "stamp",
+      "text": "郵便局の消印は、十四時二十分だった。",
+      "known": [
+       "mirei"
+      ]
+     }
+    ]
+   },
+   "canon/clock.json": {
+    "places": {
+     "ship": {
+      "name": "雲雀号",
+      "within": 2
+     },
+     "bridge": {
+      "name": "操舵室",
+      "in": "ship"
+     },
+     "hold": {
+      "name": "貨物室",
+      "in": "ship"
+     },
+     "salon": {
+      "name": "展望室",
+      "in": "ship"
+     },
+     "field": {
+      "name": "係留場"
+     },
+     "post": {
+      "name": "郵便局"
+     },
+     "hotel": {
+      "name": "霧笛ホテル",
+      "aka": [
+       "ホテル"
+      ]
+     }
+    },
+    "roads": [
+     {
+      "from": "ship",
+      "to": "field",
+      "minutes": 6
+     },
+     {
+      "from": "field",
+      "to": "post",
+      "minutes": 15,
+      "by": {
+       "自転車": 5
+      }
+     },
+     {
+      "from": "field",
+      "to": "hotel",
+      "minutes": 30,
+      "by": {
+       "馬車": 12
+      }
+     }
+    ],
+    "events": [
+     {
+      "id": "load",
+      "time": "1931-05-02 13:00",
+      "until": "1931-05-02 13:40",
+      "place": "hold",
+      "who": [
+       "otsuki",
+       "hayama",
+       "tojo"
+      ],
+      "do": "積み込み"
+     },
+     {
+      "id": "mail",
+      "time": "1931-05-02 14:20",
+      "place": "post",
+      "who": [
+       "mirei"
+      ],
+      "do": "ミレイが電報を打つ"
+     },
+     {
+      "id": "switch",
+      "time": "1931-05-02 14:10",
+      "until": "1931-05-02 14:25",
+      "place": "hold",
+      "who": [
+       "hayama"
+      ],
+      "do": "葉山が木箱をすり替える"
+     },
+     {
+      "id": "watch",
+      "time": "1931-05-02 14:00",
+      "until": "1931-05-02 15:00",
+      "place": "bridge",
+      "who": [
+       "otsuki"
+      ],
+      "do": "大槻が当直に立つ"
+     },
+     {
+      "id": "lunch",
+      "time": "1931-05-02 14:30",
+      "until": "1931-05-02 15:10",
+      "place": "hotel",
+      "who": [
+       "tojo"
+      ],
+      "do": "東条がホテルで人と会う"
+     },
+     {
+      "id": "sail",
+      "time": "1931-05-02 16:00",
+      "place": "salon",
+      "who": [
+       "mirei",
+       "tojo",
+       "hayama"
+      ],
+      "do": "出航を見る"
+     }
+    ],
+    "says": [
+     {
+      "id": "s-otsuki",
+      "who": "otsuki",
+      "text": "二時からは、操舵室を離れておらん",
+      "time": "1931-05-02 14:30",
+      "place": "bridge"
+     },
+     {
+      "id": "s-mirei",
+      "who": "mirei",
+      "text": "二時二十分に、電報を打ちました",
+      "time": "1931-05-02 14:20",
+      "event": "mail"
+     },
+     {
+      "id": "s-hayama",
+      "who": "hayama",
+      "text": "二時二十分は、展望室で本を読んでいた",
+      "time": "1931-05-02 14:20",
+      "place": "salon",
+      "kind": "lie",
+      "why": "すり替えを隠す",
+      "broken": [
+       "wax"
+      ]
+     },
+     {
+      "id": "s-tojo",
+      "who": "tojo",
+      "text": "ホテルに着いたのは三時だ",
+      "time": "1931-05-02 15:00",
+      "event": "lunch",
+      "edge": "start",
+      "kind": "mistake",
+      "why": "時計が遅れていた",
+      "broken": [
+       "stamp"
+      ]
+     }
+    ]
+   },
+   "plan/c01s1.json": {
+    "id": "c01s1",
+    "at": [
+     1,
+     1
+    ],
+    "time": "1931-05-02 20:00",
+    "place": "展望室",
+    "pov": "tojo",
+    "cast": [
+     "tojo",
+     "mirei",
+     "hayama",
+     "otsuki"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "tojo",
+      "do": "話を聞く"
+     }
+    ],
+    "until": "1931-05-02 20:30"
+   },
+   "plan/c01s2.json": {
+    "id": "c01s2",
+    "at": [
+     1,
+     2
+    ],
+    "time": "1931-05-02 20:40",
+    "place": "貨物室",
+    "pov": "tojo",
+    "cast": [
+     "tojo",
+     "hayama"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "tojo",
+      "do": "話を聞く"
+     }
+    ],
+    "mislead": [
+     {
+      "fact": "crates",
+      "to": [
+       "tojo",
+       "reader"
+      ],
+      "as": "貨物室の木箱は八つ",
+      "by": "hayama",
+      "kind": "lie",
+      "why": "一つ足したことを隠す"
+     }
+    ]
+   },
+   "plan/c02s1.json": {
+    "id": "c02s1",
+    "at": [
+     2,
+     1
+    ],
+    "time": "1931-05-03 07:00",
+    "place": "操舵室",
+    "pov": "tojo",
+    "cast": [
+     "tojo",
+     "otsuki"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "tojo",
+      "do": "話を聞く"
+     }
+    ]
+   },
+   "plan/c02s2.json": {
+    "id": "c02s2",
+    "at": [
+     2,
+     2
+    ],
+    "time": "1931-05-03 08:00",
+    "place": "展望室",
+    "pov": "tojo",
+    "cast": [
+     "tojo",
+     "mirei",
+     "hayama",
+     "otsuki"
+    ],
+    "goal": "話を聞く",
+    "turn": "分かることが増える",
+    "stop": "部屋を出る",
+    "beats": [
+     {
+      "id": "b1",
+      "who": "tojo",
+      "do": "話を聞く"
+     }
+    ],
+    "reveal": [
+     {
+      "fact": "crates",
+      "to": [
+       "tojo",
+       "mirei",
+       "reader"
+      ]
+     },
+     {
+      "fact": "wax",
+      "to": [
+       "mirei",
+       "reader"
+      ]
+     },
+     {
+      "fact": "stamp",
+      "to": [
+       "tojo",
+       "reader"
+      ]
+     },
+     {
+      "fact": "swap",
+      "to": [
+       "tojo",
+       "mirei",
+       "reader"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "a-p01",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "time",
+     "D1 21:25"
+    ]
+   ],
+   "want": "travel_short",
+   "why": "5分で8分の道"
+  },
+  {
+   "id": "a-p02",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/2/time",
+     "D1 18:45"
+    ]
+   ],
+   "want": "travel_short",
+   "why": "夕食の5分後に舟小屋"
+  },
+  {
+   "id": "a-p03",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/1/until",
+     "D1 19:50"
+    ],
+    [
+     "canon/clock.json",
+     "events/3/place",
+     "light"
+    ]
+   ],
+   "want": "travel_short",
+   "why": "10分で20分の道"
+  },
+  {
+   "id": "a-p04",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 20:10",
+      "place": "hall",
+      "who": [
+       "chiyo"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": "two_places",
+   "why": "皿を洗っている間に大広間"
+  },
+  {
+   "id": "a-p05",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c01s1.json",
+     "until",
+     "D1 21:50"
+    ]
+   ],
+   "want": "two_places",
+   "why": "前の場面が終わる前に次の場所"
+  },
+  {
+   "id": "a-p06",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/5/who",
+     [
+      "hayase",
+      "chiyo",
+      "miyoshi"
+     ]
+    ]
+   ],
+   "want": "dead_moves",
+   "why": "刺された後に大広間"
+  },
+  {
+   "id": "a-p07",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c01s1.json",
+     "cast",
+     [
+      "satomi",
+      "kuga",
+      "hayase",
+      "chiyo",
+      "miyoshi"
+     ]
+    ]
+   ],
+   "want": "dead_moves",
+   "why": "死んだ人が場面に出る"
+  },
+  {
+   "id": "a-p08",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/0/place",
+     "study"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "厨房にいた人の証言が書斎"
+  },
+  {
+   "id": "a-p09",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/1/time",
+     "D1 19:40"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "言い争いは19:05"
+  },
+  {
+   "id": "a-p10",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/2/kind",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/2/why",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/2/broken",
+     null
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "嘘と書いていない"
+  },
+  {
+   "id": "a-p11",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/3/kind",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/3/why",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/3/broken",
+     null
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "嘘と書いていない"
+  },
+  {
+   "id": "a-p12",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/2/place",
+     "study"
+    ]
+   ],
+   "want": "testimony_fits",
+   "why": "嘘のはずが本当"
+  },
+  {
+   "id": "a-p13",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/2/broken",
+     null
+    ]
+   ],
+   "want": "lie_unbroken",
+   "why": "見破る手がかりが無い"
+  },
+  {
+   "id": "a-p14",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/3/broken",
+     [
+      "rope2"
+     ]
+    ],
+    [
+     "canon/facts.json",
+     "facts/-",
+     {
+      "id": "rope2",
+      "text": "早瀬は、綱を海へ捨てた。",
+      "known": [
+       "hayase"
+      ]
+     }
+    ]
+   ],
+   "want": "lie_unbroken",
+   "why": "手がかりを本人しか知らない"
+  },
+  {
+   "id": "a-p15",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c02s1.json",
+     "mislead/0/by",
+     "kuga"
+    ],
+    [
+     "canon/facts.json",
+     "facts/0/known",
+     [
+      "miyoshi",
+      "chiyo"
+     ]
+    ]
+   ],
+   "want": "lie_unaware",
+   "why": "久我は本当の数を知らない"
+  },
+  {
+   "id": "a-p16",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c03s2.json",
+     "",
+     {
+      "id": "c03s2",
+      "at": [
+       3,
+       2
+      ],
+      "time": "D2 10:00",
+      "place": "大広間",
+      "pov": "satomi",
+      "cast": [
+       "satomi",
+       "kuga"
+      ],
+      "goal": "話を聞く",
+      "turn": "分かることが増える",
+      "stop": "部屋を出る",
+      "beats": [
+       {
+        "id": "b1",
+        "who": "satomi",
+        "do": "話を聞く"
+       }
+      ],
+      "mislead": [
+       {
+        "fact": "keys",
+        "to": [
+         "satomi"
+        ],
+        "as": "鍵は一本",
+        "by": "kuga",
+        "kind": "lie",
+        "why": "ごまかす"
+       }
+      ]
+     }
+    ]
+   ],
+   "want": "belief_known",
+   "why": "もう本当の数を知っている"
+  },
+  {
+   "id": "a-p17",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c03s1.json",
+     "reveal/0",
+     null
+    ]
+   ],
+   "want": "belief_open",
+   "why": "読者の思い込みが、最後まで解けない"
+  },
+  {
+   "id": "a-p18",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 19:20",
+      "place": "station",
+      "who": [
+       "kuga"
+      ],
+      "do": "いる",
+      "by": "車"
+     }
+    ]
+   ],
+   "want": "travel_short",
+   "why": "5分で、車でも8分の道"
+  },
+  {
+   "id": "a-p19",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 19:45",
+      "place": "light",
+      "who": [
+       "hayase"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": "travel_short",
+   "why": "10分で12分の道"
+  },
+  {
+   "id": "a-p20",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 19:30",
+      "place": "light",
+      "who": [
+       "kuga"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": "travel_short",
+   "why": "道をつないで20分"
+  },
+  {
+   "id": "a-p21",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "kuga",
+      "text": "証言",
+      "time": "D1 20:00",
+      "place": "study",
+      "not": true
+     }
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "行っていない、が嘘と書かれていない"
+  },
+  {
+   "id": "a-p22",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "chiyo",
+      "text": "証言",
+      "time": "D1 19:30",
+      "place": "hall",
+      "whom": "hayase"
+     }
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "早瀬は舟小屋"
+  },
+  {
+   "id": "a-p40",
+   "world": "a",
+   "edits": [],
+   "want": null,
+   "why": "元のまま"
+  },
+  {
+   "id": "a-p41",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "time",
+     "D1 21:28"
+    ]
+   ],
+   "want": null,
+   "why": "ちょうど8分"
+  },
+  {
+   "id": "a-p42",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 19:24",
+      "place": "station",
+      "who": [
+       "kuga"
+      ],
+      "do": "いる",
+      "by": "車"
+     }
+    ],
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "y",
+      "time": "D1 19:40",
+      "place": "hall",
+      "who": [
+       "kuga"
+      ],
+      "do": "いる",
+      "by": "車"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "車なら間に合う"
+  },
+  {
+   "id": "a-p43",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 19:38",
+      "place": "light",
+      "who": [
+       "hayase"
+      ],
+      "do": "いる",
+      "by": "舟"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "道の分からない乗り物"
+  },
+  {
+   "id": "a-p44",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c02s2.json",
+     "time",
+     "D0 06:30"
+    ]
+   ],
+   "want": null,
+   "why": "昔の場面を後から読ませる"
+  },
+  {
+   "id": "a-p45",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/6/time",
+     "D1 20:31"
+    ]
+   ],
+   "want": null,
+   "why": "同じ建物の中は1分"
+  },
+  {
+   "id": "a-p46",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/0/time",
+     "D1 20:03"
+    ]
+   ],
+   "want": null,
+   "why": "数分のずれ"
+  },
+  {
+   "id": "a-p47",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/1/time",
+     "D1 19:00"
+    ]
+   ],
+   "want": null,
+   "why": "七時過ぎ、の幅"
+  },
+  {
+   "id": "a-p48",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "hayase",
+      "text": "証言",
+      "time": "D1 20:00",
+      "place": "boat"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "誰も見ていないが、行ける"
+  },
+  {
+   "id": "a-p49",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "chiyo",
+      "text": "証言",
+      "time": "D1 20:00",
+      "place": "study",
+      "not": true
+     }
+    ]
+   ],
+   "want": null,
+   "why": "本当に行っていない"
+  },
+  {
+   "id": "a-p50",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1",
+      "place": "station",
+      "who": [
+       "kuga"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "時刻の無い出来事は比べない"
+  },
+  {
+   "id": "a-p51",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "roads/0",
+     null
+    ],
+    [
+     "plan/c01s2.json",
+     "time",
+     "D1 21:21"
+    ]
+   ],
+   "want": null,
+   "why": "道のりを書いていない"
+  },
+  {
+   "id": "a-p52",
+   "world": "a",
+   "edits": [
+    [
+     "plan/c02s1.json",
+     "mislead/0/kind",
+     "mistake"
+    ],
+    [
+     "plan/c02s1.json",
+     "mislead/0/by",
+     null
+    ],
+    [
+     "plan/c02s1.json",
+     "mislead/0/why",
+     "里見の数えまちがい"
+    ]
+   ],
+   "want": null,
+   "why": "思い違い"
+  },
+  {
+   "id": "a-p53",
+   "world": "a",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "D1 18:20",
+      "place": "inn",
+      "who": [
+       "satomi"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "大広間は潮見荘の中"
+  },
+  {
+   "id": "a-t01",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "八時には、舟小屋におりました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t02",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "七時半ごろ、早瀬さんを大広間で見かけました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t03",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "八時半は、灯台にいました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t04",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "",
+     "八時、久我は灯台にいた。"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t05",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "六時には、もう駅にいました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t06",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "kuga",
+     "七時十分なら、駅にいた"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t07",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "午後八時十分に、厨房には行っていません"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t08",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "大広間から灯台まで、歩いて五分です"
+    ]
+   ],
+   "want": "road_mismatch",
+   "why": ""
+  },
+  {
+   "id": "a-t09",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s2",
+   "lines": [
+    [
+     "",
+     "舟小屋から灯台までは、歩いて三分だった。"
+    ]
+   ],
+   "want": "road_mismatch",
+   "why": ""
+  },
+  {
+   "id": "a-t10",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "書斎の鍵は三本あります"
+    ]
+   ],
+   "want": "number_conflict",
+   "why": ""
+  },
+  {
+   "id": "a-t11",
+   "world": "a",
+   "edits": [],
+   "scene": "c03s1",
+   "lines": [
+    [
+     "chiyo",
+     "書斎の鍵は一本しかありません"
+    ]
+   ],
+   "want": "number_conflict",
+   "why": ""
+  },
+  {
+   "id": "a-t12",
+   "world": "a",
+   "edits": [],
+   "scene": "c03s1",
+   "lines": [
+    [
+     "",
+     "書斎の鍵は一本しかなかった。"
+    ]
+   ],
+   "want": "number_conflict",
+   "why": "もう本当の数が分かっている"
+  },
+  {
+   "id": "a-t13",
+   "world": "a",
+   "edits": [],
+   "scene": "c03s1",
+   "lines": [
+    [
+     "satomi",
+     "昨日の八時、久我さんは駅にいましたね"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t14",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "kuga",
+     "19時10分には、舟小屋に着いていた"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "a-t15",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "八時十分には、三好様が大広間にいらっしゃいました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "死んだ後"
+  },
+  {
+   "id": "a-t16",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "六時半に大広間を出て、七時には駅にいましたよ"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "七時半は舟小屋。車でも8分なので着けるが、六時半の夕食の途中"
+  },
+  {
+   "id": "a-t40",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "kuga",
+     "八時には、大広間にいました"
+    ]
+   ],
+   "want": null,
+   "why": "決めてある嘘"
+  },
+  {
+   "id": "a-t41",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "七時半は、灯台にいました"
+    ]
+   ],
+   "want": null,
+   "why": "決めてある嘘"
+  },
+  {
+   "id": "a-t42",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "八時は、厨房で皿を洗っていました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t43",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "七時過ぎに、書斎で言い争う声がしました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t44",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "八時に書斎にいたのは、誰ですか"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t45",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "明日の八時に、駅へ行きます"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t46",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "久我さんは八時に駅にいたと言っていました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t47",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "もし八時に久我さんが灯台にいたのなら、話は変わります"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t48",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "八時ごろ、大広間には誰もいませんでした"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t49",
+   "world": "a",
+   "edits": [],
+   "scene": "c02s1",
+   "lines": [
+    [
+     "kuga",
+     "書斎の鍵は一本しかありません"
+    ]
+   ],
+   "want": null,
+   "why": "決めてある嘘"
+  },
+  {
+   "id": "a-t50",
+   "world": "a",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "satomi",
+     "書斎の鍵は一本です"
+    ]
+   ],
+   "want": null,
+   "why": "思い込んだまま話す"
+  },
+  {
+   "id": "a-t51",
+   "world": "a",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "",
+     "書斎の鍵は一本しかない。里見はそう書いた手帳を閉じた。"
+    ]
+   ],
+   "want": null,
+   "why": "視点の人物の思い込み"
+  },
+  {
+   "id": "a-t52",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayase",
+     "大広間から舟小屋まで、歩いて八分です"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t53",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "kuga",
+     "車なら、駅まで十分もかかりません"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t54",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "八時に、早瀬さんはどこにいましたか"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t55",
+   "world": "a",
+   "edits": [],
+   "scene": "c03s1",
+   "lines": [
+    [
+     "chiyo",
+     "書斎の鍵は二本ございます"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t56",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "satomi",
+     "九時までに駅にいないと、汽車に乗れません"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t57",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "kuga",
+     "六時に、大広間で食事をしました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t58",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "",
+     "柱時計が八時を指したまま止まっている。大広間にいた全員が、それを見ていた。"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "a-t59",
+   "world": "a",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "chiyo",
+     "去年の夏は、八時に灯台で花火を見ました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p01",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/4/time",
+     "1931-05-02 13:55"
+    ]
+   ],
+   "want": "travel_short",
+   "why": ""
+  },
+  {
+   "id": "b-p02",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/1/until",
+     "1931-05-02 15:50"
+    ]
+   ],
+   "want": "travel_short",
+   "why": "10分で21分の道"
+  },
+  {
+   "id": "b-p03",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "1931-05-02 14:30",
+      "place": "hold",
+      "who": [
+       "otsuki"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": "two_places",
+   "why": ""
+  },
+  {
+   "id": "b-p04",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/2/dead",
+     [
+      "hayama"
+     ]
+    ]
+   ],
+   "want": "dead_moves",
+   "why": ""
+  },
+  {
+   "id": "b-p05",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/0/place",
+     "hold"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-p06",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/1/time",
+     "1931-05-02 14:50"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-p07",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/3/kind",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/3/why",
+     null
+    ],
+    [
+     "canon/clock.json",
+     "says/3/broken",
+     null
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-p08",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/3/time",
+     "1931-05-02 14:30"
+    ]
+   ],
+   "want": "testimony_fits",
+   "why": ""
+  },
+  {
+   "id": "b-p09",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/2/broken",
+     [
+      "swap2"
+     ]
+    ],
+    [
+     "canon/facts.json",
+     "facts/-",
+     {
+      "id": "swap2",
+      "text": "偽の木箱は葉山が作った。",
+      "known": [
+       "hayama"
+      ]
+     }
+    ]
+   ],
+   "want": "lie_unbroken",
+   "why": ""
+  },
+  {
+   "id": "b-p10",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "mislead/0/by",
+     "tojo"
+    ],
+    [
+     "plan/c01s2.json",
+     "mislead/0/to",
+     [
+      "hayama",
+      "reader"
+     ]
+    ]
+   ],
+   "want": "lie_unaware",
+   "why": ""
+  },
+  {
+   "id": "b-p11",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "mislead/0/to",
+     [
+      "hayama"
+     ]
+    ],
+    [
+     "plan/c01s2.json",
+     "mislead/0/by",
+     "hayama"
+    ]
+   ],
+   "want": "belief_known",
+   "why": ""
+  },
+  {
+   "id": "b-p12",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c02s2.json",
+     "reveal/0",
+     null
+    ]
+   ],
+   "want": "belief_open",
+   "why": ""
+  },
+  {
+   "id": "b-p13",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "1931-05-02 13:52",
+      "place": "post",
+      "who": [
+       "tojo"
+      ],
+      "do": "いる",
+      "by": "自転車"
+     }
+    ]
+   ],
+   "want": "travel_short",
+   "why": "船を降りる6分は歩き、自転車で5分"
+  },
+  {
+   "id": "b-p14",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "place",
+     "霧笛ホテル"
+    ]
+   ],
+   "want": "travel_short",
+   "why": ""
+  },
+  {
+   "id": "b-p15",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "mirei",
+      "text": "証言",
+      "time": "1931-05-02 14:20",
+      "whom": "tojo",
+      "place": "hold"
+     }
+    ]
+   ],
+   "want": "testimony_off",
+   "why": "10分後にはホテルにいる"
+  },
+  {
+   "id": "b-p40",
+   "world": "b",
+   "edits": [],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p41",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c01s2.json",
+     "time",
+     "1931-05-02 20:32"
+    ]
+   ],
+   "want": null,
+   "why": "船の中は2分"
+  },
+  {
+   "id": "b-p42",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "1931-05-02 15:00",
+      "place": "salon",
+      "who": [
+       "mirei"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "郵便局から21分"
+  },
+  {
+   "id": "b-p43",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/4/by",
+     "馬車"
+    ],
+    [
+     "canon/clock.json",
+     "events/4/time",
+     "1931-05-02 14:05"
+    ]
+   ],
+   "want": null,
+   "why": "馬車なら18分"
+  },
+  {
+   "id": "b-p44",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "tojo",
+      "text": "証言",
+      "time": "1931-05-02 14:30",
+      "place": "hotel"
+     }
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p45",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "otsuki",
+      "text": "証言",
+      "time": "1931-05-02 14:20",
+      "place": "hold",
+      "not": true
+     }
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p46",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/-",
+     {
+      "id": "x",
+      "who": "mirei",
+      "text": "証言",
+      "time": "1931-05-02 13:00",
+      "place": "hotel"
+     }
+    ]
+   ],
+   "want": null,
+   "why": "確かめる物が無い"
+  },
+  {
+   "id": "b-p47",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "says/3/broken",
+     [
+      "wax",
+      "stamp"
+     ]
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p48",
+   "world": "b",
+   "edits": [
+    [
+     "canon/clock.json",
+     "events/-",
+     {
+      "id": "x",
+      "time": "1931-05-02",
+      "place": "hotel",
+      "who": [
+       "otsuki"
+      ],
+      "do": "いる"
+     }
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-p49",
+   "world": "b",
+   "edits": [
+    [
+     "plan/c02s1.json",
+     "time",
+     "1931-05-01 07:00"
+    ]
+   ],
+   "want": null,
+   "why": "前の日へ戻る場面"
+  },
+  {
+   "id": "b-t01",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "otsuki",
+     "二時半には、貨物室を見回っていた"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t02",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "東条さんなら、一時ごろ郵便局で会いましたよ"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t03",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "tojo",
+     "午後二時四十分には、係留場へ戻っていた"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t04",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "",
+     "十四時二十分、葉山はホテルにいた。"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t05",
+   "world": "b",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "mirei",
+     "きのうの四時に、葉山さんは係留場にいたはずです。私は見ました"
+    ]
+   ],
+   "want": null,
+   "why": "はず、は推測"
+  },
+  {
+   "id": "b-t06",
+   "world": "b",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "mirei",
+     "昨日の一時半、船長は霧笛ホテルにいらっしゃいました"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t07",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s2",
+   "lines": [
+    [
+     "tojo",
+     "係留場から郵便局まで、徒歩で四十分はかかる"
+    ]
+   ],
+   "want": "road_mismatch",
+   "why": ""
+  },
+  {
+   "id": "b-t08",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "",
+     "係留場から霧笛ホテルまでは、馬車で三分だった。"
+    ]
+   ],
+   "want": "road_mismatch",
+   "why": ""
+  },
+  {
+   "id": "b-t09",
+   "world": "b",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "otsuki",
+     "貨物室の木箱は、七個だ"
+    ]
+   ],
+   "want": "number_conflict",
+   "why": ""
+  },
+  {
+   "id": "b-t11",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayama",
+     "二時十五分、郵便局に入った"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t12",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "二時二十分に、郵便局には行っていません"
+    ]
+   ],
+   "want": "testimony_off",
+   "why": ""
+  },
+  {
+   "id": "b-t40",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayama",
+     "二時二十分は、展望室で本を読んでいた"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t41",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "otsuki",
+     "二時半は、操舵室にいた"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t42",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "二時二十分に、郵便局で電報を打ちました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t43",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s2",
+   "lines": [
+    [
+     "hayama",
+     "貨物室の木箱は、八個だ"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t44",
+   "world": "b",
+   "edits": [],
+   "scene": "c02s1",
+   "lines": [
+    [
+     "tojo",
+     "貨物室の木箱は、八個だった"
+    ]
+   ],
+   "want": null,
+   "why": "思い込んだまま話す"
+  },
+  {
+   "id": "b-t45",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "tojo",
+     "三時に、霧笛ホテルに着いた"
+    ]
+   ],
+   "want": null,
+   "why": "決めてある思い違い"
+  },
+  {
+   "id": "b-t46",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "二時二十分に、誰が貨物室にいたのですか"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t47",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "tojo",
+     "係留場からホテルまで、歩けば三十分だ"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t48",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "otsuki",
+     "明日の二時には、係留場に着く"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t49",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "東条さんは二時半にホテルにいたそうです"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t50",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "",
+     "時計は二時半で止まっていた。貨物室の鍵が、その下に掛かっている。"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t51",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "hayama",
+     "自転車なら、郵便局まで十分とかからない"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t52",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "mirei",
+     "先月は、二時に貨物室で荷を受け取りました"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t53",
+   "world": "b",
+   "edits": [],
+   "scene": "c02s2",
+   "lines": [
+    [
+     "otsuki",
+     "貨物室の木箱は、九個ある"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  },
+  {
+   "id": "b-t54",
+   "world": "b",
+   "edits": [],
+   "scene": "c01s1",
+   "lines": [
+    [
+     "tojo",
+     "四時には、みんな展望室にいた"
+    ]
+   ],
+   "want": null,
+   "why": ""
+  }
+ ]
+}

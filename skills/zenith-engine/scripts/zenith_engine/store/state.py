@@ -17,6 +17,7 @@ class State:
     stock: dict = field(default_factory=dict)       # 物 → 個数
     knows: dict = field(default_factory=dict)       # 人物 → {事実: {"at","how"}}
     reader: dict = field(default_factory=dict)      # 事実 → {"at","how"}
+    beliefs: dict = field(default_factory=dict)     # 人物か reader → {事実: {"as","kind","from","at","by"}}。本当のことを知るまで続く思い込み
     threads: dict = field(default_factory=dict)     # 伏線 → {"planted","touched","paid","dropped"}
     used: dict = field(default_factory=dict)        # 事実 → 最後に使った位置
     issues: list = field(default_factory=list)
@@ -24,6 +25,10 @@ class State:
 
     def of(self, who):
         return {k.split(".", 1)[1]: v["value"] for k, v in self.slots.items() if k.startswith(who + ".")}
+
+
+def believe(state, who, fact, row, where, by):
+    state.beliefs.setdefault(who, {})[fact] = {"as": row["as"], "kind": row["kind"], "from": row.get("by") if where is None else row.get("from"), "at": where, "by": by}
 
 
 def timed(rows, extra=()):
@@ -67,6 +72,9 @@ def fold(work, at=None, time=None, branch=None, extra=()):
         known = f.get("known", ["*"])
         for who in work.people if known == ["*"] else known:
             state.knows[who][key] = dict(at=None, how="はじめから")
+        for row in f.get("wrong", []):
+            for who in row["who"]:
+                believe(state, who, key, row, None, "はじめから")
         if f.get("reader", "secret" not in f and known == ["*"]):
             state.reader[key] = dict(at=None, how="はじめから")
     for key, t in work.threads.items():
@@ -98,6 +106,11 @@ def fold(work, at=None, time=None, branch=None, extra=()):
                 for who in c["who"]:
                     if who != "reader" and who in state.knows:
                         state.knows[who].setdefault(c["know"], dict(at=where, how=c.get("how", row["id"])))
+                        state.beliefs.get(who, {}).pop(c["know"], None)
+            elif "believe" in c and c["believe"] in work.facts:
+                for who in c["who"]:
+                    if who in state.knows and c["believe"] not in state.knows[who]:
+                        believe(state, who, c["believe"], c, where, row["id"])
             elif "use" in c:
                 for key in c["use"]:
                     state.used[key] = where
@@ -107,11 +120,15 @@ def fold(work, at=None, time=None, branch=None, extra=()):
         for c in row.get("changes", []):
             if "know" in c and "reader" in c["who"] and c["know"] in work.facts:
                 state.reader.setdefault(c["know"], dict(at=where, how=c.get("how", row["id"])))
+                state.beliefs.get("reader", {}).pop(c["know"], None)
+            elif "believe" in c and "reader" in c["who"] and c["believe"] in work.facts and c["believe"] not in state.reader:
+                believe(state, "reader", c["believe"], c, where, row["id"])
             elif "use" in c:
                 # 場面で使われた、秘密ではない事実は、読者もそこで知る。
                 for key in c["use"]:
                     if "secret" not in work.facts.get(key, {"secret": 1}):
                         state.reader.setdefault(key, dict(at=where, how=row["id"]))
+                        state.beliefs.get("reader", {}).pop(key, None)
             elif "thread" in c:
                 t = state.threads.get(c["thread"])
                 if t is None:

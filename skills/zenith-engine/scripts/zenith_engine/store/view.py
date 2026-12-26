@@ -78,8 +78,30 @@ class View:
         self.reveals = {r["fact"]: r for r in card.get("reveal", [])}
         for key in self.reveals:
             require(key in self.active, f"{card['id']}：明かす事実 {key} は、この時点では有効ではない（{self.dropped.get(key)}）")
+        self.misled = {r["fact"]: r for r in card.get("mislead", [])}
+        self.false = self._false()
         self.secrets = {key: self._secret(key) for key, f in work.facts.items() if "secret" in f and self.dropped.get(key) != "same"}
         self._simulate()
+
+    def _false(self):
+        """思い込ませる設計の食い違い。嘘は、本当のことを知っている人にしかつけず、知っている人には効かない。"""
+        out = []
+        for key, r in self.misled.items():
+            if key not in self.active:
+                continue
+            if r["kind"] == "lie" and r["by"] not in self.known[key]:
+                out.append(dict(rule="lie_unaware", detail=f"{key}：{self.work.name(r['by'])}は、本当のことを知らない"))
+            aware = [w for w in r["to"] if (key in self.state.reader if w == "reader" else w in self.known[key])]
+            if aware:
+                out.append(dict(rule="belief_known", detail=f"{key}：{'・'.join('読者' if w == 'reader' else self.work.name(w) for w in aware)}は、もう本当のことを知っている"))
+        return out
+
+    def believes(self, who, key):
+        """その人が、この場面で信じている間違い。嘘をついている本人も、口ではそう言う。→ その言い分か None"""
+        row, held = self.misled.get(key), self.state.beliefs.get(who, {}).get(key)
+        if row and (who in row["to"] or who == row.get("by")):
+            return row["as"]
+        return None if self.aware(who, key) and not held else held and held["as"]
 
     def _secret(self, key):
         if key not in self.active:

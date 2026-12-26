@@ -140,7 +140,7 @@ class Mcp(Base):
         self.assertNotIn("resultType", d["result"])
         self.assertEqual(e["error"]["code"], -32700)
         names = {t["name"] for t in b["result"]["tools"]}
-        self.assertEqual(len(names), 11)
+        self.assertEqual(len(names), 12)
         self.assertFalse([n for n in names if "accept" in n or "adopt" in n])
         bad = self.talk(ask(5, "tools/list", _meta={"io.modelcontextprotocol/protocolVersion": "1900-01-01"}), ask(6, "nope"), ask(7, "tools/call", name="nope"))
         self.assertEqual([m["error"]["code"] for m in bad], [-32022, -32601, -32602])

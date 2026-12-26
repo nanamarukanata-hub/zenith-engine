@@ -221,8 +221,14 @@ def minutes(n, unit):
     return (n * 60, "分") if unit == "時間" else (n, "分") if unit == "分間" else (n, unit)
 
 
-def world(page, view, lexicon):
+def world(page, view, lexicon, voices=()):
     work, card, found = view.work, view.card, []
+    sure = [(v.piece.start, v.piece.end, v.who) for v in voices if v.sure]
+
+    def meant(s, key):
+        """作者が決めた嘘か思い込み。台詞は話し手、地の文は視点人物の頭の中で見る。"""
+        who = view.pov if s.kind == "tell" else next((w for a, b, w in sure if a <= s.start < b), None)
+        return who and view.believes(who, key)
     # 時刻
     minute = clock(card.get("time"))
     if minute is not None:
@@ -263,6 +269,7 @@ def world(page, view, lexicon):
             zone = page.sentences[max(0, i - 1):i + 1]
             if any(f["about"] in z.text for z in zone) or any(len(t) > 1 and t in s.text for t in topic):
                 near += [(x, u, s) for x, u in (minutes(x, u) for x, u, _, _ in numbers(s.text)) if u == unit]
+        near = [row for row in near if not meant(row[2], key)]
         if near and not any(x == n for x, _, _ in near):
             x, u, s = near[0]
             found.append(make("number_conflict", s.start, s.text[:60], f"{key}：{f['value']}", end=s.end, fact=key))
@@ -356,5 +363,5 @@ def check(page, view, voices=None, lexicon=None, size=None):
     lexicon = lexicon or Lexicon(view.work.words)
     voices = attribute(page, view.work, view.cast) if voices is None else voices
     config, card = view.work.config, view.card
-    return [*beats(page, view, size is not None), *people(page, view, voices), *world(page, view, lexicon),
+    return [*beats(page, view, size is not None), *people(page, view, voices), *world(page, view, lexicon, voices),
             *brief(page, card.get("person", config.get("person")), card.get("length", config.get("length")), card.get("avoid", []), size)]

@@ -77,10 +77,14 @@ def state(a):
     out = dict(at="最新" if a.at is None else a.at)
     if a.who == "reader" or not a.who:
         out["読者が知ること"] = [work.facts[k]["text"] for k, v in s.reader.items() if v["at"] or a.who]
+        if s.beliefs.get("reader"):
+            out["読者の思い込み"] = [v["as"] for v in s.beliefs["reader"].values()]
         people = [p for p in people if p != "reader"]
     for who in people:
         learned = {k: v for k, v in s.knows[who].items() if work.facts[k].get("known", ["*"]) != ["*"] or v["at"]}
         out[work.name(who)] = dict(状態=s.of(who), 知っていること=[work.facts[k]["text"] for k in learned])
+        if s.beliefs.get(who):
+            out[work.name(who)]["思い込み"] = [f"{v['as']}（本当は：{work.facts[k]['text']}）" for k, v in s.beliefs[who].items()]
     if not a.who:
         out["残り"] = {work.stock[k]["name"]: n for k, n in s.stock.items()}
         out["食い違い"] = s.issues
@@ -269,6 +273,13 @@ def gap(a):
     work = work_of(a)
     result = chart(work)
     return result if a.json else table(work, result)
+
+
+@command("alibi", "時間割。誰がいつどこにいたか。移動が間に合うか、証言が事実と合うか、嘘と思い込みが解けるか")
+def alibi(a):
+    from .check.alibi import report, table
+    result = report(work_of(a))
+    return result if a.json else table(result)
 
 
 @command("tidy", "表記だけを、機械で確実に直せるところまで直す", opt("file"), opt("--write", action="store_true", help="ファイルへ書き戻す"))
