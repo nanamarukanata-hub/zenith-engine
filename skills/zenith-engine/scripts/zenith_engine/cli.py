@@ -281,6 +281,36 @@ def tidy(a):
     return body
 
 
+@command("humanize", "AIらしい型が並んだ稿を直す。省くと直す役への作業票、--apply で直しを確かめて当てる。台詞、名前、数、終わり方は変えない", opt("draft", help="稿のファイルか、作品の中なら場面のID"),
+         opt("--apply", metavar="直し.json", help="票への返事"), opt("--like", help="同じ書き手の文章。調子を合わせる見本"), opt("--keep", nargs="+", default=[], help="必ず残す語"), opt("--out", help="直した稿の置き場所。省くと、元の名前に .humanized を付ける"))
+def humanize(a):
+    from .direct import humanize as run
+    from .direct.flow import answers
+    from .store.commit import drafts, put
+    work = near(a)
+    scene = work and a.draft in work.cards
+    if scene:
+        past = drafts(work, a.draft)
+        require(past, f"{a.draft} の稿が無い")
+        source, card, game = past[-1], work.card(a.draft), work.config["form"] == "game"
+        keep = [*a.keep, *(n for who in work.people for n in work.names(who))]
+    else:
+        source, work, card, keep = Path(a.draft), None, None, a.keep
+        require(source.is_file(), f"{a.draft}：稿のファイルが無い" + ("か、その場面が無い" if near(a) else ""))
+    body = read_text(source)
+    game = game if scene else bool(re.search(r"^== \S", body, re.M))
+    if not a.apply:
+        return run.ticket(body, game, read_text(a.like) if a.like else "", a.draft if scene else source.stem)
+    after, done, refused = run.apply(body, answers(a.apply), game, keep, work, card)
+    if done and scene:
+        saved = put(work, a.draft, after).name
+    elif done:
+        saved = str(a.out or source.with_name(f"{source.stem}.humanized{source.suffix}"))
+        require(Path(saved).resolve() != source.resolve(), "元の稿には上書きしない。--out を別の名前にする")
+        write_text(saved, after)
+    return dict(元の稿=source.name, 直した稿=saved if done else None, 当てた直し=done, 捨てた直し=refused, **({} if done or refused else {"結果": "直す所なし"}))
+
+
 @command("run", "自走。次の役を順に呼ぶ。確定はしない", opt("--max-calls", type=int, required=True, help="モデルを呼ぶ回数の上限"),
          opt("--via", choices=["claude", "local", "command"], default="claude"), opt("--model"), opt("--effort"), opt("--url", help="--via local の宛先"),
          opt("--command", help="--via command で動かすコマンド"), opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面をいくつ書くか"),

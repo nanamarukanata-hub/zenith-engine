@@ -16,7 +16,7 @@ from zenith_engine.check import style  # noqa: E402
 from zenith_engine.lang.text import Page  # noqa: E402
 
 SIZE, SHORT, LIMIT = 2000, 600, 1.0     # 1場面の字数／短すぎて数えない切れ端／人の場面で鳴ってよい割合（%）
-TASTE = ("told_feeling", "moral_close", "one_line_paragraphs")   # 表記でない規則
+TASTE = style.TASTE
 
 
 def scenes(body):

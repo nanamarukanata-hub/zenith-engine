@@ -190,7 +190,7 @@ class Prose(unittest.TestCase):
         self.assertLessEqual({"period_in_quote", "space_after_mark", "single_mark", "half_width", "doubled_mark"}, self.rules(raw))
         clean = style.tidy(raw)
         self.assertEqual(clean, "　「待て」と言った。\n　本当か！　行くぞ……。\n　データを見た。")
-        self.assertEqual(self.rules(clean), set())
+        self.assertLessEqual(self.rules(clean), {"short_run"})      # 表記の指摘は残らない
         self.assertEqual(style.tidy(clean), clean)
 
     def test_habits(self):

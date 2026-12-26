@@ -1,6 +1,6 @@
 ---
 name: zenith-engine
-description: 日本語の小説・ラノベ・ゲームシナリオ・漫画ネーム・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、選択肢のある台本、ボイス台詞、アイテム文、原作設定の辻褄合わせ、キャラの口調の再現、なりきりに使う。Use when the user asks to write, continue, plan, revise or review Japanese (or English) fiction, light novels, fanfiction, game or visual-novel scenarios, branching dialogue, manga storyboards, roleplay, or to keep a character's voice and canon consistent. Not for translation-only, business writing or code.
+description: 日本語の小説・ラノベ・ゲームシナリオ・漫画ネーム・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、選択肢のある台本、ボイス台詞、アイテム文、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, game or visual-novel scenarios, branching dialogue, manga storyboards, roleplay, or to keep a character's voice and canon consistent. Not for translation-only, business writing or code.
 license: MIT
 compatibility: Python 3.10+ for the engine commands; the craft guides work without it.
 metadata:
@@ -37,6 +37,7 @@ metadata:
 | ゲーム台本、選択肢、キャラクターストーリー、ボイス、アイテム文、世界の設計 | `references/game.md`、`scripts/zenith_engine/guide/scenario-format.md` |
 | 二次創作、続き物、クロスオーバー、原作の声と辻褄 | `references/canon.md` |
 | 改稿、講評、表記 | `references/revision.md` |
+| 「AIっぽさを消して」「人が書いたみたいに」。話と台詞はそのまま、文章だけを直す | `zenith humanize 稿.txt`（票が出る）→ 返事を `--apply` で当てる。Python が無ければ `scripts/zenith_engine/guide/humanize.md` を読んで直す |
 | なりきり、RP | `references/rp.md` |
 
 ## 2　作品として書く

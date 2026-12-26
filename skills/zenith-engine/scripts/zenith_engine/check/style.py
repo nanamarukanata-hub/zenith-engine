@@ -1,7 +1,7 @@
 """文体と表記の警告。
 
-文体で残すのは3つだけ。同じ文末、同じ主語、比喩の数、ぼかす語などの16本は、公有の小説と AI の稿で比べ、
-人のほうでよく鳴るか、差が無かったので外した。残した3本の鳴り方は evals/craft/style.py で測る。
+文体で見るのは4つだけ。同じ文末、同じ主語、比喩の数、ぼかす語などの16本は、公有の小説と AI の稿で比べ、
+人のほうでよく鳴るか、差が無かったので外した。残した物の鳴り方は evals/craft/style.py で測る。
 """
 import re
 import unicodedata
@@ -15,6 +15,8 @@ MORAL = re.compile(
     r"(?:それ(?:だけ)?(?:は|が|こそ|で)|きっと|たぶん|これ(?:が|こそ)|人(?:は|という)|そう(?:して|やって)?)[^。]{0,40}"
     r"(?:なのだ|のだろう|のだった|のかもしれない|に違いない|というものだ|十分だった|始まりだった|証だった|意味だった|答えだった)。?$")
 KANA = re.compile(r"[ぁ-ん]")
+TASTE = ("told_feeling", "moral_close", "one_line_paragraphs", "short_run")     # 表記でない規則
+BRIEF, ROW = 10, 3      # 短い文の字数と、続いてよくない数
 
 
 def runs(rows, keys, need):
@@ -41,6 +43,9 @@ def shape(page):
     single = ["短" if k == "tell" and sizes[i] <= 22 else None for i, k in enumerate(kinds)]
     for run in runs(list(range(len(kinds))), single, 4):
         found.append(make("one_line_paragraphs", page.paras[run[0]][0], " / ".join(body[slice(*page.paras[n])].strip()[:12] for n in run[:6]), f"{len(run)}段落"))
+    brief = ["短" if s.kind == "tell" and len(s.text.strip("　 。")) <= BRIEF else None for s in page.sentences]
+    for run in runs(page.sentences, brief, ROW):
+        found.append(make("short_run", run[0].start, " ".join(s.text for s in run[:6]), f"{len(run)}文", end=run[-1].end))
     for a, b in zip(page.pieces, page.pieces[1:]):
         if a.kind == "say" and b.kind == "tell":
             s = next((s for s in page.sentences if s.start == b.start), None)
