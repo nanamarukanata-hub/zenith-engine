@@ -1,0 +1,24 @@
+{"call": "bathhouse.talk", "model": "opus", "effort": "medium", "seconds": 28, "out": 2828, "usd": 0.09}
+{"call": "bathhouse.plain", "model": "opus", "effort": "high", "seconds": 37, "out": 3788, "usd": 0.105}
+{"call": "bathhouse.notalk", "model": "opus", "effort": "high", "seconds": 41, "out": 4006, "usd": 0.113}
+{"call": "bathhouse.old", "model": "opus", "effort": "high", "seconds": 47, "out": 4676, "usd": 0.249}
+{"call": "ropeway.talk", "model": "opus", "effort": "medium", "seconds": 10, "out": 1100, "usd": 0.046}
+{"call": "bathhouse.engine", "model": "opus", "effort": "high", "seconds": 38, "out": 3949, "usd": 0.11}
+{"call": "ropeway.plain", "model": "opus", "effort": "high", "seconds": 27, "out": 2579, "usd": 0.071}
+{"call": "ropeway.notalk", "model": "opus", "effort": "high", "seconds": 56, "out": 5764, "usd": 0.139}
+{"call": "ropeway.engine", "model": "opus", "effort": "high", "seconds": 53, "out": 5590, "usd": 0.143}
+{"call": "ropeway.old", "model": "opus", "effort": "high", "seconds": 41, "out": 4371, "usd": 0.232}
+{"call": "weatherflag.plain", "model": "opus", "effort": "high", "seconds": 58, "out": 6334, "usd": 0.154}
+{"call": "weatherflag.engine", "model": "opus", "effort": "high", "seconds": 99, "out": 10930, "usd": 0.251}
+{"call": "weatherflag.old", "model": "opus", "effort": "high", "seconds": 84, "out": 9335, "usd": 0.313}
+{"call": "wheelers.engine", "model": "opus", "effort": "high", "seconds": 87, "out": 9325, "usd": 0.221}
+{"call": "wheelers.plain", "model": "opus", "effort": "high", "seconds": 58, "out": 6612, "usd": 0.162}
+{"call": "wheelers.old", "model": "opus", "effort": "high", "seconds": 70, "out": 7580, "usd": 0.292}
+{"call": "judge.round/weatherflag.1", "model": "opus", "effort": "medium", "out": 3953, "usd": 0.148}
+{"call": "judge.round/wheelers.1", "model": "opus", "effort": "medium", "out": 4650, "usd": 0.158}
+{"call": "judge.round/bathhouse.1", "model": "opus", "effort": "medium", "out": 6382, "usd": 0.199}
+{"call": "judge.round/ropeway.1", "model": "opus", "effort": "medium", "out": 8011, "usd": 0.23}
+{"call": "judge.round/weatherflag.2", "model": "opus", "effort": "medium", "out": 3998, "usd": 0.149}
+{"call": "judge.round/wheelers.2", "model": "opus", "effort": "medium", "out": 4295, "usd": 0.151}
+{"call": "judge.round/bathhouse.2", "model": "opus", "effort": "medium", "out": 5197, "usd": 0.175}
+{"call": "judge.round/ropeway.2", "model": "opus", "effort": "medium", "out": 5397, "usd": 0.178}

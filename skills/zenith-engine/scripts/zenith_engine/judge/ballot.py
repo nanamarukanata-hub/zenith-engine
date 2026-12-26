@@ -16,8 +16,8 @@ def arms(files):
     return names if all(names) and len(set(names)) == len(names) else list("abcd")[:len(files)]
 
 
-def make(folder, sets, title="読みくらべ"):
-    """sets は、同じ場面を書いた2〜4つのファイルの並び。見せる順は、読む人のブラウザがくじで決める。"""
+def make(folder, sets, title="読みくらべ", note=""):
+    """sets は、同じ場面を書いた2〜4つのファイルの並び。見せる順は、読む人のブラウザがくじで決める。note は、始めの頁に足す一言。"""
     folder = Path(folder)
     require(sets, "比べる稿を渡す")
     require(all(2 <= len(files) <= 4 for files in sets), "1組は2〜4つ")
@@ -29,7 +29,7 @@ def make(folder, sets, title="読みくらべ"):
         require(len({d["text"] for d in drafts}) == len(drafts), f"{n}組目に、同じ文章がある")
         key[str(n)] = {d["code"]: dict(arm=arm, file=str(f)) for d, arm, f in zip(drafts, arms(files), files)}
         sheet.append(dict(id=str(n), drafts=sorted(drafts, key=lambda d: d["code"])))
-    data = dict(ballot=ballot, title=title, sets=sheet, chars=round(sum(len(d["text"]) for p in sheet for d in p["drafts"]), -2))
+    data = dict(ballot=ballot, title=title, note=note, sets=sheet, chars=round(sum(len(d["text"]) for p in sheet for d in p["drafts"]), -2))
     page = read_text(Path(__file__).with_name("ballot.html"))
     safe = title.replace("&", "&amp;").replace("<", "&lt;")
     write_text(folder / PAPER, page.replace("__TITLE__", safe).replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")))

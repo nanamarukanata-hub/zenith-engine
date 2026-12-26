@@ -77,7 +77,7 @@ function show() {
     box.append(el("p", "", `同じ場面を別々に書いた稿を、続けて読んでもらいます。全部で${S.sets.length}組${S.sets.reduce((a, p) => a + p.drafts.length, 0)}稿、${S.chars.toLocaleString()}字ほどです。`),
       el("p", "", "1組を読み終えたら、続きを読みたい順に並べてください。上手下手の採点ではありません。"),
       el("p", "", "誰がどう書いたかは伏せてあります。出す順も、人によって変わります。答えと一緒に、それぞれを開いていた秒数が記録されます。"),
-      el("p", "", "途中で閉じても、同じ端末なら続きから再開できます。")); main.append(box);
+      el("p", "", "途中で閉じても、同じ端末なら続きから再開できます。"), ...(S.note ? [el("p", "", S.note)] : [])); main.append(box);
   } else if (kind === "read") {
     $("head").textContent = `${NAMES[i]}の稿`; $("go").textContent = i + 1 < S.sets[n].drafts.length ? `${NAMES[i + 1]}の稿へ` : "順番を付ける"; $("turn").textContent = st.tate ? "横書きにする" : "縦書きにする";
     const page = el("article", "text " + (st.tate ? "tate" : "yoko")); page.tabIndex = 0; page.setAttribute("aria-label", `${NAMES[i]}の稿`);

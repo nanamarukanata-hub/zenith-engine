@@ -1,0 +1,9 @@
+{
+  "ballot": "58836b63",
+  "sets": {
+    "1": {"324973": {"arm": "engine", "file": "evals/duel/ballot/稿/weatherflag.engine.txt"}, "b65424": {"arm": "plain", "file": "evals/duel/ballot/稿/weatherflag.plain.txt"}, "975e50": {"arm": "old", "file": "evals/duel/ballot/稿/weatherflag.old.txt"}},
+    "2": {"610630": {"arm": "engine", "file": "evals/duel/ballot/稿/bathhouse.engine.txt"}, "f55649": {"arm": "notalk", "file": "evals/duel/ballot/稿/bathhouse.notalk.txt"}, "3b4542": {"arm": "plain", "file": "evals/duel/ballot/稿/bathhouse.plain.txt"}, "24486a": {"arm": "old", "file": "evals/duel/ballot/稿/bathhouse.old.txt"}},
+    "3": {"16150b": {"arm": "engine", "file": "evals/duel/ballot/稿/wheelers.engine.txt"}, "2cf328": {"arm": "plain", "file": "evals/duel/ballot/稿/wheelers.plain.txt"}, "a0fe28": {"arm": "old", "file": "evals/duel/ballot/稿/wheelers.old.txt"}},
+    "4": {"5cf130": {"arm": "engine", "file": "evals/duel/ballot/稿/ropeway.engine.txt"}, "755ae3": {"arm": "notalk", "file": "evals/duel/ballot/稿/ropeway.notalk.txt"}, "584037": {"arm": "plain", "file": "evals/duel/ballot/稿/ropeway.plain.txt"}, "2dae79": {"arm": "old", "file": "evals/duel/ballot/稿/ropeway.old.txt"}}
+  }
+}
