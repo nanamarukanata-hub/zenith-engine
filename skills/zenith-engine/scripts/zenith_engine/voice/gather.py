@@ -145,6 +145,13 @@ def play(raw, kind, name):
             yield dict(character=actor(row).strip("?？"), text=tidy(row["text"]), source=str(row.get("id") or node["id"]), scene=str(node.get("place") or node["id"]), **({"mood": notes} if notes else {}))
 
 
+def loose(raw, names):
+    """形の書いていない文章。書き起こしか、小説か。"""
+    lines = [x for x in map(tidy, raw.split("\n")) if x]
+    marked = sum(bool(QUOTED.fullmatch(x) or COLON.fullmatch(x) or CUE.fullmatch(x)) for x in lines)
+    return ("書き起こし", transcript(raw)) if marked >= 3 and marked >= len(lines) * .3 else ("小説", novel(raw, names))
+
+
 def read(path, names):
     """(形, 台詞) を返す。形は、拡張子と中身から決める。"""
     path, raw = Path(path), decode(path)
@@ -173,20 +180,21 @@ def read(path, names):
         return "字幕", advanced(raw)
     if kind == ".zs" or kind in KINDS:
         return "台本", play(raw, kind, path.stem)
-    lines = [x for x in map(tidy, raw.split("\n")) if x]
-    marked = sum(bool(QUOTED.fullmatch(x) or COLON.fullmatch(x) or CUE.fullmatch(x)) for x in lines)
-    return ("書き起こし", transcript(raw)) if marked >= 3 and marked >= len(lines) * .3 else ("小説", novel(raw, names))
+    return loose(raw, names)
 
 
 def gather(paths, names=None, title="", scene="", at=""):
-    """(台詞集の行, 話者が不明な行, 資料ごとの件数)。names は ID → [呼び名…]。at は、資料に時点が無い行へ付ける時点。"""
+    """(台詞集の行, 話者が不明な行, 資料ごとの件数)。paths には、(名前, 文章) の組も置ける。names は ID → [呼び名…]。at は、資料に時点が無い行へ付ける時点。"""
     point(at)
     names = {k: list(v) for k, v in (names or {}).items()}
     owner = {n: who for who, words in names.items() for n in (who, *words)}
     rows, unknown, report = [], [], []
     for path in paths:
-        name = Path(path).name
-        kind, found = read(path, names)
+        raw = path[1] if isinstance(path, tuple) else ""
+        given = isinstance(path, tuple)
+        path = Path(path[0]) if given else Path(path)
+        name = path.name
+        kind, found = loose(raw, names) if given else read(path, names)
         count = Counter()
         for r in found:
             text = tidy(r.get("text", ""))
@@ -194,7 +202,7 @@ def gather(paths, names=None, title="", scene="", at=""):
             count["lines" if text and who else "unknown" if text else "skipped"] += 1
             if not text:
                 continue
-            base = dict(work=r.get("work") or title or Path(path).stem, scene=r.get("scene") or scene, source=r["source"] if ":" in r["source"] else f"{name}:{r['source']}")
+            base = dict(work=r.get("work") or title or path.stem, scene=r.get("scene") or scene, source=r["source"] if ":" in r["source"] else f"{name}:{r['source']}")
             r["at"] = r.get("at") or at
             if who:
                 more = {k: owner.get(r[k], r[k]) if k == "to" else r[k] for k in ("to", "mood", "at") if r.get(k)}

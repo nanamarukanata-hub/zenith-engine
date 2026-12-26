@@ -314,11 +314,25 @@ def recall(a):
 
 @command("lines", "台詞集を探す", opt("query", nargs="?", default=""), opt("--who", default=""),
          opt("--title", default="", help="作品名"), opt("--scene", default=""), opt("--limit", type=int, default=20),
-         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--people", action="store_true", help="話者の一覧"))
+         opt("--file", action="append", help="台詞集の JSONL。省くと作品の lines/"), opt("--people", action="store_true", help="話者の一覧"),
+         opt("--web", action="store_true", help="手元の RustXNG の結果を、別枠で添える。台詞の根拠にはしない"))
 def lines(a):
     from .recall.lines import corpora
     store = corpus(a.file, near(a)) if a.file else corpora(work_of(a))
-    return dict(dict(people=store.people()) if a.people else dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit)), **({"時点": store.notes} if store.notes else {}))
+    more = {}
+    if a.web and a.query:
+        from .connect import web
+        rows, note = web.search(a.query, a.limit)
+        more = dict(web=rows, 注意=note)
+    return dict(dict(people=store.people()) if a.people else dict(found=store.search(a.query, a.who, a.title, a.scene, a.limit)), **({"時点": store.notes} if store.notes else {}), **more)
+
+
+@command("serve", "手元のサーバー：台詞の検索、声、辻褄を HTTP で返す。127.0.0.1 だけで待つ",
+         opt("--port", type=int, help="省くと環境変数 ZENITH_ENGINE_PORT か 18081"), opt("--corpus", help="台詞集（.jsonl）のフォルダ。省くと、いまいる作品（か --work）の lines/、作品の外なら環境変数 ZENITH_ENGINE_CORPUS か ./corpus"))
+def serve(a):
+    from .connect import serve as server
+    require(not (a.corpus and a.work), "--corpus と --work は、どちらか1つ")
+    server.run(a.port, a.corpus, None if a.corpus else near(a))
 
 
 @command("voice", "声：profile 話し方を数える、pack 場面に合う見本を束ねる、match 書いた台詞を突き合わせる、gather 資料から台詞集を作る",
@@ -371,8 +385,7 @@ def voice_(a):
             write_text(a.out, made)
         return dict(書き出し=a.out, 字数=len(made)) if a.out else made
     require(a.paths, "突き合わせる台詞のファイルを書く。「名前「台詞」」の形なら、どれでも読める")
-    rows, unknown, _ = sources.gather(a.paths, {**{w: sorted(book.names[w]) for w in book.by}, **names})
-    return dict(matches.compare(book, rows), 話者不明=len(unknown))
+    return matches.said(book, a.paths, names)
 
 
 @command("lore", "作品知識：gather 原作の表を読み込む、pack 場面に要る分を束ねる、check 稿と突き合わせる、audit 資料どうしの食い違い、find 言葉で引く",
@@ -434,13 +447,7 @@ def lore_(a):
         require(a.paths, "探す言葉を書く")
         return dict(found=packs.find(lore, " ".join(a.paths), a.count))
     require(a.paths, "突き合わせる稿のファイルを書く")
-    from .check.rules import make
-    out = []
-    for path in a.paths:
-        body = read_text(path)
-        cast = a.who or list(dict.fromkeys(lore.name(w) for w, *_ in lore.named(body)))
-        page, found = matches.alone(lore, body, cast, a.pov)
-        out += [dict(file=Path(path).name, line=page.line(at), rule=rule, what=make(rule)["title"], quote=quote, detail=detail, fix=make(rule)["fix"]) for rule, at, _, quote, detail, _ in found]
+    out = [dict(file=Path(path).name, **f) for path in a.paths for f in matches.report(lore, read_text(path), a.who, a.pov)]
     return dict(時点=[f"{w}：{ver} {when or '指定なし'}".replace("： ", "：") for w, when, ver in lore.works()], 登場=a.who or "本文から拾った", warnings=out or "なし",
                 **({} if a.pov else {"注意": "--pov が無いので、地の文が視点人物の知らないことを書いていても分からない"}))
 

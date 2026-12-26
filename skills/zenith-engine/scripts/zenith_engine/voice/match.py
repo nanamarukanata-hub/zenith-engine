@@ -102,6 +102,13 @@ class Match:
         return near if s[near] - s[who] + odd / 2 > 25 / math.sqrt(len(self.book.rows(who))) + .7 else None
 
 
+def said(book, sources, names=None):
+    """書いた台詞を、台詞集と突き合わせる。sources は、ファイルか (名前, 文章) の組。"""
+    from .gather import gather
+    rows, unknown, _ = gather(sources, {**{w: sorted(book.names[w]) for w in book.by}, **(names or {})})
+    return dict(compare(book, rows), 話者不明=len(unknown))
+
+
 def compare(book, rows):
     """話者つきの台詞を、まとめて突き合わせる。作品フォルダの外でも使える。"""
     from ..check.rules import RULES

@@ -46,6 +46,14 @@ def alone(lore, body, cast, pov=None, lexicon=None):
     return page, Match(lore, page, attribute(page, crew, who), who, lore.person(pov) if pov else None, lexicon).run()
 
 
+def report(lore, body, who=(), pov=None):
+    """本文だけを突き合わせた結果を、読める形で返す。who を省くと、本文から拾う。"""
+    from ..check.rules import make
+    cast = list(who) or list(dict.fromkeys(lore.name(w) for w, *_ in lore.named(body)))
+    page, found = alone(lore, body, cast, pov)
+    return [dict(line=page.line(at), rule=rule, what=make(rule)["title"], quote=quote, detail=detail, fix=make(rule)["fix"]) for rule, at, _, quote, detail, _ in found]
+
+
 class Match:
     def __init__(self, lore, page, voices, cast, pov=None, lexicon=None):
         self.lore, self.page, self.cast, self.pov = lore, page, list(cast), pov

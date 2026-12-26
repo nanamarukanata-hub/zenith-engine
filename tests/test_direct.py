@@ -140,7 +140,7 @@ class Mcp(Base):
         self.assertNotIn("resultType", d["result"])
         self.assertEqual(e["error"]["code"], -32700)
         names = {t["name"] for t in b["result"]["tools"]}
-        self.assertEqual(len(names), 6)
+        self.assertEqual(len(names), 11)
         self.assertFalse([n for n in names if "accept" in n or "adopt" in n])
         bad = self.talk(ask(5, "tools/list", _meta={"io.modelcontextprotocol/protocolVersion": "1900-01-01"}), ask(6, "nope"), ask(7, "tools/call", name="nope"))
         self.assertEqual([m["error"]["code"] for m in bad], [-32022, -32601, -32602])
@@ -153,6 +153,24 @@ class Mcp(Base):
         self.assertFalse(call("zenith_answer", role="writer", scene="s", text="朝倉は鍵を渡した。扉が閉まる。")["isError"])
         self.assertIn('"role": "verifier"', call("zenith_next")["content"][0]["text"])
         self.assertTrue(call("zenith_check", scene=3)["isError"])
+
+    def test_voice_lore_and_script(self):
+        def call(name, **a):
+            got = self.talk({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": a}})[0]["result"]
+            return got["isError"], got["content"][0]["text"]
+        self.assertEqual([call(n, **a)[0] for n, a in (("zenith_voice", {"who": "朝倉"}), ("zenith_lore", {"who": "朝倉"}), ("zenith_script", {}))], [True] * 3)
+        row = dict(characterId="a", character="朝倉", work="前の本", scene="港", source="x:1")
+        (self.root / "lines").mkdir()
+        (self.root / "lines/x.jsonl").write_text("".join(json.dumps(dict(row, text=t), ensure_ascii=False) + "\n" for t in ["俺が行く。あんたは残れ。"] * 3 + ["俺は船が嫌いだ。"] * 30), encoding="utf-8")
+        (self.root / "lore").mkdir()
+        (self.root / "lore/x.jsonl").write_text(json.dumps(dict(id="n", kind="never", work="前の本", who="朝倉", text="海に入らない", source="x:1"), ensure_ascii=False) + "\n", encoding="utf-8")
+        bad, text = call("zenith_voice", who="朝倉", scene="港で別れる")
+        self.assertFalse(bad, text)
+        self.assertIn("一人称：俺", text)
+        self.assertIn("一人称", call("zenith_voice_check", text="朝倉「私が行きます」\n朝倉「私は平気です」\n朝倉「私も」")[1])
+        self.assertIn("海に入らない", call("zenith_lore", who="朝倉")[1])
+        self.assertIn("lore_never", call("zenith_lore_check", text="　朝倉は海に入った。", pov="朝倉")[1])
+        self.assertIn("引数は text・who・pov・work", call("zenith_lore_check")[1])
 
     def test_the_work_can_be_somewhere_else(self):
         with tempfile.TemporaryDirectory() as plugin:

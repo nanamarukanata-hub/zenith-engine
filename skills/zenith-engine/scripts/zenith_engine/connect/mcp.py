@@ -5,6 +5,7 @@
 """
 import json
 from pathlib import Path
+import re
 import sys
 
 from .. import __version__
@@ -19,8 +20,9 @@ TEXT = {"type": "string"}
 WORK = dict(TEXT, description="作品フォルダ（zenith.json のある所）の絶対パス。省くと、サーバーを起動した場所から探す")
 
 
-def tool(name, title, about, run, read_only=True, **fields):
-    need, fields = list(fields), dict(fields, work=WORK)
+def tool(name, title, about, run, read_only=True, more=None, **fields):
+    """more は、省いてよい引数。"""
+    need, fields = list(fields), dict(fields, **(more or {}), work=WORK)
     return name, dict(run=run, spec=dict(name=name, title=title, description=about, inputSchema=dict(type="object", properties=fields, required=need, additionalProperties=False),
                                          annotations=dict(readOnlyHint=read_only, destructiveHint=False, openWorldHint=False)))
 
@@ -62,6 +64,54 @@ def gap(work, _):
     return table(work, chart(work))
 
 
+def several(value):
+    return [w for w in re.split(r"[、,\n]", value or "") if w.strip()]
+
+
+def voices(work):
+    from ..voice import book
+    found = book.of(work)
+    require(found, "台詞集が無い。作者が `zenith voice gather 資料` か、確定稿から作る")
+    return found
+
+
+def sources(work):
+    from ..lore import book
+    found = book.of(work)
+    require(found, "原作資料が無い。作者が `zenith lore gather 表` で読み込む")
+    return found
+
+
+def voice(work, a):
+    from ..voice import pack
+    book = voices(work)
+    return pack.bundle(book, [book.find(w) for w in several(a["who"])], a.get("scene", ""), a.get("mood", ""))
+
+
+def voice_check(work, a):
+    from ..voice import match
+    return match.said(voices(work), [("送られた文章", a["text"])], {w: work.names(w) for w in work.people})
+
+
+def lore(work, a):
+    from ..lore import pack
+    return pack.bundle(sources(work), several(a["who"]), a.get("pov") or None, a.get("scene", ""))
+
+
+def lore_check(work, a):
+    from ..lore import match
+    return dict(warnings=match.report(sources(work), a["text"], several(a.get("who")), a.get("pov") or None) or "なし")
+
+
+def script(work, _):
+    from ..script.run import check as run
+    return run(work, [])
+
+
+WHO = dict(TEXT, description="場面に出る人物。名前かIDを「、」で区切る")
+POV = dict(TEXT, description="視点人物。渡すと、その人物が知らないことを伏せる")
+SCENE = dict(TEXT, description="どんな場面か。近い見本や出来事を選ぶのに使う")
+
 TOOLS = dict([
     tool("zenith_status", "作品の現在地", "どこまで確定し、次に何をするか。作業の始めに呼ぶ。", status),
     tool("zenith_next", "次の作業票", "次の役と、その役がすべき仕事の全文。書く時は、この票だけを根拠にする。role が author なら、作者の判断を待つ。", next_),
@@ -70,6 +120,11 @@ TOOLS = dict([
     tool("zenith_check", "稿の検査", "最新の稿の、誤りと読み直す所。", check, scene=dict(TEXT)),
     tool("zenith_recall", "設定を探す", "言い換えにも当たる設定の検索。秘密の事実も返すので、執筆中は使わない。", recall, query=dict(TEXT)),
     tool("zenith_gap", "情報差の地図", "場面ごとに、読者と人物が何を知り、何を知らないか。", gap),
+    tool("zenith_voice", "声の手本", "実際の台詞から数えた話し方と、場面に近い見本。既存の人物の台詞を書く前に読む。言い回しは写さない。", voice, more=dict(scene=SCENE, mood=dict(TEXT, description="様子。怒り、強がり、など")), who=WHO),
+    tool("zenith_voice_check", "台詞の突き合わせ", "書いた台詞が、その人物に見えるか。一人称、呼び方、口調、丸写しを見る。", voice_check, text=dict(TEXT, description="話者の分かる文章。「名前「台詞」」の並びか、小説の本文")),
+    tool("zenith_lore", "原作の束", "場面の時点で使える、呼び方・関係・能力・出来事・禁じ手。先の出来事は、件数だけ知らせる。", lore, more=dict(pov=POV, scene=SCENE), who=WHO),
+    tool("zenith_lore_check", "原作との突き合わせ", "文章が、原作の時点・呼び方・知識・力と食い違わないか。", lore_check, more=dict(who=WHO, pov=POV), text=dict(TEXT, description="確かめる文章")),
+    tool("zenith_script", "台本の全部の道", "ゲーム台本の全場面をつないで、行き止まり、出ない選択肢、道ごとの約束の抜けを調べる。", script),
 ])
 
 
