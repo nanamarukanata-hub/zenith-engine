@@ -192,7 +192,8 @@ def ticket(a):
     from .direct import flow, tickets
     work = work_of(a)
     if a.role == "architect":
-        return tickets.architect(work, "card" if work.people else "people")
+        require(a.scene in (None, "arc", "card", "people"), "設計の票は arc（構成）・people（人物と事実）・card（場面カード）")
+        return tickets.architect(work, a.scene or ("card" if work.people else "people"))
     require(a.scene, "場面のIDが要る")
     return flow.make(work, a.role, a.scene)
 
@@ -273,6 +274,22 @@ def gap(a):
     work = work_of(a)
     result = chart(work)
     return result if a.json else table(work, result)
+
+
+@command("arc", "構成。書く前の計画（arc.json）で、節目の抜けと位置、山の高さ、同じ強さの続きを見る", opt("file", nargs="?", help="ほかの巻の計画。省くと arc.json"),
+         opt("--new", action="store_true", help="ひな形を置く"))
+def arc(a):
+    from .base import save
+    from .check.arc import NAME, SAMPLE, Arc, inspect, table
+    work = work_of(a)
+    if a.new:
+        path = Path(a.file) if a.file else work.root / NAME
+        require(not path.exists(), f"{path.name} は、もうある")
+        save(path, SAMPLE)
+        return dict(file=str(path), next="中身を書き替えて `zenith arc`。書き方は guide/planning.md の「構成」。設計役に案を出させるなら `zenith ticket architect arc`")
+    plan = Arc(work, Path(a.file) if a.file else None)
+    result = inspect(plan)
+    return dict(kind=plan.kind, chars=plan.chars, **result) if a.json else table(plan, result)
 
 
 @command("alibi", "時間割。誰がいつどこにいたか。移動が間に合うか、証言が事実と合うか、嘘と思い込みが解けるか")

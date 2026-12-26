@@ -6,7 +6,7 @@ import json
 import re
 
 from ..base import require, section
-from ..check import alibi, channel, claims, habit
+from ..check import alibi, arc, channel, claims, habit
 from ..check.gap import planned
 from ..lang.lexicon import Lexicon
 from ..lang.text import Page
@@ -410,11 +410,21 @@ def architect(work, task):
     if task == "people":
         out += ["", section("planning", "人物と事実"), "", "## 出力", "", "plan/proposals/first.json に置く JSON だけを返す。作者が読んで採用する。"]
         return "\n".join(out) + "\n"
+    if task == "arc":
+        out += lines("人物", [f"{k}：{p['name']}　欲しいもの：{p.get('want', '—')}　越えない線：{p.get('limit', '—')}　思い込み：{p.get('belief', '—')}" for k, p in work.people.items()])
+        out += lines("伏せてある事実", [f["text"] for f in work.facts.values() if "secret" in f])
+        out += lines("伏線", [t["text"] + (f"（{tag(t['due'])}までに返す）" if "due" in t else "") for t in work.threads.values()])
+        rows, notes = arc.brief(work)
+        out += lines("いまの計画", rows) + lines("いまの計画の、気になる所", notes)
+        out += ["", section("planning", "構成"), "", "## 出力", "", f"{arc.NAME} の JSON だけを返す。前後に何も書かない。作者が読んで決める。"]
+        return "\n".join(out) + "\n"
     ledger = audit(work)
     out += lines("人物", [f"{k}：{p['name']}　欲しいもの：{p.get('want', '—')}　越えない線：{p.get('limit', '—')}" for k, p in work.people.items()])
     out += lines("事実", [f"{k}：{f['text']}" + (f"　【秘密。知る人：{'・'.join(f['known'])}】" if "secret" in f else "") for k, f in work.facts.items()][:120])
     out += lines("置いたままの伏線", [f"{k}：{work.threads[k]['text']}" + (f"（{tag(work.threads[k]['due'])}までに返す）" if "due" in work.threads[k] else "") for k in ledger["waiting"]])
     out += lines("まだ置いていない伏線", [f"{k}：{t['text']}" for k, t in work.threads.items() if k not in ledger["waiting"] and "planted" not in t][:20])
+    rows, notes = arc.brief(work)
+    out += lines("構成の計画。次の場面が、どの行に入るかを確かめる", rows) + lines("構成の、気になる所", notes)
     past = list(work.cards.values())[-4:]
     out += lines("ここまでの場面", [f"{c['id']} {tag(c['at'])}：{c['goal']}　{c.get('turn', '')}" for c in past])
     out += lines("続けて読む人のために、変える所。stop と始まりを決める時に使う", habit.advice(work))

@@ -2,7 +2,7 @@
 import re
 
 from ..base import load, read_text, require, save
-from ..check import alibi, claims, inspect
+from ..check import alibi, arc, claims, inspect
 from ..check.gap import planned
 from ..check.patch import replace
 from ..store.commit import drafts, drifted, put, tampered
@@ -195,6 +195,9 @@ def overview(work):
         out["警告"] = alarms
     if ledger["findings"]:
         out["伏線"] = [f"{f['thread']}（{tag(f['at'])}）：{f['fix']}" for f in ledger["findings"][:8]]
+    shape = arc.brief(work)[1]
+    if shape:
+        out["構成"] = shape[:8]
     move = step(work)
     out["次"] = dict(役=move["role"] if move["role"] == "author" else tickets.ROLES[move["role"]], **{k: v for k, v in move.items() if k not in ("role", "task")})
     return out
