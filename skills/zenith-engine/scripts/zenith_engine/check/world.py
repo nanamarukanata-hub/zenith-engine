@@ -34,6 +34,10 @@ KIN = "姉|兄|妹|弟|父|母|祖父|祖母|夫|妻|息子|娘|叔父|伯父|�
 TWIN = [("父", "娘息子"), ("母", "娘息子"), ("娘", "父母"), ("息子", "父母"), ("姉", "妹弟"), ("兄", "妹弟"), ("妹", "姉兄"), ("弟", "姉兄"), ("夫", "妻"), ("妻", "夫"), ("孫", "祖父祖母")]
 
 
+# 言えば済む行動。「去年の船は戻っていません」と言えば、船の話は持ち出したことになる。
+SAYING = re.compile(r"(?:持ち出|告げ|言い渡|言い返|打ち明け|話|伝え|語|挙げ|口にす|読み上げ|訊|聞|尋ね|問|頼|言)[ぁ-ん]*[。]?$")
+
+
 def beats(page, view, script=False):
     """行動の語が、必要な順に、実際に行われた形で出ているか。台本の順と終点は、道ごとに script/check.py が見る。"""
     body, found, done = page.body, [], {}
@@ -53,7 +57,7 @@ def beats(page, view, script=False):
                 text = body[s.start:s.end]
                 # 「お渡しできません」のように、印そのものが断りの言葉なら、それを言えば行動は済んでいる。
                 refusal = re.search(r"(?:ない|ません|なかった|ませんでした|ぬ)$", mark)
-                spots.append((m.start(), "done" if refusal else polarity(text, m.start() - s.start, m.end() - s.start), s))
+                spots.append((m.start(), "done" if refusal or s.kind == "say" and SAYING.search(b["do"]) else polarity(text, m.start() - s.start, m.end() - s.start), s))
         later = [x for x in spots if x[0] > floor]
         good = [x for x in later if x[1] == "done"]
         if noun and later and not any(x[1] != "done" and (verb and verb[1] in x[2].text or re.match("[はがをも]", body[x[0] + len(mark):]) and not x[2].text.startswith("もう")) for x in later):

@@ -236,7 +236,7 @@ class Ballot(unittest.TestCase):
         for name, text in (("s.旧.txt", "　甲の稿。</script>\n"), ("s.新.txt", "　乙の稿。\n"), ("s.素.txt", "　丙の稿。\n")):
             (self.root / name).write_text(text, encoding="utf-8")
         self.files = [self.root / f"s.{x}.txt" for x in ("旧", "新", "素")]
-        self.made = ballot.make(self.root / "用紙", [self.files], "読み<くらべ")
+        self.made = ballot.make(self.root / "用紙", [self.files], "読み<くらべ", "2つは台本です。")
         self.key = json.loads((self.root / "用紙/鍵.json").read_text(encoding="utf-8"))
         self.code = {c["arm"]: code for code, c in self.key["sets"]["1"].items()}
 
@@ -254,6 +254,7 @@ class Ballot(unittest.TestCase):
             self.assertNotIn(word, page)
         data = json.loads(page.split('id="data">')[1].split("</script>")[0])
         self.assertEqual([sorted(d) for d in data["sets"][0]["drafts"]], [["code", "text"]] * 3)
+        self.assertEqual(data["note"], "2つは台本です。")
         self.assertNotIn("http", page)
         with self.assertRaises(ZenithError):
             ballot.make(self.root / "用紙", [self.files])

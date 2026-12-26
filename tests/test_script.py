@@ -286,6 +286,23 @@ class Game(unittest.TestCase):
         self.assertIn("direction_leak", rules(self.look("a", good.replace("津久井「", "（写真に津久井の母が写る。）\n津久井「"))))
         self.assertIn("beat_skipped", rules(self.look("a", "== a\n? 見せる -> v\n? 帰る -> b\n\n== v\n津久井「証拠があります」\n-> b\n")))
 
+    def test_the_order_of_actions_is_judged_on_each_path(self):
+        ask, bring = {"id": "x", "who": "h", "do": "重さを量る", "mark": "三十八"}, {"id": "y", "who": "t", "do": "秤を降ろす", "mark": "秤", "after": ["x"]}
+        self.card("a", [1, 1], exits=["b"], beats=[ask, bring])
+        look = lambda body: rules(self.look("a", "== a\n" + body + "-> b\n")) & {"beat_order", "beat_skipped"}  # noqa: E731
+        self.assertEqual(look("（荷台に、鉄の秤が載っている。）\nハル「三十八キロの超過だ」\n津久井は秤を降ろした。\n"), set(), "背景に出た語を、行動と取り違えない")
+        self.assertEqual(look("津久井は秤を降ろした。\nハル「三十八キロの超過だ」\n"), {"beat_order"})
+        self.assertEqual(look("津久井は秤を降ろした。\nハル「三十八キロの超過だ」\n? 秤を見る\n    津久井「軽いな」\n? 荷を見る\n    津久井「重いな」\n"), {"beat_order"}, "片方の道だけで逆")
+        self.assertEqual(look("ハル「行こう」\n? 量る\n    ハル「三十八キロの超過だ」\n    津久井は秤を降ろした。\n? 量らない\n    津久井「急ごう」\n"), {"beat_skipped"})
+
+    def test_saying_that_something_did_not_happen_is_still_saying_it(self):
+        beat = {"id": "x", "who": "t", "do": "去年の船のことを持ち出す", "mark": "去年"}
+        self.card("a", [1, 1], exits=["b"], beats=[beat])
+        self.assertEqual(rules(self.look("a", "== a\n津久井「去年の船は、戻っていません」\n-> b\n")), set())
+        self.assertIn("beat_denied", rules(self.look("a", "== a\n津久井は去年のことを言わなかった。\n-> b\n")))
+        self.card("a", [1, 1], exits=["b"], beats=[dict(beat, do="去年の札を渡す", mark="札")])
+        self.assertIn("beat_denied", rules(self.look("a", "== a\n津久井「札は渡しません」\n-> b\n")))
+
     def test_a_secret_is_open_only_on_the_path_that_told_it(self):
         self.card("a", [1, 1], exits=["b"], reveal=[{"fact": "who", "to": ["t", "reader"]}])
         body = "== a\n津久井「証拠があります」\n? 問い詰める\n    ~ reveal who\n    ハル「頼んだのは、津久井の母だよ」\n? 帰る -> c\n津久井「津久井の母が……」\n-> b\n\n== c\n{}\n-> b\n"

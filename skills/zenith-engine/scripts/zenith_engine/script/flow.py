@@ -91,7 +91,7 @@ class Tour:
     """行ける状態を、近い順に全部たどった結果。"""
 
     def __init__(self, script, watch=None, marks=None, cap=CAP):
-        """marks は 番地 → 通ったと覚えておく札。watch は 番地 → [(名, 条件(変数, 札))]。条件が真になる最初の状態を hits に残す。
+        """marks は 番地 → 通ったと覚えておく札。(前提の札, 札) と組で渡すと、前提の札を持って通った時だけ覚える。watch は 番地 → [(名, 条件(変数, 札))]。条件が真になる最初の状態を hits に残す。
 
         番地は命令の番号か、選択肢なら (命令の番号, 何番目)。道の終わりは "last"。
         """
@@ -152,7 +152,7 @@ class Tour:
             step = self.code[pc]
             op, row = step["op"], step.get("row")
             self._look(pc, state, env, told)
-            told |= self.marks.get(pc, frozenset())
+            told = self._mark(pc, told)
             self.passed.add(pc)
             if op in SHOWN:
                 self.size[state] += visible(row["text"])
@@ -182,11 +182,18 @@ class Tour:
                     if expr.holds(o["cond"], env):
                         self.offered.add((pc, n))
                         self._look((pc, n), state, env, told)
-                        ways.append((f"「{o['row']['text']}」", (o["to"], self._pack(env, frozenset(told | self.marks.get((pc, n), frozenset()))))))
+                        ways.append((f"「{o['row']['text']}」", (o["to"], self._pack(env, frozenset(self._mark((pc, n), told))))))
                 if not ways:
                     self.shut.setdefault(pc, state)
                 return ways
             pc += 1
+
+    def _mark(self, where, told):
+        tags = self.marks.get(where)
+        if not tags:
+            return told
+        told = told | {t for t in tags if isinstance(t, str)}
+        return told | {t[1] for t in tags if not isinstance(t, str) and t[0] in told}
 
     def _look(self, where, state, env, told):
         for name, test in self.watch.get(where, ()):

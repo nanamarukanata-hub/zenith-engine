@@ -238,11 +238,12 @@ def scene(plan, script, work, card, lexicon):
             continue
         for a in b.get("after", []):
             if spots.get(a):
-                before = f"beat:{card['id']}:{a}"
+                # 目印の語は、行動より前に、背景としても出る。前提の後に一度も出ないまま終わる道だけを、順の誤りとする。
+                before, after = f"beat:{card['id']}:{a}", f"after:{card['id']}:{a}:{b['id']}"
                 for r in spots[b["id"]]:
-                    if r not in spots[a]:
-                        plan.look(place[id(r)], ("order", card["id"], b["id"], a), lambda env, told, tag=tag, before=before: before not in told and tag not in told,
-                                  dict(rule="beat_order", row=r, detail=f"{b['id']} が、前提の {a} より先"))
+                    plan.mark(place[id(r)], (before, after))
+                plan.look("last", ("order", card["id"], b["id"], a), lambda env, told, tag=tag, before=before, after=after: {tag, before} <= told and after not in told,
+                          dict(rule="beat_order", row=spots[b["id"]][0], detail=f"{b['id']} が、前提の {a} より先"))
         if not b.get("optional"):
             plan.look("last", ("beat", card["id"], b["id"]), lambda env, told, tag=tag, key=card["id"]: "in:" + key in told and tag not in told,
                       dict(rule="beat_skipped", row=None, detail=f"{b['id']}：{b['do']}"))
