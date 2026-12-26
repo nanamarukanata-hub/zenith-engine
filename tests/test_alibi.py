@@ -1,5 +1,6 @@
 """時間割・証言・思い込み。わざと壊した作品は止め、正しい作品は通す。"""
 import contextlib
+import importlib.util
 import io
 import json
 from pathlib import Path
@@ -8,9 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "skills/zenith-engine/scripts"), str(ROOT / "evals/alibi")]
-import run as bench  # noqa: E402
-
+sys.path.insert(0, str(ROOT / "skills/zenith-engine/scripts"))
 from zenith_engine import cli  # noqa: E402
 from zenith_engine.base import ZenithError  # noqa: E402
 from zenith_engine.check import claims, inspect  # noqa: E402
@@ -18,6 +17,10 @@ from zenith_engine.direct import flow, tickets  # noqa: E402
 from zenith_engine.store import fold  # noqa: E402
 from zenith_engine.store.hours import Hours  # noqa: E402
 
+# ほかの evals にも run.py があるので、名前を分けて読む。
+SPEC = importlib.util.spec_from_file_location("alibi_bench", ROOT / "evals/alibi/run.py")
+bench = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(bench)
 DOC = json.loads((ROOT / "evals/alibi/cases.json").read_text(encoding="utf-8"))
 # 問題のほうがどちらとも取れる物。直さず、見逃しのまま数えている。
 OPEN = {"a-t12", "a-t16"}
