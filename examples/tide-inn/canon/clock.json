@@ -1,0 +1,108 @@
+{
+ "places": {
+  "inn": {
+   "name": "潮見荘",
+   "within": 1
+  },
+  "hall": {
+   "name": "大広間",
+   "in": "inn"
+  },
+  "study": {
+   "name": "書斎",
+   "in": "inn"
+  },
+  "kitchen": {
+   "name": "厨房",
+   "in": "inn"
+  },
+  "boat": {
+   "name": "舟小屋"
+  },
+  "light": {
+   "name": "灯台"
+  }
+ },
+ "roads": [
+  {
+   "from": "inn",
+   "to": "boat",
+   "minutes": 8
+  },
+  {
+   "from": "boat",
+   "to": "light",
+   "minutes": 12
+  }
+ ],
+ "events": [
+  {
+   "id": "dinner",
+   "time": "D1 18:00",
+   "until": "D1 18:40",
+   "place": "hall",
+   "who": [
+    "kuga",
+    "hayase",
+    "chiyo",
+    "miyoshi"
+   ],
+   "do": "夕食"
+  },
+  {
+   "id": "cut",
+   "time": "D1 19:30",
+   "until": "D1 19:35",
+   "place": "boat",
+   "who": [
+    "hayase"
+   ],
+   "do": "早瀬が舟の綱を切る"
+  },
+  {
+   "id": "stab",
+   "time": "D1 20:00",
+   "until": "D1 20:05",
+   "place": "study",
+   "who": [
+    "kuga",
+    "miyoshi"
+   ],
+   "do": "久我が三好を刺す",
+   "dead": [
+    "miyoshi"
+   ]
+  },
+  {
+   "id": "wash",
+   "time": "D1 20:00",
+   "until": "D1 20:20",
+   "place": "kitchen",
+   "who": [
+    "chiyo"
+   ],
+   "do": "千代が皿を洗う"
+  }
+ ],
+ "says": [
+  {
+   "id": "s-kuga",
+   "who": "kuga",
+   "text": "八時には、大広間にいました",
+   "time": "D1 20:00",
+   "place": "hall",
+   "kind": "lie",
+   "why": "刺したことを隠す",
+   "broken": [
+    "empty"
+   ]
+  },
+  {
+   "id": "s-chiyo",
+   "who": "chiyo",
+   "text": "八時は、厨房で皿を洗っていました",
+   "time": "D1 20:00",
+   "place": "kitchen"
+  }
+ ]
+}

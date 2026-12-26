@@ -1,6 +1,6 @@
 ---
 name: zenith-engine
-description: 日本語の小説・ラノベ・ゲームシナリオ・漫画ネーム・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、選択肢のある台本、ボイス台詞、アイテム文、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, game or visual-novel scenarios, branching dialogue, manga storyboards, roleplay, or to keep a character's voice and canon consistent. Not for translation-only, business writing or code.
+description: 日本語の小説・ラノベ・ゲームシナリオ・漫画ネーム・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、選択肢のある台本、ボイス台詞、アイテム文、TRPGシナリオ、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, game or visual-novel scenarios, branching dialogue, tabletop RPG (TRPG) scenarios, manga storyboards, roleplay, or to keep a character's voice and canon consistent. Not for translation-only, business writing or code.
 license: MIT
 compatibility: Python 3.10+ for the engine commands; the craft guides work without it.
 metadata:
@@ -38,6 +38,7 @@ metadata:
 | 二次創作、続き物、クロスオーバー、原作の声と辻褄 | `references/canon.md` |
 | 改稿、講評、表記 | `references/revision.md` |
 | 「AIっぽさを消して」「人が書いたみたいに」。話と台詞はそのまま、文章だけを直す | `zenith humanize 稿.txt`（票が出る）→ 返事を `--apply` で当てる。Python が無ければ `scripts/zenith_engine/guide/humanize.md` を読んで直す |
+| 卓上ゲーム（TRPG、マーダーミステリー）のシナリオ、ハンドアウト、ココフォリアの駒 | `scripts/zenith_engine/guide/trpg.md` |
 | なりきり、RP | `references/rp.md` |
 
 ## 2　作品として書く
@@ -83,6 +84,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 原作の表（呼び方・関係・能力・出来事・禁じ手）から、場面の時点で使える分だけをもらう | `zenith lore pack --file 表… --title 原作 --at 第12話 --who 甲 --who 乙 --pov 甲 --scene どんな場面か` |
 | 稿が、原作の時点・呼び方・知識・力と食い違わないかを確かめる | `zenith lore check 稿.txt --file 表… --title 原作 --at 第12話 --pov 甲`（作品の中では、`zenith lore gather 表…` で読み込めば `zenith check` に含まれる） |
 | ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
+| 卓上ゲームの設定から、進行役の資料・配る紙・ココフォリアの駒・BCDice の判定を、まとめて出す | `zenith trpg new` → `check` → `out` |
 | 収録表、翻訳、TyranoScript・Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
 | 台詞の検索・声・辻褄を、ほかのアプリから使う（この端末の中だけ） | `zenith serve`（作品の外では `--corpus 台詞集のフォルダ`） |
 | 2〜4つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |

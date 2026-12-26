@@ -537,6 +537,25 @@ def script(a):
     return {"check": run.check, "ids": run.ids, "lang": run.translate}[a.do](work, a.files)
 
 
+@command("trpg", "卓上ゲーム：new 設定のひな形、check 詰まる所・漏れる所・判定の書式、out 進行役の資料・配る紙・ココフォリアの駒",
+         opt("do", choices=["new", "check", "out"]), opt("--out", help="省くと out/trpg"))
+def trpg(a):
+    from .base import save
+    from .trpg.check import inspect
+    from .trpg.out import emit
+    from .trpg.table import NAME, SAMPLE, Table
+    work = work_of(a)
+    if a.do == "new":
+        require(not (work.root / NAME).exists(), f"{NAME} は、もうある")
+        save(work.root / NAME, SAMPLE)
+        return dict(file=str(work.root / NAME), next="中身を書き替えて `zenith trpg check`。書き方は guide/trpg.md")
+    table = Table(work)
+    if a.do == "out":
+        return emit(table, Path(a.out) if a.out else work.root / "out" / "trpg")
+    result = inspect(table)
+    return dict(errors=[f for f in result["findings"] if f["severity"] == "error"], warnings=[f for f in result["findings"] if f["severity"] == "warn"], unseen=result["unseen"])
+
+
 @command("publish", "確定稿を1冊にする：epub 縦書きの EPUB 3、text 組版や校正へ渡す通し原稿",
          opt("form", choices=["epub", "text"]), opt("--out", help="省くと out/題.epub"), opt("--cover", help="表紙の画像"), opt("--yoko", action="store_true", help="横書きにする"), opt("--branch"))
 def publish(a):
