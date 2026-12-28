@@ -57,6 +57,25 @@ def shape(page):
     return found
 
 
+BOX = re.compile(r"[(（]([^()（）\n]{2,16})[)）]")
+WORDS = re.compile(r"[一-鿿々]|[0-9０-９]|[A-Za-zＡ-Ｚａ-ｚ]{3}|[ぁ-んァ-ヺ]{3}")      # 顔ではなく、言葉の入った括弧
+FACE = re.compile(r"[ω∀∇▽Дд≧≦´｀`ﾟεз﹏◡ᴗツ◕ಠ╥]")
+EYES = re.compile(r"([\^＾TＴ>＞<＜・･;；oOＯxXー－\-@＠=＝*＊?？°.．´｀])[_＿.．oＯOωーД∀\-―□△ ]+(?:\1|(?<=[>＞]_)[<＜]|(?<=[>＞]＿)[<＜])|^([・･ー－\-^＾])\2[;；]$|^[_＿]{2}$|^[TＴ]{2}$|[\^＾]・[\^＾]|^[\^＾]{2}$")
+BARE = re.compile(r"[\^＾][_＿oＯ\-ー]?[\^＾][;；]?|(?<![A-Za-z])[TＴ][_＿][TＴ](?![A-Za-z])|[>＞][_＿.．][<＜]|;_;|；＿；|(?<![A-Za-z])(?:orz|OTL|ｏｒｚ)(?![A-Za-z])"
+                  r"|(?<![A-Za-z0-9:;])[:;]-?[)(DP](?![A-Za-z0-9])|[\U0001F600-\U0001F64F\U0001F910-\U0001F92F\U0001F970-\U0001F97A☺☻☹]")
+
+
+def faces(page):
+    """顔文字と、顔の絵文字。台詞の中でも、作中のメールでも見る。"""
+    spots = [(m.start(), m.end()) for m in BARE.finditer(page.body)]
+    for m in BOX.finditer(page.body):
+        inside = re.sub(r"[\s　]", "", m[1])
+        if len(inside) > 1 and not WORDS.search(re.sub("[皿益]", "", inside)) and (len(inside) > 2 and FACE.search(inside) or EYES.search(inside)):
+            spots.append(m.span())
+    kept = [s for s in sorted(spots) if not any(o != s and o[0] <= s[0] and s[1] <= o[1] for o in spots)]
+    return [make("kaomoji", a, quote(page.body, a, 16), end=b) for a, b in kept]
+
+
 NOTATION = [("period_in_quote", re.compile(r"。(?=[」』])"), ""), ("space_after_mark", re.compile(r"(?<=[！？])(?=[^！？!?」』）〉》\s　…―ー])"), "　"),
             ("single_mark", re.compile(r"(?<!…)…(?!…)"), "……"), ("single_mark", re.compile(r"(?<![―—─])[―—─](?![―—─])"), "――"),
             ("doubled_mark", re.compile(r"([、。])\1+|、(?=。)"), None), ("half_width", re.compile(r"[ｦ-ﾟ]+|(?<=[ぁ-んァ-ヶ一-龠])[,.!?](?=[ぁ-んァ-ヶ一-龠」\s]|$)"), None)]
@@ -106,5 +125,5 @@ def house(page, rules):
 
 
 def check(page):
-    return [*notation(page), *(shape(page) if KANA.search(page.body) else [])]
+    return [*faces(page), *notation(page), *(shape(page) if KANA.search(page.body) else [])]
 
