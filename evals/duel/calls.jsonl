@@ -22,3 +22,9 @@
 {"call": "judge.round/wheelers.2", "model": "opus", "effort": "medium", "out": 4295, "usd": 0.151}
 {"call": "judge.round/bathhouse.2", "model": "opus", "effort": "medium", "out": 5197, "usd": 0.175}
 {"call": "judge.round/ropeway.2", "model": "opus", "effort": "medium", "out": 5397, "usd": 0.178}
+{"call": "lostsword.plain", "model": "opus", "effort": "high", "seconds": 52, "out": 5624, "usd": 0.142}
+{"call": "lostsword.engine", "model": "opus", "effort": "high", "seconds": 71, "out": 7146, "usd": 0.178}
+{"call": "lostsword.old", "model": "opus", "effort": "high", "seconds": 76, "out": 7812, "usd": 0.314}
+{"call": "borrowed.engine", "model": "opus", "effort": "high", "seconds": 84, "out": 8338, "usd": 0.202}
+{"call": "borrowed.plain", "model": "opus", "effort": "high", "seconds": 53, "out": 5195, "usd": 0.124}
+{"call": "borrowed.old", "model": "opus", "effort": "high", "seconds": 65, "out": 6715, "usd": 0.279}
