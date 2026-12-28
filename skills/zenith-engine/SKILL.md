@@ -1,6 +1,6 @@
 ---
 name: zenith-engine
-description: 日本語の小説・ラノベ・ゲームシナリオ・漫画ネーム・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、選択肢のある台本、ボイス台詞、アイテム文、TRPGシナリオ、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, game or visual-novel scenarios, branching dialogue, tabletop RPG (TRPG) scenarios, manga storyboards, roleplay, or to keep a character's voice and canon consistent. Not for translation-only, business writing or code.
+description: 日本語の小説・ラノベ・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、TRPGシナリオ、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, tabletop RPG (TRPG) scenarios, roleplay, or to keep a character's voice and canon consistent. Not for script or screenplay format, translation-only, business writing or code.
 license: MIT
 compatibility: Python 3.10+ for the engine commands; the craft guides work without it.
 metadata:
@@ -16,14 +16,14 @@ metadata:
 | 依頼 | 道 |
 |---|---|
 | 1場面、短編、1話だけ。改稿、講評、短いRP | **1　その場で書く** |
-| 長編、連載、シリーズ、分岐のあるゲーム台本。同じ作品を何話も続ける。`zenith.json` のあるフォルダにいる | **2　作品として書く** |
+| 長編、連載、シリーズ。同じ作品を何話も続ける。`zenith.json` のあるフォルダにいる | **2　作品として書く** |
 
 迷ったら1。話が増えてきたら、2へ移すことを勧める。
 
 ## 1　その場で書く
 
 1. 依頼から決まることを拾う：人称と視点、分量、終点、出す人物、禁止、出力の形。足りない所は自分で決めて進める。答えで話が別物になる点だけ、1回にまとめて尋ねる。「次」「続き」だけの依頼なら、直前の状態、口調、終点を、渡された本文から確かめて書く。
-2. `scripts/zenith_engine/guide/craft.md` の「目指す所」「核」と、小説なら「小説」、台本なら「ゲーム」の節を読んで書く。会話が山になる場面は、同じ資料の「会話の設計」に沿って、台詞と動きだけを先に決める。下の表から、要る資料を1つか2つだけ足す。
+2. `scripts/zenith_engine/guide/craft.md` の「目指す所」「核」「小説」の節を読んで書く。台本形式（名前「台詞」の並び）では書かない。下の表から、要る資料を1つか2つだけ足す。
 3. 書いたら `zenith check --file 稿.txt`。`errors` は直す。`warnings` は前後を読んで決め、警告を消すために文章を平らにしない。`unseen` は、検査していないこと。
 4. 頼まれたものだけを出す。設計メモ、点検結果、自己評価は、求められた時に出す。
 
@@ -34,7 +34,7 @@ metadata:
 | 1冊の構成、章の引き、敵役、伏線、連載の1話、短編 | `references/bunko.md` |
 | 謎解き、恋愛、ラブコメ、怪異、サスペンス、異能・異世界、喜劇、お仕事 | `references/genre.md` の該当する節 |
 | 戦闘、追跡、救助 | `references/combat.md` |
-| ゲーム台本、選択肢、キャラクターストーリー、ボイス、アイテム文、世界の設計 | `references/game.md`、`scripts/zenith_engine/guide/scenario-format.md` |
+| 世界の設計、新しい人物の見せ方、長く続く謎、番外、作中の文書 | `references/world.md` |
 | 二次創作、続き物、クロスオーバー、原作の声と辻褄 | `references/canon.md` |
 | 改稿、講評、表記 | `references/revision.md` |
 | 「AIっぽさを消して」「人が書いたみたいに」。話と台詞はそのまま、文章だけを直す | `zenith humanize 稿.txt`（票が出る）→ 返事を `--apply` で当てる。Python が無ければ `scripts/zenith_engine/guide/humanize.md` を読んで直す |
@@ -56,13 +56,11 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 **回し方**
 
 1. `zenith next` を打つ。出てきた `role` の役に、`ticket` のファイルの場所だけを渡す。票の中身を要約したり、設定を付け足したりしない。票には、その役が知ってよいことだけが入っている。
-   - Claude Code：`zenith-engine:talker`（会話の設計）・`writer`・`reviser`・`verifier`・`reader`・`architect` の役（サブエージェント）に「desk/〇〇.md をやって」と渡す。
+   - Claude Code：`zenith-engine:writer`・`reviser`・`verifier`・`reader`・`architect` の役（サブエージェント）に「desk/〇〇.md をやって」と渡す。
    - 役を分けられない環境：自分で票を1枚だけ読み、`answer` の場所に返事を置く。書いた稿を、同じ文脈のまま自分で確かめない。照合は、できれば新しい会話で行う。
 2. `zenith take`。誤りが残れば、直しの票が次に出る。`next` と `take` を、`role=author` になるまでくり返す。
 3. `role=author` は作者の番。稿と「読み直す所」「正本に加える候補」を見せて、確定してよいかを尋ねる。**承認の言葉をもらうまで、`accept`・`adopt`・`retcon`・`revoke` を打たない。**
 4. 本文で新しく決まった事実は、`zenith keep 場面 番号…` で提案にし、作者が選んで `adopt` する。
-
-小説の、2人以上の場面では、本文の前に、会話だけを設計する票（`role=talker`）が出る。その票と返事には全員の本音が入っているので、書く役に見せない。書く役の票には、検査を通った台詞と動きだけが載る。要らなければ、`zenith.json` の `talk` を `false` にする。台本そのものが会話になるゲームでは、初めから出さない。
 
 **設計から始める時**：`scripts/zenith_engine/guide/planning.md` に沿って、人物・事実・伏線を `plan/proposals/first.json`、場面カードを `plan/c01s1.json` に書く。1冊の長さなら、カードより先に `arc.json` へ章ごとの計画を書き、`zenith arc` で見る。書く前に `zenith gap` で、読者と人物の知識の差が動かない場面、読者が忘れたころに返す伏線、本編だけの読者が知らないまま着く事実を見つけて直す。
 
@@ -76,17 +74,14 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 誰がいつどこにいたか。移動が間に合うか、証言が合うか、嘘を見破れるか | `zenith alibi` |
 | 返し忘れの伏線と、読者が忘れかけている伏線 | `zenith threads` |
 | 話をまたいで続いている癖（終わり方、書き出し、比喩、しぐさ、言い回し） | `zenith habit` |
-| 会話の設計を、作者が見る（全員の本音を含む） | `zenith talk 場面` |
 | 作者の赤入れから、直し方の規則を作る | 作者の稿を `zenith accept 場面 --file 直した稿 --by both`、たまったら `zenith learn` |
 | 続けて何場面も書かせる | `zenith run --max-calls 6 --ahead 1`（確定はしない。回数の上限は必須） |
-| 手元の台詞・台本・字幕・小説から、話者つきの台詞集を作る | `zenith voice gather 資料… --title 作品名 --at 第3話`（話者が不明な行は、別の表に分かれる） |
+| 手元の台詞の書き起こし・字幕・小説から、話者つきの台詞集を作る | `zenith voice gather 資料… --title 作品名 --at 第3話`（話者が不明な行は、別の表に分かれる） |
 | 既存の人物を書く前に、数えた話し方と場面に近い実際の台詞をもらう | `zenith voice pack --who 甲 --who 乙 --scene どんな場面か` |
 | 書いた台詞が、その人物に見えるかを確かめる | `zenith voice match 稿.txt`（作品の中では `zenith check` に含まれる） |
 | 原作の表（呼び方・関係・能力・出来事・禁じ手）から、場面の時点で使える分だけをもらう | `zenith lore pack --file 表… --title 原作 --at 第12話 --who 甲 --who 乙 --pov 甲 --scene どんな場面か` |
 | 稿が、原作の時点・呼び方・知識・力と食い違わないかを確かめる | `zenith lore check 稿.txt --file 表… --title 原作 --at 第12話 --pov 甲`（作品の中では、`zenith lore gather 表…` で読み込めば `zenith check` に含まれる） |
-| ゲーム台本の全部の道を調べる。遊んで確かめる | `zenith script check`、`zenith script out --as play` |
 | 卓上ゲームの設定から、進行役の資料・配る紙・ココフォリアの駒・BCDice の判定を、まとめて出す | `zenith trpg new` → `check` → `out` |
-| 収録表、翻訳、TyranoScript・Yarn・ink への書き出しと、他形式からの取り込み | `scripts/zenith_engine/guide/scenario-format.md` の「書き出しと取り込み」 |
 | 台詞の検索・声・辻褄を、ほかのアプリから使う（この端末の中だけ） | `zenith serve`（作品の外では `--corpus 台詞集のフォルダ`） |
 | 2〜4つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |
 

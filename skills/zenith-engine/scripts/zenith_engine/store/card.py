@@ -3,14 +3,14 @@ from ..base import ident, require, shape, strings, text, whole
 from .hours import hours
 from .timeline import place, moment, span
 
-CHANNELS = ("main", "side", "npc", "item", "voice", "pv")
+CHANNELS = ("main", "side", "item")
 
 
 def read_card(work, card, name):
     from .work import wrong
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title exits channel", at)
+          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title channel", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
@@ -55,7 +55,6 @@ def read_card(work, card, name):
         require(row["id"] in work.threads, f"{at}：threads の {row['id']} が伏線表に無い")
         require(row["act"] in ("plant", "touch", "pay", "drop"), f"{at}：threads.act は plant・touch・pay・drop")
     strings(card.get("avoid", []), at + "：avoid")
-    strings(card.get("exits", []), at + "：exits")
     for row in card.get("changes", []):
         shape(row, "set to", "was why", at + "：changes")
         text(row["set"], at + "：changes.set")

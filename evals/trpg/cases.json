@@ -3,8 +3,7 @@
   "a": {
    "zenith.json": {
     "schema": 2,
-    "title": "潮見荘の夜",
-    "form": "game"
+    "title": "潮見荘の夜"
    },
    "canon/people.json": {
     "people": {
@@ -418,8 +417,7 @@
   "b": {
    "zenith.json": {
     "schema": 2,
-    "title": "七番艀の火",
-    "form": "game"
+    "title": "七番艀の火"
    },
    "canon/people.json": {
     "people": {

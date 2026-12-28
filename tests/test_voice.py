@@ -11,7 +11,6 @@ from zenith_engine.base import ZenithError, load, save
 from zenith_engine.check import inspect
 from zenith_engine.direct.tickets import writer
 from zenith_engine.recall.lines import Lines
-from zenith_engine.script.read import KINDS
 from zenith_engine.store import Work
 from zenith_engine.store.commit import accept, put
 from zenith_engine.store.rights import add
@@ -136,27 +135,16 @@ class Gathering(unittest.TestCase):
             "c.srt": "1\n00:00:01,000 --> 00:00:03,000\nハル：雨だねえ\n\n2\n00:00:03,500 --> 00:00:05,000\n（トワ）\n傘をお持ちします\n\n3\n00:00:06,000 --> 00:00:07,000\nだれの声だ\n",
             "e.ass": "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,ハル,0,0,0,,{\\i1}待ちな\\Nトワ、早く\n",
             "f.txt": "　ハルは看板を外した。\n「断るよ」とハルが言った。\n　雨が強くなった。\n「傘、忘れてるよ」\n　ハルが声をかけた。\n　雨は止まない。\n",
-            "g.zs": "# 題\n== shop ｜ 榊時計店\nハル「断るよ。」 [声:追い返す気はない] #k3f9wq\n棚の時計が鳴る。 #k3f9wr\nトワ「では、また」 #k3f9ws\n",
             "h.jsonl": '{"speaker":"ハル","line":"おう"}\n壊れた行\n',
             "i.json": '{"lines":[{"名前":"トワ","セリフ":"はい"}]}',
         }
         want = {"a.txt": ("書き起こし", 3, 0, 0), "b.txt": ("書き起こし", 3, 0, 0), "c.srt": ("字幕", 2, 1, 0), "e.ass": ("字幕", 1, 0, 0), "f.txt": ("小説", 2, 0, 0),
-                "g.zs": ("台本", 2, 0, 0), "h.jsonl": ("台詞集", 1, 0, 1), "i.json": ("台詞集", 1, 0, 0)}
+                "h.jsonl": ("台詞集", 1, 0, 1), "i.json": ("台詞集", 1, 0, 0)}
         for name, raw in cases.items():
             got, unknown, (r,) = gather([self.put(name, raw)], names)
             self.assertEqual((r["kind"], r["lines"], r["unknown"], r["skipped"]), want[name], name)
             self.assertTrue(all(x["characterId"] in names for x in got), name)
             self.assertTrue(Lines.read(self.put("out.jsonl", "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in got))).rows, name)
-
-    def test_every_script_kind(self):
-        """`zenith script read` で読める形なら、台詞も拾える。"""
-        want = {"road.yarn": 6, "gate.ink": 5, "cellar.twee": 2, "shop.rpy": 8, "station.ks": 6}
-        self.assertEqual({Path(x).suffix for x in want} | {".tw"}, set(KINDS))
-        for name, count in want.items():
-            got, _, (r,) = gather([ROOT / "tests/data/formats" / name])
-            self.assertEqual((r["kind"], len(got)), ("台本", count), name)
-        got, unknown, _ = gather([self.put("m.zs", "== a\n？？？「誰だ」\n？？？「俺だ」 [正体:ハル]\n=> END\n")])
-        self.assertEqual(([r["character"] for r in got], [r["text"] for r in unknown]), (["ハル"], ["誰だ"]))
 
     def test_shift_jis_table_and_round_trip_of_unknown(self):
         path = self.put("d.csv", "話者,台詞,場面,相手\nハル,時計は止まってない,店先,トワ\n,わたくしが確かめに参ります,店先,\n", "cp932")

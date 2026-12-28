@@ -1,0 +1,79 @@
+{
+ "id": "c01s1",
+ "at": [
+  1,
+  1
+ ],
+ "time": "D1 18:20",
+ "place": "旧校舎三階、廊下の突き当たり",
+ "pov": "toru",
+ "cast": [
+  "toru",
+  "tsuzuri"
+ ],
+ "goal": "透が、腕を折った綴の炎を借りて、暴走した人形を止めようとする。",
+ "turn": "人形は止まるが、返したはずの炎が、透の指先に残る。",
+ "stop": "十秒を過ぎたのに、透の指先でまだ火が燃えているところまで。",
+ "stop_mark": "指先",
+ "use": [
+  "borrow",
+  "doll",
+  "arm",
+  "glove",
+  "hall"
+ ],
+ "beats": [
+  {
+   "id": "offer",
+   "who": "toru",
+   "do": "人形が廊下を来るあいだに、手を貸せ、力を借りると綴に言う。",
+   "mark": "十秒",
+   "needs": [
+    "borrow",
+    "arm"
+   ]
+  },
+  {
+   "id": "glove",
+   "who": "tsuzuri",
+   "do": "一度は断り、口で手袋を引き抜いて、素手を差し出す。",
+   "mark": "手袋",
+   "after": [
+    "offer"
+   ],
+   "needs": [
+    "glove"
+   ]
+  },
+  {
+   "id": "miss",
+   "who": "toru",
+   "do": "借りた炎の大きさを読み違え、天井を焼いて外す。",
+   "mark": "天井",
+   "after": [
+    "glove"
+   ]
+  },
+  {
+   "id": "guide",
+   "who": "tsuzuri",
+   "do": "透の背中に肩を当てて支え、狙いを声で直す。",
+   "mark": "背中",
+   "after": [
+    "miss"
+   ]
+  },
+  {
+   "id": "burn",
+   "who": "toru",
+   "do": "胸の核を焼いて、人形を止める。",
+   "mark": "核",
+   "after": [
+    "guide"
+   ],
+   "needs": [
+    "doll"
+   ]
+  }
+ ]
+}

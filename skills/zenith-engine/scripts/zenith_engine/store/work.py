@@ -10,7 +10,6 @@ KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules", "pl
 THREADS = ("clue", "promise", "question", "deadline", "motif")
 LEVEL = {"fan": 0, "archive": 1, "official": 2, "approved": 3}
 LAYER = {"canon": 0, "own": 1, "if": 2}
-FORMS = ("novel", "game")
 BRANCH = "main"
 
 
@@ -33,12 +32,11 @@ def find(path="."):
     raise ZenithError("作品フォルダが見つからない。`zenith new フォルダ名` で作る")
 
 
-def create(path, title, form="novel", **config):
+def create(path, title, **config):
     root = Path(path)
     require(not (root / "zenith.json").exists(), f"{root}：すでに作品がある")
-    require(form in FORMS, "form は novel か game")
-    doc = {"schema": 2, "title": text(title, "title"), "form": form, "person": "third",
-           "style": "三人称一元、常体。", "length": [2000, 4000] if form == "novel" else [400, 2000], "branch": BRANCH, "commercial": False}
+    doc = {"schema": 2, "title": text(title, "title"), "person": "third",
+           "style": "三人称一元、常体。", "length": [2000, 4000], "branch": BRANCH, "commercial": False}
     doc.update({k: v for k, v in config.items() if v is not None})
     check_config(doc)
     for folder in ("canon", "plan/proposals", "drafts", "accepted", "reports"):
@@ -48,11 +46,11 @@ def create(path, title, form="novel", **config):
 
 
 def check_config(doc):
-    shape(doc, "schema title form", "person style length branch branches clocks strict commercial derivative language "
-          "start_after author publisher identifier chapters reader box rules habits memory talk", "zenith.json")
+    shape(doc, "schema title", "form person style length branch branches clocks strict commercial derivative language "
+          "start_after author publisher identifier chapters reader rules habits memory", "zenith.json")
     require(doc["schema"] == 2, "zenith.json：schema は 2。1.x のファイルは `zenith migrate` で変換する")
     text(doc["title"], "title")
-    require(doc["form"] in FORMS, "zenith.json：form は novel か game")
+    require(doc.get("form", "novel") == "novel", "zenith.json：台本の作品は扱わない。書けるのは、地の文のある小説だけ")
     require(doc.get("person", "third") in ("first", "third", "second", "free"), "zenith.json：person は first・third・second・free")
     span(doc.get("length", [1, 10**6]), "zenith.json：length")
     branches = doc.get("branches", {})
@@ -74,7 +72,6 @@ def check_config(doc):
     for key in ("author", "publisher", "identifier", "language"):
         if key in doc:
             text(doc[key], f"zenith.json：{key}")
-    require(isinstance(doc.get("talk", False), bool), "zenith.json：talk は true か false（本文の前に、会話を設計するか）")
     whole(doc.get("memory", 1), "zenith.json：memory（一度読んだことを覚えている字数）", 1)
     strings(doc.get("habits", []), "zenith.json：habits（前に書いた作品のフォルダか本文ファイル）")
     require(isinstance(doc.get("clocks", {}), dict), 'zenith.json：clocks は {"原作の名前": "第12話"} の形')

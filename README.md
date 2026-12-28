@@ -1,13 +1,13 @@
 # ZENITH Engine
 
-キャラクター中心の作品（小説・ゲームシナリオ・二次創作）のための、原作キャラ索引の検索と再現の道具。Spring Boot のローカルサービスと、Python 標準機能だけのクライアントでできている。
+キャラクター中心の作品（小説・ラノベ・二次創作）のための、原作キャラ索引の検索と再現の道具。Spring Boot のローカルサービスと、Python 標準機能だけのクライアントでできている。
 
 - **キャラに特化。** 索引の単位は場面ではなく人物。話者帰属つきの台詞をため、人物単位で検索し、声の実測とサンプルを返す。
 - **索引は手元で作る。** このリポジトリに原作データ（実在作品の台詞・キャラ名・固有名詞）は入っていない。利用者が自分の資料から索引を構築し、自分のマシンで動かす。
 - **再現には根拠を付ける。** 声の再現に使う台詞は、作品・場面・出所つきで取得する。サンプルに無い台詞は、推測として扱う。
 - **同一キャラは作品をまたいで1件。** 続編や別媒体で名前や立場が変わっても、正規IDで束ねて管理する。
 
-汎用の小説・台本の執筆支援（構成、改稿、整合性の検査）は姉妹プロジェクトの [ZENITH Novel](https://github.com/nanamarukanata-hub/zenith-novel) の領分で、こちらはキャラ索引に絞っている。両者は独立していて、片方だけでも使える。
+汎用の小説の執筆支援（構成、改稿、整合性の検査）は姉妹プロジェクトの [ZENITH Novel](https://github.com/nanamarukanata-hub/zenith-novel) の領分で、こちらはキャラ索引に絞っている。両者は独立していて、片方だけでも使える。
 
 *English: a character-first index and voice-reproduction tool for character-driven fiction. A local Spring Boot service holds a speaker-attributed line index that the user builds from their own materials — this repository ships no canon data. A stdlib-only Python client searches the index and fetches voice samples with citations.*
 

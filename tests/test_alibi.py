@@ -40,13 +40,11 @@ class Base(unittest.TestCase):
 
 
 class Cases(Base):
-    def test_every_case_in_both_forms(self):
+    def test_every_case(self):
         for case in DOC["cases"]:
-            for game in (False, True) if "lines" in case else (False,):
-                if case["id"] in OPEN:
-                    continue
-                with self.subTest(case["id"], game=game):
-                    rules = bench.run(case, DOC["worlds"], game, False)
+            if case["id"] not in OPEN:
+                with self.subTest(case["id"]):
+                    rules = bench.run(case, DOC["worlds"], False)
                     self.assertIn(case["want"], rules) if case["want"] else self.assertEqual(rules, [])
 
 
@@ -97,7 +95,6 @@ class Beliefs(Base):
         said = tickets.writer(work, card)
         self.assertIn("久我は「書斎の鍵は一本しかない」と言う", said)
         self.assertNotRegex(said, "嘘。|二本|合鍵|刺したこと")
-        self.assertIn("（嘘。合鍵で入れたことを隠す）", tickets.talker(work, card))
         mine = self.work(["plan/c02s1.json", "pov", "kuga"])
         self.assertIn("（嘘。合鍵で入れたことを隠す）", tickets.writer(mine, mine.card("c02s1")))
 

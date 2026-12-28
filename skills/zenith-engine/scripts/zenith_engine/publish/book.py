@@ -27,7 +27,6 @@ class Chapter:
 
 def build(work, branch=None):
     """(章の一覧, まだ確定していない場面)。確定稿だけを使い、書き換えられた稿があれば止まる。"""
-    require(work.config["form"] == "novel", "本にできるのは小説の作品。台本は `zenith script out` で書き出す")
     live = {r["id"]: r for r in work.journal.live(work.lineage(branch)) if r["op"] == "accept"}
     require(live, "確定した場面が無い。`zenith accept` の後で使う")
     changed = tampered(work)

@@ -183,12 +183,6 @@ class InTheWork(Base):
         found = inspect(work, work.card("s"), "「番場、これを」と朝倉は言った。鍵を渡した。\n\n　扉が閉まる。")["findings"]
         self.assertFalse([f for f in found if f["rule"] == "lore_call"])
 
-    def test_game_script_is_checked(self):
-        save(self.root / "zenith.json", dict(load(self.root / "zenith.json"), form="game"))
-        self.card(goal="鍵を渡す")
-        body = "== s\n灯台が倒れてから、三日。鍵を渡した。\n番場「助かる」\n扉が閉まる。\n=> END 終わり\n"
-        self.assertIn("lore_early", {f["rule"] for f in inspect(self.work, self.work.card("s"), body)["findings"]})
-
     def test_an_event_that_cannot_be_ordered_is_only_counted(self):
         """上限が第3話 第5節の時、「第3話」とだけ書いた出来事は、もう起きたか決められない。"""
         table = [rows(id="e", at="第3話", text="橋が落ちる"), rows(id="f", at="第2話", text="市場に雪が降る"), rows("call", id="c", at="第3話", who="甲", to="乙", say="おまえ"), rows("person", id="p", who="甲")]

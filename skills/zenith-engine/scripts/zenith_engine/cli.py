@@ -49,14 +49,14 @@ def corpus(files, work):
 
 
 # --- 作品 -------------------------------------------------------------------
-@command("new", "作品フォルダを作る", opt("folder"), opt("--title", required=True), opt("--form", choices=["novel", "game"], default="novel"),
+@command("new", "作品フォルダを作る", opt("folder"), opt("--title", required=True),
          opt("--person", choices=["first", "third", "second", "free"]), opt("--style"), opt("--length", type=int, nargs=2, metavar=("下限", "上限")),
          opt("--commercial", action="store_true", help="商用。許諾の記録が無い素材を、出稿の前に止める"),
          opt("--derivative", action="store_true", help="二次創作"))
 def new(a):
     from .store import create
-    root = create(a.folder, a.title, a.form, person=a.person, style=a.style, length=a.length,
-                  commercial=a.commercial or None, derivative=a.derivative or None, talk=a.form == "novel")
+    root = create(a.folder, a.title, person=a.person, style=a.style, length=a.length,
+                  commercial=a.commercial or None, derivative=a.derivative or None)
     return dict(root=str(root), next="canon/ は空。人物と事実の案を plan/proposals/ に置き、作者が `zenith adopt` で採用する")
 
 
@@ -187,7 +187,7 @@ def keep(a):
     return run(work, a.scene, a.picks) if a.picks else dict(scene=a.scene, 候補=[f"{r['n']}　{r['text']}　〔{r['quote']}〕" for r in grown(work, a.scene)] or "なし")
 
 
-@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["talker", "writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
+@command("ticket", "役と場面を選んで、作業票を出す", opt("role", choices=["writer", "reviser", "verifier", "reader", "architect"]), opt("scene", nargs="?"))
 def ticket(a):
     from .direct import flow, tickets
     work = work_of(a)
@@ -198,20 +198,12 @@ def ticket(a):
     return flow.make(work, a.role, a.scene)
 
 
-@command("talk", "会話の設計：検査して保存する。ファイルを省くと、いまの設計を見せる（全員の本音を含む）", opt("scene"), opt("file", nargs="?"))
-def talk(a):
-    from .direct import talk as talks
-    from .direct.flow import answers
-    work = work_of(a)
-    return talks.file(work, work.card(a.scene), answers(a.file)) if a.file else talks.show(work, work.card(a.scene))
-
-
 @command("put", "稿を足す。前の稿は消さない", opt("scene"), opt("file"))
 def put(a):
-    from .direct.extract import prose, script
+    from .direct.extract import prose
     from .store.commit import put as run
     work = work_of(a)
-    path = run(work, a.scene, (script if work.config["form"] == "game" else prose)(read_text(a.file)))
+    path = run(work, a.scene, prose(read_text(a.file)))
     return dict(check(argparse.Namespace(work=a.work, scene=a.scene, file=None, all=False, json=a.json)), draft=path.name)
 
 
@@ -320,16 +312,15 @@ def humanize(a):
     if scene:
         past = drafts(work, a.draft)
         require(past, f"{a.draft} の稿が無い")
-        source, card, game = past[-1], work.card(a.draft), work.config["form"] == "game"
+        source, card = past[-1], work.card(a.draft)
         keep = [*a.keep, *(n for who in work.people for n in work.names(who))]
     else:
         source, work, card, keep = Path(a.draft), None, None, a.keep
         require(source.is_file(), f"{a.draft}：稿のファイルが無い" + ("か、その場面が無い" if near(a) else ""))
     body = read_text(source)
-    game = game if scene else bool(re.search(r"^== \S", body, re.M))
     if not a.apply:
-        return run.ticket(body, game, read_text(a.like) if a.like else "", a.draft if scene else source.stem)
-    after, done, refused = run.apply(body, answers(a.apply), game, keep, work, card)
+        return run.ticket(body, read_text(a.like) if a.like else "", a.draft if scene else source.stem)
+    after, done, refused = run.apply(body, answers(a.apply), keep, work, card)
     if done and scene:
         saved = put(work, a.draft, after).name
     elif done:
@@ -534,26 +525,6 @@ def duel(a):
     return ballot.count(folder, a.files)
 
 
-@command("script", "台本：check 検査、ids 番号を振る、out 書き出す、read ほかの形から読む、lang 訳",
-         opt("do", choices=["check", "ids", "out", "read", "lang"]), opt("files", nargs="*", help="省くと、作品の全場面と script/ の .zs"),
-         opt("--as", dest="form", choices=["md", "csv", "xliff", "yarn", "ink", "ks", "play", "json"], help="md 読み合わせ、csv 収録、ks TyranoScript、play 試遊"),
-         opt("--who", help="この話者の分だけ（md と csv）"), opt("--lang", help="en など。訳で書き出す"), opt("--out"))
-def script(a):
-    from .script import run
-    from .store import Work, find
-    try:
-        work = Work(find(a.work or "."))
-    except ZenithError:
-        require(not a.work and a.files, "作品フォルダが見つからない。台本のファイルを渡す")
-        work = None
-    if a.do == "out":
-        require(a.form, "--as に形を書く（md csv xliff yarn ink ks play json）")
-        return run.emit(work, a.files, a.form, a.who, a.lang, a.out)
-    if a.do == "read":
-        return run.bring(work, a.files, a.out)
-    return {"check": run.check, "ids": run.ids, "lang": run.translate}[a.do](work, a.files)
-
-
 @command("trpg", "卓上ゲーム：new 設定のひな形、check 詰まる所・漏れる所・判定の書式、out 進行役の資料・配る紙・ココフォリアの駒",
          opt("do", choices=["new", "check", "out"]), opt("--out", help="省くと out/trpg"))
 def trpg(a):
@@ -614,7 +585,7 @@ def rights_(a):
     return dict(rights.summary(work), 足りない許諾=rights.missing(work))
 
 
-@command("migrate", "1.x の scene・threads・chronicle・turns・script を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
+@command("migrate", "1.x の scene・threads・chronicle・turns を作品フォルダへ移す", opt("files", nargs="+"), opt("--out", required=True))
 def migrate(a):
     from .store.migrate import convert
     return convert(a.files, a.out)

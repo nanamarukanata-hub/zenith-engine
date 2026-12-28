@@ -18,7 +18,7 @@ def run(case):
     from zenith_engine.check.arc import Arc, inspect
     from zenith_engine.store import Work, create
     with tempfile.TemporaryDirectory() as box:
-        root = create(Path(box) / "w", "見本", case["form"])
+        root = create(Path(box) / "w", "見本")
         save(root / "arc.json", case["plan"])
         return [f"{f['rule']}:{f['point']}" for f in inspect(Arc(Work(root)))["findings"]]
 

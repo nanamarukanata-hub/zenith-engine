@@ -1,6 +1,6 @@
 """手元の資料から、話者つきの台詞集を作る。話者を決められない台詞は、混ぜずに分ける。
 
-読める物：台詞集（JSONL・JSON）、表（CSV・TSV）、字幕（SRT・VTT・ASS）、台本（.zs と、`zenith script read` で読める形）、
+読める物：台詞集（JSONL・JSON）、表（CSV・TSV）、字幕（SRT・VTT・ASS）、
 「名前「台詞」」「名前：台詞」「【名前】の次の行に台詞」の書き起こし、小説の本文。
 """
 from collections import Counter
@@ -13,9 +13,6 @@ import re
 from ..base import ZenithError, read_text, require
 from ..lang.speakers import attribute
 from ..lang.text import Page
-from ..script.read import KINDS
-from ..script.read import read as convert
-from ..script.zs import actor, everything, parse
 from ..store.timeline import point
 
 ALIAS = {
@@ -137,14 +134,6 @@ def novel(raw, names):
         yield dict(row, characterId=v.who, character=names[v.who][0]) if v.sure else dict(row, hint=v.who or "")
 
 
-def play(raw, kind, name):
-    script = parse(raw if kind == ".zs" else convert(raw, kind, name)[0], name)
-    for node, row in everything(script):
-        if row["k"] == "say":
-            notes = "、".join(str(v) for v in row.get("notes", {}).values())
-            yield dict(character=actor(row).strip("?？"), text=tidy(row["text"]), source=str(row.get("id") or node["id"]), scene=str(node.get("place") or node["id"]), **({"mood": notes} if notes else {}))
-
-
 def loose(raw, names):
     """形の書いていない文章。書き起こしか、小説か。"""
     lines = [x for x in map(tidy, raw.split("\n")) if x]
@@ -178,8 +167,6 @@ def read(path, names):
         return "字幕", subtitles(raw)
     if kind in (".ass", ".ssa"):
         return "字幕", advanced(raw)
-    if kind == ".zs" or kind in KINDS:
-        return "台本", play(raw, kind, path.stem)
     return loose(raw, names)
 
 
@@ -215,13 +202,11 @@ def gather(paths, names=None, title="", scene="", at=""):
 
 def accepted(work):
     """確定稿から、話者が確かな台詞だけを集める。"""
-    from ..script.check import flat, speakers
-    from ..script.zs import parse
     out = []
     for key, card in work.cards.items():
         path = work.root / "accepted" / f"{key}.txt"
         if path.is_file():
-            voices = flat(parse(read_text(path), key), speakers(work))[2] if work.config["form"] == "game" else attribute(Page(read_text(path)), work, card["cast"])
+            voices = attribute(Page(read_text(path)), work, card["cast"])
             cast = card["cast"]
             for v in voices:
                 if v.sure:

@@ -12,10 +12,6 @@ ASIDE = "読みやすさと面白さは、採点していない"
 
 def inspect(work, card, body, styled=True):
     """1場面の稿を調べる。結果は、強い順・出る順。"""
-    if work.config["form"] == "game":
-        from ..script.check import inspect as script
-        found, chars = script(work, card, body)
-        return _report(card, found, chars, View(work, card).problems, unseen(work, card, body))
     page, view = Page(body), View(work, card)
     lexicon = Lexicon(work.words)
     voices = attribute(page, work, view.cast)

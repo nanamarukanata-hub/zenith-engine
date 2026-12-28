@@ -37,10 +37,6 @@ def put(work, key, body):
     """新しい稿を、上書きせずに足す。"""
     work.card(key)
     require(body.strip(), "稿が空")
-    if work.config["form"] == "game":
-        from ..script.check import used_ids
-        from ..script.zs import stamp
-        body, _ = stamp(body, used_ids(work, key), key)
     path = work.root / "drafts" / f"{key}.r{number(work, key) + 1}.txt"
     write_text(path, body.rstrip("\n") + "\n")
     return path

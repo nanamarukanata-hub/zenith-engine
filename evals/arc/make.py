@@ -48,7 +48,7 @@ def case(world, base, why, want=(), **edits):
         doc["rows"].pop(i - 1)
     doc.update(edits.get("top", {}))
     n = sum(c["world"] == world and bool(c["want"]) == bool(want) for c in CASES) + 1
-    CASES.append(dict(id=f"{world}-{'x' if want else 'o'}{n:02}", world=world, form=edits.get("form", "novel"), why=why, want=list(want), plan=doc))
+    CASES.append(dict(id=f"{world}-{'x' if want else 'o'}{n:02}", world=world, why=why, want=list(want), plan=doc))
 
 
 def move(a, b, base):
@@ -105,8 +105,7 @@ case("a", SIX, "山の高さが、7割の傷と決着で並ぶ", rows={14: {"for
 case("a", plan([(1, 26000, 2, "町に来る", ["tie", "commit"]), (2, 25000, 3, "町の嘘を知る", "shift"), (3, 26000, 4, "友を失う", "wound"), (4, 25000, 5, "町を出る", ["settle", "after"])]), "4部だけの粗い計画")
 case("a", plan([(1, 3000, 2, "傘を返しに行く"), (2, 3000, 2, "傘の話をする"), (3, 2000, 3, "返すのは傘ではなかった")], "short"), "短編")
 case("a", plan([([4, 1], 1500, 3, "前の件を皮肉られる"), ([4, 2], 2000, 4, "帳簿の嘘を当てる"), ([4, 3], 1000, 2, "次の客")], "episode"), "連載の1話")
-case("a", plan([(1, 800, 4, "駅で足止め"), (2, 900, 2, "選択肢"), (3, 700, 1, "見送る")], "game"), "台本", form="game")
-case("a", plan([(1, None, 2, "橋が落ちる"), (2, None, 3, "書斎を調べる"), (3, None, 1, "朝")], "table"), "卓上ゲーム", form="game")
+case("a", plan([(1, None, 2, "橋が落ちる"), (2, None, 3, "書斎を調べる"), (3, None, 1, "朝")], "table"), "卓上ゲーム")
 
 # ---- 作品 b：確かめる用
 case("b", TWELVE, "断れない事情が無い", ["arc_missing:tie"], rows={2: {"point": None, "what": "常連が、本を値切る"}})
@@ -141,7 +140,6 @@ case("b", TWELVE, "決着の後の日常を、2章に分ける", rows={12: {"cha
 case("b", TWELVE, "一部の章だけ、強さを付けた", rows={i: {"force": None} for i in (3, 6, 8, 10)})
 case("b", plan([(1, 5000, 3, "葬式の朝"), (2, 4000, 3, "弔辞を書き直す"), (3, 3000, 4, "読み上げない")], "short"), "短編。節目も割合も当てない")
 case("b", plan([([12, 1], 2500, 5, "決闘の続き"), ([12, 2], 1500, 2, "包帯")], "episode"), "連載の1話。頭に一番強い所が来る")
-case("b", plan([(1, 1200, 5, "開幕の戦い"), (2, 1500, 1, "街を歩く"), (3, 900, 2, "依頼")], "game"), "台本の1章", form="game")
 
 if __name__ == "__main__":
     (Path(__file__).parent / "cases.json").write_text(json.dumps(CASES, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

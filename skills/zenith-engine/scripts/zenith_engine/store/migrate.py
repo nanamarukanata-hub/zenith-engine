@@ -21,9 +21,7 @@ def kind(doc):
         return "chronicle"
     if {"turns", "series"} <= keys:
         return "turns"
-    if {"nodes", "start"} <= keys:
-        return "script"
-    raise ZenithError("1.x の scene・threads・chronicle・turns・script のどれでもない")
+    raise ZenithError("1.x の scene・threads・chronicle・turns のどれでもない")
 
 
 def convert(files, out):
@@ -36,11 +34,10 @@ def convert(files, out):
     require("scene" in docs, "scene.json が要る（人物・事実・場面のもと）")
     scene = docs["scene"][1]
     branch = scene["branch"] if scene["branch"] != "main" else None
-    config = dict(style=scene["style"], length=None if "script" in docs else scene["length"], clocks=scene["scope"] or None, strict=scene.get("strict", True),
+    config = dict(style=scene["style"], length=scene["length"], clocks=scene["scope"] or None, strict=scene.get("strict", True),
                   start_after=scene["confirmed"] or None,
                   branches={branch: {"from": "main", "at": [0, 0]}} if branch else None, branch=branch or "main",
-                  person="first" if "一人称" in scene["style"] else "third",
-                  form="game" if "script" in docs else "novel")
+                  person="first" if "一人称" in scene["style"] else "third")
     root = create(out, scene["series"], **config)
     moved, notes = [], []
     people = {who: {"name": p["name"], "calls": p.get("address", {}), "voice": p["voice"], "want": p["aim"], "limit": p["boundary"],
@@ -111,11 +108,5 @@ def convert(files, out):
                 used = sorted({pick(s) for s in t["slots"] if pick(s)})
                 work.journal.add("import", t["id"], at=[t["episode"], 100 + i], branch=work.branch, changes=[{"use": used}] if used else [])
         moved.append("turns")
-    if "script" in docs:
-        from ..script import from_v1, write
-        from .commit import put
-        path = put(Work(root), card["id"], write(from_v1(docs["script"][1], {k: p["name"] for k, p in people.items()}, card["id"])))
-        notes.append(f"台本は、場面 {card['id']} の稿 {path.name} にした。台詞には固定の番号を振った")
-        moved.append("script")
     require(Work(root).cards, "場面カードを移せなかった")
     return dict(root=str(root), moved=moved, scene=card["id"], notes=notes)

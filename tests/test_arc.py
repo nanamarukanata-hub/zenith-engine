@@ -30,10 +30,10 @@ OPEN = {"b-x10"}
 
 
 class Base(unittest.TestCase):
-    def work(self, plan=None, form="novel"):
+    def work(self, plan=None):
         box = tempfile.TemporaryDirectory()
         self.addCleanup(box.cleanup)
-        root = create(Path(box.name) / "w", "見本", form)
+        root = create(Path(box.name) / "w", "見本")
         if plan:
             save(root / "arc.json", plan)
         return Work(root)
@@ -65,8 +65,6 @@ class Cases(Base):
                              (dict(rows=[dict(at=1, what="a", force=11)]), "1〜10"), (dict(rows=[dict(at=1, what="a", why="")]), "why"), (dict(extra=1), "extra")):
             with self.subTest(change), self.assertRaisesRegex(ZenithError, word):
                 Arc(self.work(dict(BOOK, **change)))
-        with self.assertRaisesRegex(ZenithError, "台本の作品"):
-            Arc(self.work(BOOK, "game"))
 
 
 class Places(Base):

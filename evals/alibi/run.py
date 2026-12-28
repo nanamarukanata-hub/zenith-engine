@@ -57,26 +57,22 @@ def settle(work, card):
             work.journal.add("import", c["id"], at=list(place(c["at"])), time=c.get("time"), branch=work.branch, changes=changes(c))
 
 
-def draft(lines, work, game, scene):
+def draft(lines, work):
     name = lambda w: work.name(w)  # noqa: E731
-    if game:
-        return f"== {scene}\n" + "\n".join(f"{name(w)}「{x}」" if w else x for w, x in lines) + "\n部屋を出る。\n=> END 終わり\n"
     return "\n".join(f"「{x}」と、{name(w)}は言った。" if w else "　" + x for w, x in lines) + "\n　部屋を出た。\n"
 
 
-def run(case, worlds, game, old):
+def run(case, worlds, old):
     """→ 鳴った規則の並び"""
     from zenith_engine.check import gap, inspect
     from zenith_engine.store.view import View
     files = edited(worlds[case["world"]], case["edits"])
-    if game:
-        files["zenith.json"]["form"] = "game"
     with tempfile.TemporaryDirectory() as box:
         work = build(files, Path(box), old)
         if "lines" in case:
             card = work.card(case["scene"])
             settle(work, card)
-            return [f["rule"] for f in inspect(work, card, draft(case["lines"], work, game, case["scene"]))["findings"] if f["rule"] in WATCH]
+            return [f["rule"] for f in inspect(work, card, draft(case["lines"], work))["findings"] if f["rule"] in WATCH]
         if old:
             return [f["rule"] for f in gap.chart(work)["findings"] if f["rule"] in WATCH] + [p["rule"] for c in work.cards.values() for p in View(work, c, gap.planned(work, c["at"])).problems]
         from zenith_engine.check import alibi
@@ -94,21 +90,18 @@ def main():
     old = not (Path(a.engine) / "zenith_engine/store/hours.py").is_file()
     out = {}
     for world in "ab" if a.hold else "a":
-        for game in (False, True):
-            cases = [c for c in doc["cases"] if c["world"] == world and ("lines" in c or not game)]
-            for kind, mine in (("設計図", [c for c in cases if "lines" not in c]), ("本文", [c for c in cases if "lines" in c])):
-                if not mine:
-                    continue
-                hit = n = wrong = clean = 0
-                for c in mine:
-                    rules = run(c, doc["worlds"], game, old)
-                    ok = c["want"] in rules if c["want"] else not rules
-                    n, clean, hit, wrong = n + bool(c["want"]), clean + (not c["want"]), hit + (bool(c["want"]) and ok), wrong + (not c["want"] and not ok)
-                    if not ok and not a.quiet:
-                        print(f"  {'見逃し' if c['want'] else '誤報　'} {c['id']}{' 台本' if game else ''}  {c['want'] or ''} {rules} {c['why']} {c.get('lines', '')}")
-                name = f"{'調整用' if world == 'a' else '確認用'} {'台本の' if game else ''}{kind}"
-                out[name] = [hit, n, wrong, clean]
-                print(f"{name:<12} 検出 {hit}/{n}  正しい物での誤報 {wrong}/{clean}")
+        cases = [c for c in doc["cases"] if c["world"] == world]
+        for kind, mine in (("設計図", [c for c in cases if "lines" not in c]), ("本文", [c for c in cases if "lines" in c])):
+            hit = n = wrong = clean = 0
+            for c in mine:
+                rules = run(c, doc["worlds"], old)
+                ok = c["want"] in rules if c["want"] else not rules
+                n, clean, hit, wrong = n + bool(c["want"]), clean + (not c["want"]), hit + (bool(c["want"]) and ok), wrong + (not c["want"] and not ok)
+                if not ok and not a.quiet:
+                    print(f"  {'見逃し' if c['want'] else '誤報　'} {c['id']}  {c['want'] or ''} {rules} {c['why']} {c.get('lines', '')}")
+            name = f"{'調整用' if world == 'a' else '確認用'} {kind}"
+            out[name] = [hit, n, wrong, clean]
+            print(f"{name:<12} 検出 {hit}/{n}  正しい物での誤報 {wrong}/{clean}")
     return out
 
 

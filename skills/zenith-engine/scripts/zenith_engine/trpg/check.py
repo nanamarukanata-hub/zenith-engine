@@ -1,6 +1,6 @@
 """卓の設定の検査。詰まる所、漏れる所、食い違い、駒と判定の書式。
 
-移動・証言・数の検査は、小説と台本で使うものと同じ（check/alibi.py、check/world.py）。
+移動・証言・数の検査は、小説で使うものと同じ（check/alibi.py、check/world.py）。
 """
 import re
 

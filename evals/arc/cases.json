@@ -2,7 +2,6 @@
  {
   "id": "a-x01",
   "world": "a",
-  "form": "novel",
   "why": "断れない事情が無い",
   "want": [
    "arc_missing:tie"
@@ -81,7 +80,6 @@
  {
   "id": "a-x02",
   "world": "a",
-  "form": "novel",
   "why": "自分で選ぶ所が無い",
   "want": [
    "arc_missing:commit"
@@ -160,7 +158,6 @@
  {
   "id": "a-x03",
   "world": "a",
-  "form": "novel",
   "why": "中盤で、目的の意味が変わらない",
   "want": [
    "arc_missing:shift"
@@ -341,7 +338,6 @@
  {
   "id": "a-x04",
   "world": "a",
-  "form": "novel",
   "why": "主人公の誤りが、誰も傷つけない",
   "want": [
    "arc_missing:wound"
@@ -420,7 +416,6 @@
  {
   "id": "a-x05",
   "world": "a",
-  "form": "novel",
   "why": "決着が書いていない",
   "want": [
    "arc_missing:settle"
@@ -601,7 +596,6 @@
  {
   "id": "a-x06",
   "world": "a",
-  "form": "novel",
   "why": "代償の見える日常が無く、決着で終わる",
   "want": [
    "arc_missing:after"
@@ -674,7 +668,6 @@
  {
   "id": "a-x07",
   "world": "a",
-  "form": "novel",
   "why": "断れない事情が、全体の3割まで来ない",
   "want": [
    "arc_place:tie"
@@ -759,7 +752,6 @@
  {
   "id": "a-x08",
   "world": "a",
-  "form": "novel",
   "why": "戻れなくなるのが、半分を過ぎてから",
   "want": [
    "arc_place:commit"
@@ -839,7 +831,6 @@
  {
   "id": "a-x09",
   "world": "a",
-  "form": "novel",
   "why": "目的の意味が、2割で変わる",
   "want": [
    "arc_place:shift"
@@ -921,7 +912,6 @@
  {
   "id": "a-x10",
   "world": "a",
-  "form": "novel",
   "why": "目的の意味が変わるのが、7割過ぎ",
   "want": [
    "arc_place:shift"
@@ -1103,7 +1093,6 @@
  {
   "id": "a-x11",
   "world": "a",
-  "form": "novel",
   "why": "誤りが傷つけるのが、4割の所",
   "want": [
    "arc_place:wound"
@@ -1285,7 +1274,6 @@
  {
   "id": "a-x12",
   "world": "a",
-  "form": "novel",
   "why": "決着が、6割で付いてしまう",
   "want": [
    "arc_place:settle"
@@ -1467,7 +1455,6 @@
  {
   "id": "a-x13",
   "world": "a",
-  "form": "novel",
   "why": "決着の後の日常が、7割から始まる",
   "want": [
    "arc_place:after"
@@ -1547,7 +1534,6 @@
  {
   "id": "a-x14",
   "world": "a",
-  "form": "novel",
   "why": "序盤の字数がふくらみ、事情も選択も遅れる",
   "want": [
    "arc_place:tie",
@@ -1628,7 +1614,6 @@
  {
   "id": "a-x15",
   "world": "a",
-  "form": "novel",
   "why": "終盤の字数が足りず、傷も決着も最後に押し込まれる",
   "want": [
    "arc_place:wound",
@@ -1709,7 +1694,6 @@
  {
   "id": "a-x16",
   "world": "a",
-  "form": "novel",
   "why": "一番強い所が、2章にある",
   "want": [
    "arc_peak:peak"
@@ -1789,7 +1773,6 @@
  {
   "id": "a-x17",
   "world": "a",
-  "form": "novel",
   "why": "決着が、中盤の山より低い",
   "want": [
    "arc_peak:peak"
@@ -1869,7 +1852,6 @@
  {
   "id": "a-x18",
   "world": "a",
-  "form": "novel",
   "why": "前半の山と、同じ高さまでしか行かない",
   "want": [
    "arc_peak:peak"
@@ -2051,7 +2033,6 @@
  {
   "id": "a-x19",
   "world": "a",
-  "form": "novel",
   "why": "決着より、前の追い出しのほうが強い",
   "want": [
    "arc_peak:peak"
@@ -2131,7 +2112,6 @@
  {
   "id": "a-x20",
   "world": "a",
-  "form": "novel",
   "why": "強さ4が、4章続く",
   "want": [
    "arc_flat:5"
@@ -2211,7 +2191,6 @@
  {
   "id": "a-x21",
   "world": "a",
-  "form": "novel",
   "why": "中盤の3場面が、どれも2",
   "want": [
    "arc_flat:10"
@@ -2393,7 +2372,6 @@
  {
   "id": "a-x22",
   "world": "a",
-  "form": "novel",
   "why": "静かな所が、4場面続く",
   "want": [
    "arc_flat:6"
@@ -2576,7 +2554,6 @@
  {
   "id": "a-x23",
   "world": "a",
-  "form": "novel",
   "why": "理由は書いたが、別の節目の理由だった",
   "want": [
    "arc_missing:wound"
@@ -2658,7 +2635,6 @@
  {
   "id": "a-x24",
   "world": "a",
-  "form": "novel",
   "why": "節目が1つも書いていない",
   "want": [
    "arc_missing:tie",
@@ -2737,7 +2713,6 @@
  {
   "id": "a-x25",
   "world": "a",
-  "form": "novel",
   "why": "選択の後で、断れない事情が来る",
   "want": [
    "arc_order:commit"
@@ -2919,7 +2894,6 @@
  {
   "id": "a-o01",
   "world": "a",
-  "form": "novel",
   "why": "10章",
   "want": [],
   "plan": {
@@ -2997,7 +2971,6 @@
  {
   "id": "a-o02",
   "world": "a",
-  "form": "novel",
   "why": "18場面",
   "want": [],
   "plan": {
@@ -3177,7 +3150,6 @@
  {
   "id": "a-o03",
   "world": "a",
-  "form": "novel",
   "why": "戻れなくなった所から始める。理由あり",
   "want": [],
   "plan": {
@@ -3256,7 +3228,6 @@
  {
   "id": "a-o04",
   "world": "a",
-  "form": "novel",
   "why": "中盤で意味を変えない。理由あり",
   "want": [],
   "plan": {
@@ -3336,7 +3307,6 @@
  {
   "id": "a-o05",
   "world": "a",
-  "form": "novel",
   "why": "決着で切る。日常は描かない。理由あり",
   "want": [],
   "plan": {
@@ -3410,7 +3380,6 @@
  {
   "id": "a-o06",
   "world": "a",
-  "form": "novel",
   "why": "静かな5場面を、わざと続ける。理由あり",
   "want": [],
   "plan": {
@@ -3591,7 +3560,6 @@
  {
   "id": "a-o07",
   "world": "a",
-  "form": "novel",
   "why": "山を下げていく。理由あり",
   "want": [],
   "plan": {
@@ -3672,7 +3640,6 @@
  {
   "id": "a-o08",
   "world": "a",
-  "form": "novel",
   "why": "事情と選択が、同じ章にある",
   "want": [],
   "plan": {
@@ -3752,7 +3719,6 @@
  {
   "id": "a-o09",
   "world": "a",
-  "form": "novel",
   "why": "強さを付けていない",
   "want": [],
   "plan": {
@@ -3820,7 +3786,6 @@
  {
   "id": "a-o10",
   "world": "a",
-  "form": "novel",
   "why": "字数を決めていない",
   "want": [],
   "plan": {
@@ -3888,7 +3853,6 @@
  {
   "id": "a-o11",
   "world": "a",
-  "form": "novel",
   "why": "同じ強さが2つ並ぶ",
   "want": [],
   "plan": {
@@ -3966,7 +3930,6 @@
  {
   "id": "a-o12",
   "world": "a",
-  "form": "novel",
   "why": "全体に静かだが、少しずつ上がる",
   "want": [],
   "plan": {
@@ -4044,7 +4007,6 @@
  {
   "id": "a-o13",
   "world": "a",
-  "form": "novel",
   "why": "偽の答えと本当の答えで、意味が2度変わる",
   "want": [],
   "plan": {
@@ -4225,7 +4187,6 @@
  {
   "id": "a-o14",
   "world": "a",
-  "form": "novel",
   "why": "山の高さが、7割の傷と決着で並ぶ",
   "want": [],
   "plan": {
@@ -4405,7 +4366,6 @@
  {
   "id": "a-o15",
   "world": "a",
-  "form": "novel",
   "why": "4部だけの粗い計画",
   "want": [],
   "plan": {
@@ -4451,7 +4411,6 @@
  {
   "id": "a-o16",
   "world": "a",
-  "form": "novel",
   "why": "短編",
   "want": [],
   "plan": {
@@ -4481,7 +4440,6 @@
  {
   "id": "a-o17",
   "world": "a",
-  "form": "novel",
   "why": "連載の1話",
   "want": [],
   "plan": {
@@ -4520,37 +4478,6 @@
  {
   "id": "a-o18",
   "world": "a",
-  "form": "game",
-  "why": "台本",
-  "want": [],
-  "plan": {
-   "kind": "game",
-   "rows": [
-    {
-     "at": 1,
-     "chars": 800,
-     "force": 4,
-     "what": "駅で足止め"
-    },
-    {
-     "at": 2,
-     "chars": 900,
-     "force": 2,
-     "what": "選択肢"
-    },
-    {
-     "at": 3,
-     "chars": 700,
-     "force": 1,
-     "what": "見送る"
-    }
-   ]
-  }
- },
- {
-  "id": "a-o19",
-  "world": "a",
-  "form": "game",
   "why": "卓上ゲーム",
   "want": [],
   "plan": {
@@ -4577,7 +4504,6 @@
  {
   "id": "b-x01",
   "world": "b",
-  "form": "novel",
   "why": "断れない事情が無い",
   "want": [
    "arc_missing:tie"
@@ -4668,7 +4594,6 @@
  {
   "id": "b-x02",
   "world": "b",
-  "form": "novel",
   "why": "自分で選ぶ所が無い",
   "want": [
    "arc_missing:commit"
@@ -4729,7 +4654,6 @@
  {
   "id": "b-x03",
   "world": "b",
-  "form": "novel",
   "why": "意味の変わる事実が無い",
   "want": [
    "arc_missing:shift"
@@ -4790,7 +4714,6 @@
  {
   "id": "b-x04",
   "world": "b",
-  "form": "novel",
   "why": "誤りの代金を、払っていない",
   "want": [
    "arc_missing:wound"
@@ -4881,7 +4804,6 @@
  {
   "id": "b-x05",
   "world": "b",
-  "form": "novel",
   "why": "決着が無い",
   "want": [
    "arc_missing:settle"
@@ -4972,7 +4894,6 @@
  {
   "id": "b-x06",
   "world": "b",
-  "form": "novel",
   "why": "その後が無い",
   "want": [
    "arc_missing:after"
@@ -5027,7 +4948,6 @@
  {
   "id": "b-x07",
   "world": "b",
-  "form": "novel",
   "why": "事情が、5章まで来ない",
   "want": [
    "arc_place:tie"
@@ -5119,7 +5039,6 @@
  {
   "id": "b-x08",
   "world": "b",
-  "form": "novel",
   "why": "戻れなくなるのが、6章",
   "want": [
    "arc_place:commit"
@@ -5211,7 +5130,6 @@
  {
   "id": "b-x09",
   "world": "b",
-  "form": "novel",
   "why": "意味が変わるのが、3章",
   "want": [
    "arc_place:shift"
@@ -5303,7 +5221,6 @@
  {
   "id": "b-x10",
   "world": "b",
-  "form": "novel",
   "why": "意味が変わるのが、長い章で1つ遅い",
   "want": [
    "arc_place:shift"
@@ -5367,7 +5284,6 @@
  {
   "id": "b-x11",
   "world": "b",
-  "form": "novel",
   "why": "誤りが傷つけるのが、6章",
   "want": [
    "arc_place:wound"
@@ -5459,7 +5375,6 @@
  {
   "id": "b-x12",
   "world": "b",
-  "form": "novel",
   "why": "決着が8章で付き、4章ぶん余る",
   "want": [
    "arc_place:settle"
@@ -5551,7 +5466,6 @@
  {
   "id": "b-x13",
   "world": "b",
-  "form": "novel",
   "why": "中盤の章が倍になり、傷が9割へずれる",
   "want": [
    "arc_place:wound"
@@ -5643,7 +5557,6 @@
  {
   "id": "b-x14",
   "world": "b",
-  "form": "novel",
   "why": "選んだ後で、断れない事情が来る",
   "want": [
    "arc_order:commit"
@@ -5705,7 +5618,6 @@
  {
   "id": "b-x15",
   "world": "b",
-  "form": "novel",
   "why": "一番強いのが、1章の夢",
   "want": [
    "arc_peak:peak"
@@ -5767,7 +5679,6 @@
  {
   "id": "b-x16",
   "world": "b",
-  "form": "novel",
   "why": "4章の売り立てと、決着が同じ強さ",
   "want": [
    "arc_peak:peak"
@@ -5859,7 +5770,6 @@
  {
   "id": "b-x17",
   "world": "b",
-  "form": "novel",
   "why": "決着が、中盤の発見より弱い",
   "want": [
    "arc_peak:peak"
@@ -5951,7 +5861,6 @@
  {
   "id": "b-x18",
   "world": "b",
-  "form": "novel",
   "why": "強さ3が、3章続く",
   "want": [
    "arc_flat:5"
@@ -6043,7 +5952,6 @@
  {
   "id": "b-x19",
   "world": "b",
-  "form": "novel",
   "why": "終わりの前に、同じ強さが3つ",
   "want": [
    "arc_flat:8"
@@ -6135,7 +6043,6 @@
  {
   "id": "b-x20",
   "world": "b",
-  "form": "novel",
   "why": "山の理由は書いたが、節目が抜けている",
   "want": [
    "arc_missing:settle"
@@ -6229,7 +6136,6 @@
  {
   "id": "b-o01",
   "world": "b",
-  "form": "novel",
   "why": "12章",
   "want": [],
   "plan": {
@@ -6319,7 +6225,6 @@
  {
   "id": "b-o02",
   "world": "b",
-  "form": "novel",
   "why": "長い7章",
   "want": [],
   "plan": {
@@ -6379,7 +6284,6 @@
  {
   "id": "b-o03",
   "world": "b",
-  "form": "novel",
   "why": "事情を描かずに始める。理由あり",
   "want": [],
   "plan": {
@@ -6441,7 +6345,6 @@
  {
   "id": "b-o04",
   "world": "b",
-  "form": "novel",
   "why": "決着を早め、長い余韻を取る。理由あり",
   "want": [],
   "plan": {
@@ -6533,7 +6436,6 @@
  {
   "id": "b-o05",
   "world": "b",
-  "form": "novel",
   "why": "強さ2の章を続ける。理由あり",
   "want": [],
   "plan": {
@@ -6624,7 +6526,6 @@
  {
   "id": "b-o06",
   "world": "b",
-  "form": "novel",
   "why": "章の長さが少しずつ違う",
   "want": [],
   "plan": {
@@ -6684,7 +6585,6 @@
  {
   "id": "b-o07",
   "world": "b",
-  "form": "novel",
   "why": "傷と空の棚を、1つの章にまとめる",
   "want": [],
   "plan": {
@@ -6768,7 +6668,6 @@
  {
   "id": "b-o08",
   "world": "b",
-  "form": "novel",
   "why": "決着の後の日常を、2章に分ける",
   "want": [],
   "plan": {
@@ -6859,7 +6758,6 @@
  {
   "id": "b-o09",
   "world": "b",
-  "form": "novel",
   "why": "一部の章だけ、強さを付けた",
   "want": [],
   "plan": {
@@ -6945,7 +6843,6 @@
  {
   "id": "b-o10",
   "world": "b",
-  "form": "novel",
   "why": "短編。節目も割合も当てない",
   "want": [],
   "plan": {
@@ -6975,7 +6872,6 @@
  {
   "id": "b-o11",
   "world": "b",
-  "form": "novel",
   "why": "連載の1話。頭に一番強い所が来る",
   "want": [],
   "plan": {
@@ -6998,36 +6894,6 @@
      "chars": 1500,
      "force": 2,
      "what": "包帯"
-    }
-   ]
-  }
- },
- {
-  "id": "b-o12",
-  "world": "b",
-  "form": "game",
-  "why": "台本の1章",
-  "want": [],
-  "plan": {
-   "kind": "game",
-   "rows": [
-    {
-     "at": 1,
-     "chars": 1200,
-     "force": 5,
-     "what": "開幕の戦い"
-    },
-    {
-     "at": 2,
-     "chars": 1500,
-     "force": 1,
-     "what": "街を歩く"
-    },
-    {
-     "at": 3,
-     "chars": 900,
-     "force": 2,
-     "what": "依頼"
     }
    ]
   }

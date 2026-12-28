@@ -10,8 +10,8 @@ from ..base import ZenithError, read_text, require, save, write_text
 from ..check import claims
 from ..store import Work
 from ..store.commit import drafts, number, put
-from . import flow, talk
-from .extract import document, prose, script
+from . import flow
+from .extract import document, prose
 
 NAME = re.compile(r"(?P<scene>[A-Za-z0-9_-]+)\.r(?P<n>\d+)\.(?P<role>[a-z]+)\.md")
 
@@ -36,9 +36,7 @@ def store(work, move, raw):
     """返事を、役に応じた場所へ保存する。確定と採用はしない。"""
     role, key = move["role"], move.get("scene")
     if role == "writer":
-        return dict(draft=put(work, key, (script if work.config["form"] == "game" else prose)(raw)).name)
-    if role == "talker":
-        return talk.file(work, work.card(key), document(raw))
+        return dict(draft=put(work, key, prose(raw)).name)
     if role == "reviser":
         return flow.patch(work, key, document(raw))
     if role == "verifier":

@@ -1,6 +1,6 @@
 """採点役（開発用。1組につき、実モデルを2回呼ぶ）。勝ち負けは本人の選択で決め、ここの結果は参考にする。
 
-    python3 evals/duel/judge.py round 出力.json [課題 …]    4課題の稿に順位を付ける
+    python3 evals/duel/judge.py round 出力.json [課題 …]    課題の稿に順位を付ける
     python3 evals/duel/judge.py flaws 出力.json             傷を1つ付けた稿を、下に置けるか
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +16,7 @@ from zenith_engine.judge import duel  # noqa: E402
 from zenith_engine.store import Work  # noqa: E402
 
 MODEL, EFFORT = "opus", "medium"
-ARMS = ("engine", "notalk", "plain", "old")
+ARMS = ("engine", "plain", "old")
 
 
 def rank(key, ask, drafts, raw):

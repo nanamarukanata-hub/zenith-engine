@@ -38,14 +38,14 @@ TWIN = [("父", "娘息子"), ("母", "娘息子"), ("娘", "父母"), ("息子"
 SAYING = re.compile(r"(?:持ち出|告げ|言い渡|言い返|打ち明け|話|伝え|語|挙げ|口にす|読み上げ|訊|聞|尋ね|問|頼|言)[ぁ-ん]*[。]?$")
 
 
-def beats(page, view, script=False):
-    """行動の語が、必要な順に、実際に行われた形で出ているか。台本の順と終点は、道ごとに script/check.py が見る。"""
+def beats(page, view):
+    """行動の語が、必要な順に、実際に行われた形で出ているか。"""
     body, found, done = page.body, [], {}
     for b in view.card["beats"]:
         mark = b.get("mark")
         if not mark:
             continue
-        floor = -1 if script else max((done[a] for a in b.get("after", []) if a in done), default=-1)
+        floor = max((done[a] for a in b.get("after", []) if a in done), default=-1)
         spots, verb = [], re.search(r"([一-龠々]+)[ぁ-ん]*[。]?$", b["do"])
         # 「矢」のような名詞だけの印は、「矢では減らない」のように、同じ文の打ち消しが別の事のことがある。「船笛は鳴らなかった」は、その行動の打ち消し。
         noun = re.fullmatch(r"[^ぁ-ん]+", mark) and not re.fullmatch(r".*[書読打切撃射]", mark)
@@ -89,7 +89,7 @@ def beats(page, view, script=False):
         at = body.rfind(mark)
         if at < 0:
             found.append(make("stop_missing", None, "", mark))
-        elif not script:
+        else:
             first = body.find(mark, max(done.values(), default=0))
             s = page.at(first if first >= 0 else at)
             rest = [x for x in page.sentences if s and x.start >= s.end]
@@ -331,7 +331,7 @@ def world(page, view, lexicon, voices=()):
     return found
 
 
-def brief(page, person=None, length=None, avoid=(), size=None):
+def brief(page, person=None, length=None, avoid=()):
     """依頼の、数えられる条件。台詞の一人称は、語り手の人称に数えない。"""
     found, told = [], page.of("tell")
     speaking = [(p, m) for p in told for m in re.finditer(rf"(?<![一-龠々ァ-ヶ])({SELF})(?=たち|[はがのをにもとへ、])", p.text)]
@@ -346,7 +346,7 @@ def brief(page, person=None, length=None, avoid=(), size=None):
                 break
     if person == "first" and told and not speaking:
         found.append(make("person", None, "", "一人称の指定。地の文に一人称が無い"))
-    size = len(page.body.strip()) if size is None else size
+    size = len(page.body.strip())
     if length and not length[0] <= size <= length[1]:
         near = length[0] * 0.9 <= size <= length[1] * 1.1
         found.append(make("length", None, "", f"{size}字。指定は {length[0]}〜{length[1]}字", "warn" if near else "error"))
@@ -358,10 +358,9 @@ def brief(page, person=None, length=None, avoid=(), size=None):
     return found
 
 
-def check(page, view, voices=None, lexicon=None, size=None):
-    """size を渡すと台本として見る。分岐では、書いてある順と起きる順が違うため。"""
+def check(page, view, voices=None, lexicon=None):
     lexicon = lexicon or Lexicon(view.work.words)
     voices = attribute(page, view.work, view.cast) if voices is None else voices
     config, card = view.work.config, view.card
-    return [*beats(page, view, size is not None), *people(page, view, voices), *world(page, view, lexicon, voices),
-            *brief(page, card.get("person", config.get("person")), card.get("length", config.get("length")), card.get("avoid", []), size)]
+    return [*beats(page, view), *people(page, view, voices), *world(page, view, lexicon, voices),
+            *brief(page, card.get("person", config.get("person")), card.get("length", config.get("length")), card.get("avoid", []))]

@@ -4,7 +4,6 @@
 台詞、人の名、数、時、終わり方が変わった直しは捨てる。良い稿を痩せさせるのが、いちばんの失敗なので。
 """
 from collections import Counter
-import copy
 import re
 
 from ..base import ZenithError, require, section
@@ -26,30 +25,12 @@ BARE = re.compile(r"[〇一二三四五六七八九十百千]{2,}|[0-9０-９]+|
 ENOUGH = re.compile(r"十分(?=[だにな])")      # 「十分だった」は、10分ではない
 DENY = re.compile(r"な(?:い|かっ|く|けれ)|(?<=[らかがさたなばまわしきちびみりえけせてねべめれ])(?:ず|ぬ)(?=[、。に])|ません")
 TURN = re.compile(r"(?:では|じゃ|でも|だけで)な(?:い|く|かっ)")
-FREE = ("tell", "stage")            # 台本で、文章を直してよい行
 
 
-def people(body, keep=(), game=False):
-    """本文に出る人の名。呼び名の付く語、人の動作の主として2回以上出る語、台本の話者。keep は、必ず守る語。"""
-    from ..script.zs import actor, everything
-    found = {actor(r) for _, r in everything(script_of(body)) if r["k"] == "say"} if game else set()
-    found |= {m[1] for m in TITLED.finditer(body)} | {m[1] for m in ACTOR.finditer(body) if body.count(m[1]) > 1}
+def people(body, keep=()):
+    """本文に出る人の名。呼び名の付く語、人の動作の主として2回以上出る語。keep は、必ず守る語。"""
+    found = {m[1] for m in TITLED.finditer(body)} | {m[1] for m in ACTOR.finditer(body) if body.count(m[1]) > 1}
     return {w for w in found - COMMON if w} | {w for w in keep if w in body}
-
-
-def script_of(body):
-    from ..script.zs import parse
-    return parse(body)
-
-
-def frame(body):
-    """台本のうち、変えてはいけない所だけの形。"""
-    from ..script.zs import bare, everything
-    script = copy.deepcopy(script_of(body))
-    for _, row in everything(script):
-        if row["k"] in FREE:
-            row["text"] = "（）" if row["text"].startswith(("（", "(")) else "□"
-    return bare(script)
 
 
 def spoken(page):
@@ -92,25 +73,19 @@ def ending(old, new):
     return bool(b) and any(b[-1] == x for x in a[-3:])
 
 
-def guard(body, after, old, new, names, game=False):
+def guard(body, after, old, new, names):
     """直しが壊した物。body・after は全文、old・new は直した所だけ。無ければ空。"""
     bad = []
-    if game:
-        try:
-            if frame(body) != frame(after):
-                bad.append("台詞、選択肢、番号、記法のどれかが変わった")
-        except ZenithError as error:
-            return [f"台本として読めない：{error}"]
-    elif spoken(Page(body)) != spoken(Page(after)):
+    if spoken(Page(body)) != spoken(Page(after)):
         bad.append("台詞か心の声が変わった")
     here, there = {w for w in names if w in old}, {w for w in names if w in new}
     strange = {m[0] for m in KATA.finditer(new) if m[0] not in body} | ({m[1] for m in TITLED.finditer(new) if m[1] not in body} - COMMON)
     if here != there or strange:
         bad.append("名前か新しい語：" + differ(here, there | strange))
-    a, b = (old, new) if game else (told(old), told(new))
+    a, b = told(old), told(new)
     if counts(a) != counts(b):
         bad.append("数：" + differ(counts(a), counts(b)))
-    if not game and body.rstrip().endswith(old.rstrip()):
+    if body.rstrip().endswith(old.rstrip()):
         a, b = summed(a), summed(b)
     if Counter(WHEN.findall(a)) != Counter(WHEN.findall(b)):
         bad.append("時：" + differ(Counter(WHEN.findall(a)), Counter(WHEN.findall(b))))
@@ -120,17 +95,17 @@ def guard(body, after, old, new, names, game=False):
         bad.append(f"書き足している（{length(old)}字→{length(new)}字）")
     if length(old) - length(new) > max(SMALL, length(old) * SHARE):
         bad.append(f"長さが変わりすぎ（{length(old)}字→{length(new)}字）")
-    if not game and not ending(body, after):
+    if not ending(body, after):
         bad.append("終わり方が変わった")
     return bad
 
 
-def alarms(body, game, work=None, card=None):
+def alarms(body, work=None, card=None):
     """警告と誤りの数。直した後に増えていれば、新しい型を持ち込んでいる。"""
     if work:
         from ..check import inspect
         return Counter(f["rule"] for f in inspect(work, card, body)["findings"] if f["severity"] != "note")
-    return Counter() if game else Counter(f["rule"] for f in style.check(Page(body)))
+    return Counter(f["rule"] for f in style.check(Page(body)))
 
 
 def span(page, row, last):
@@ -143,11 +118,11 @@ def span(page, row, last):
     return line, to, rows[line][0], rows[to][1]
 
 
-def apply(body, doc, game=False, keep=(), work=None, card=None):
+def apply(body, doc, keep=(), work=None, card=None):
     """直しを、下から1つずつ当てる。→ (直した本文, 当てた直し, 捨てた直し)"""
     require(isinstance(doc, dict) and isinstance(doc.get("patches"), list) and all(isinstance(r, dict) for r in doc["patches"]), "直しは {\"patches\": […]} の形。直す所が無ければ空の一覧")
-    names, first, done, refused, last = people(body, keep, game), body, [], [], float("inf")
-    was = alarms(body, game, work, card)
+    names, first, done, refused, last = people(body, keep), body, [], [], float("inf")
+    was = alarms(body, work, card)
     for row in sorted(doc["patches"], key=lambda r: -r["line"] if isinstance(r.get("line"), int) else 0):
         try:
             line, to, a, b = span(Page(body), row, last)
@@ -155,14 +130,12 @@ def apply(body, doc, game=False, keep=(), work=None, card=None):
             refused.append(dict(line=row.get("line"), why=[str(error)]))
             continue
         old, new = body[a:b], row["text"].strip("\n")
-        if game and "\n" not in old and "\n" not in new and new:
-            new = patches.same_place(old, new)
         # 段落ごと消す時は、残った空行も詰める。
         after = body[:a] + new + body[b:] if new.strip() else (body[:a].rstrip("\n") + body[b:] if a else body[b:].lstrip("\n"))
-        bad, now = guard(body, after, old, new, names, game) if new != old else ["前と同じ"], was
+        bad, now = guard(body, after, old, new, names) if new != old else ["前と同じ"], was
         if not bad:
             try:
-                now = alarms(after, game, work, card)
+                now = alarms(after, work, card)
                 bad = [f"新しい指摘が増えた：{style.make(r)['title']}" for r in sorted(now - was)]
                 bad += [f"正本に無い語：{w}" for w in (patches.novelty(work, body, new) if work else [])]
             except ZenithError as error:
@@ -179,17 +152,15 @@ def apply(body, doc, game=False, keep=(), work=None, card=None):
     return body, done[::-1], refused[::-1]
 
 
-def ticket(body, game=False, like="", title=""):
+def ticket(body, like="", title=""):
     """直す役への作業票。これ1枚で足りる。"""
     page = Page(body)
-    found = [] if game else [f for f in style.check(page) if f["at"] is not None and f["rule"] in style.TASTE]
+    found = [f for f in style.check(page) if f["at"] is not None and f["rule"] in style.TASTE]
     out = [f"# 人が書いた文章に戻す{'：' + title if title else ''}", "",
            f"あなたは、この稿の文章だけを直す編集者です。話、台詞、書いた人の声は変えません。{FENCE}",
            "", "## 守る物。破った直しは、機械が捨てる", "", section("humanize", "守る物"),
            f"- 減らしてよいのは、1か所で3割（短い段落は{SMALL}字）まで、全体で1割まで。書き足しは、つなぎの言葉だけ。",
            "", "## 直し方", "", section("humanize", "直し方"), "", "## 直す型", "", section("humanize", "直す型"), "", "## 直さない物", "", section("humanize", "直さない物")]
-    if game:
-        out += ["", "## 台本で直してよい行", "", "地の文と、（　）の演出だけ。記法、字下げ、行の終わりの # で始まる番号は、そのまま残す。"]
     out += lines("機械が見つけた所。残す時に当たるなら、直さない", [f"{page.line(f['at'])}行目：{f['title']}（{f['quote']}）" for f in found])
     if like.strip():
         out += ["", "## 書いた人の見本。調子だけを合わせ、中身と言い回しは持ち込まない", "", "<見本>", like.strip()[:1500], "</見本>"]

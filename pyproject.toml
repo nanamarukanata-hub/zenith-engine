@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "zenith-engine"
 dynamic = ["version"]
-description = "Japanese-first story engine: novels, light novels, game scenarios, manga storyboards and character roleplay."
+description = "Japanese-first story engine: novels, light novels, serials and character roleplay."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "PROJECT OMEGA contributors"}]
-keywords = ["japanese", "fiction", "novel", "game-scenario", "manga", "roleplay"]
+keywords = ["japanese", "fiction", "novel", "light-novel", "roleplay"]
 classifiers = ["Programming Language :: Python :: 3", "Natural Language :: Japanese", "Topic :: Text Processing"]
 dependencies = []
 

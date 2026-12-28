@@ -140,7 +140,7 @@ class Mcp(Base):
         self.assertNotIn("resultType", d["result"])
         self.assertEqual(e["error"]["code"], -32700)
         names = {t["name"] for t in b["result"]["tools"]}
-        self.assertEqual(len(names), 12)
+        self.assertEqual(len(names), 11)
         self.assertFalse([n for n in names if "accept" in n or "adopt" in n])
         bad = self.talk(ask(5, "tools/list", _meta={"io.modelcontextprotocol/protocolVersion": "1900-01-01"}), ask(6, "nope"), ask(7, "tools/call", name="nope"))
         self.assertEqual([m["error"]["code"] for m in bad], [-32022, -32601, -32602])
@@ -154,11 +154,11 @@ class Mcp(Base):
         self.assertIn('"role": "verifier"', call("zenith_next")["content"][0]["text"])
         self.assertTrue(call("zenith_check", scene=3)["isError"])
 
-    def test_voice_lore_and_script(self):
+    def test_voice_and_lore(self):
         def call(name, **a):
             got = self.talk({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": a}})[0]["result"]
             return got["isError"], got["content"][0]["text"]
-        self.assertEqual([call(n, **a)[0] for n, a in (("zenith_voice", {"who": "朝倉"}), ("zenith_lore", {"who": "朝倉"}), ("zenith_script", {}))], [True] * 3)
+        self.assertEqual([call(n, **a)[0] for n, a in (("zenith_voice", {"who": "朝倉"}), ("zenith_lore", {"who": "朝倉"}))], [True] * 2)
         row = dict(characterId="a", character="朝倉", work="前の本", scene="港", source="x:1")
         (self.root / "lines").mkdir()
         (self.root / "lines/x.jsonl").write_text("".join(json.dumps(dict(row, text=t), ensure_ascii=False) + "\n" for t in ["俺が行く。あんたは残れ。"] * 3 + ["俺は船が嫌いだ。"] * 30), encoding="utf-8")
@@ -234,16 +234,13 @@ class Duel(unittest.TestCase):
             self.assertEqual(duel.collect(folder)["rank"], {"a": 1, "b": 1, "c": 1})
 
     def test_writer_judge_and_review_share_the_goals(self):
-        novel, game = tickets.goals(), tickets.goals(True)
-        self.assertEqual([w for *_, w in novel], [2, 2, 1, 1, 1, 1])
-        self.assertEqual([k for k, *_ in game if k not in [n for n, *_ in novel]], ["選んだことが残る"])
+        self.assertEqual([w for *_, w in tickets.goals()], [2, 2, 1, 1, 1, 1])
         review = (ROOT / "skills/zenith-engine/references/revision.md").read_text(encoding="utf-8")
-        script = duel.sheets("依頼", "== a\nハル「断る」\n=> END 朝", "== a\nハル「いいよ」\n=> END 朝")[0]["prompt"]
-        for name, say, _ in game:
+        sheet = duel.sheets("依頼", *self.TEXTS[:2])[0]["prompt"]
+        for name, say, _ in tickets.goals():
             self.assertIn(f"| {name}", review)
-            self.assertIn(f"{name}", script)
-            self.assertIn(say, script)
-        self.assertNotIn("選んだことが残る", duel.sheets("依頼", *self.TEXTS[:2])[0]["prompt"])
+            self.assertIn(f"{name}", sheet)
+            self.assertIn(say, sheet)
 
 
 class Ballot(unittest.TestCase):
@@ -254,7 +251,7 @@ class Ballot(unittest.TestCase):
         for name, text in (("s.旧.txt", "　甲の稿。</script>\n"), ("s.新.txt", "　乙の稿。\n"), ("s.素.txt", "　丙の稿。\n")):
             (self.root / name).write_text(text, encoding="utf-8")
         self.files = [self.root / f"s.{x}.txt" for x in ("旧", "新", "素")]
-        self.made = ballot.make(self.root / "用紙", [self.files], "読み<くらべ", "2つは台本です。")
+        self.made = ballot.make(self.root / "用紙", [self.files], "読み<くらべ", "2つは短編です。")
         self.key = json.loads((self.root / "用紙/鍵.json").read_text(encoding="utf-8"))
         self.code = {c["arm"]: code for code, c in self.key["sets"]["1"].items()}
 
@@ -272,7 +269,7 @@ class Ballot(unittest.TestCase):
             self.assertNotIn(word, page)
         data = json.loads(page.split('id="data">')[1].split("</script>")[0])
         self.assertEqual([sorted(d) for d in data["sets"][0]["drafts"]], [["code", "text"]] * 3)
-        self.assertEqual(data["note"], "2つは台本です。")
+        self.assertEqual(data["note"], "2つは短編です。")
         self.assertNotIn("http", page)
         with self.assertRaises(ZenithError):
             ballot.make(self.root / "用紙", [self.files])

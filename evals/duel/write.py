@@ -1,17 +1,15 @@
-"""同じ4場面を、4通りの書き手に1回ずつ書かせる（開発用。実モデルを16回呼ぶ）。
+"""同じ場面を、何通りかの書き手に1回ずつ書かせる（開発用。実モデルを呼ぶ。小説だけ）。
 
     python3 evals/duel/write.py asks 1.7.0のスキルのフォルダ     指示書を作る。呼ばない
     python3 evals/duel/write.py run  1.7.0のスキルのフォルダ     指示書が asks.json と同じことを確かめてから書かせる
 
-書き手：engine（Engine が出す票。小説は、会話の設計と執筆の2回）／notalk（会話の設計を外した Engine。小説だけ）
-／plain（エンジンなし。依頼だけ）／old（zenith-novel 1.7.0。手順書、指された資料、その道具が出す指示書、依頼）
+書き手：engine（Engine が出す執筆の票）／plain（エンジンなし。依頼だけ）／old（zenith-novel 1.7.0。手順書、指された資料、その道具が出す指示書、依頼）
 plain と old の依頼には、Engine の作品フォルダにある設定を全部書く。伏せる事実も、そのまま教える。
 """
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,23 +17,22 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "skills/zenith-engine/scripts"))
-from zenith_engine.base import ZenithError, section  # noqa: E402
 from zenith_engine.check.gap import planned  # noqa: E402
 from zenith_engine.connect.models import claude  # noqa: E402
-from zenith_engine.direct import talk, tickets  # noqa: E402
-from zenith_engine.direct.extract import document, prose, script  # noqa: E402
+from zenith_engine.direct import tickets  # noqa: E402
+from zenith_engine.direct.extract import prose  # noqa: E402
 from zenith_engine.store import View, Work  # noqa: E402
 
 DOC = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
-MODEL, WRITE, TALK = "opus", "high", "medium"      # 力加減は connect/run.py の既定と同じ
+MODEL, WRITE = "opus", "high"      # 力加減は connect/run.py の既定と同じ
 PERSON = {"first": "一人称", "third": "三人称"}
 
 
 def request(work, card):
     """作者が、エンジン無しで頼む時の依頼。中身は作品フォルダと同じで、減らしも足しもしない。"""
-    game, c = work.config["form"] == "game", work.config
+    c = work.config
     low, high = card.get("length", c["length"])
-    out = [f"『{c['title']}』の1場面を書いてください。{'ゲームの台本' if game else '小説'}です。", "", "## 文体と視点", f"{PERSON[c['person']]}。{c['style']}", "", "## 人物"]
+    out = [f"『{c['title']}』の1場面を書いてください。小説です。", "", "## 文体と視点", f"{PERSON[c['person']]}。{c['style']}", "", "## 人物"]
     for who in card["cast"]:
         p = work.people[who]
         calls = "、".join(f"{work.name(t)}を「{w}」" for t, w in p.get("calls", {}).items())
@@ -47,12 +44,8 @@ def request(work, card):
             out += ["", "## この場面では明かさないこと", f"- {f['text']}　知っているのは{'・'.join(work.name(w) for w in f['known'])}だけ。読者にも、ほかの人物にも、まだ気づかせない。", f"- 代わりに、外から見えていること：{f['secret']['cover']}"]
     out += ["", f"## この場面（{card['time']}　{card['place']}）", f"- 狙い：{card['goal']}", f"- 前後で変わること：{card['turn']}", "- 起きること。この順に、すべて実際に行わせる。〔〕の語は本文に残す"]
     out += [f"  {n}. {work.name(b['who'])}：{b['do']}〔{b['mark']}〕" for n, b in enumerate(card["beats"], 1)]
-    out += [f"- 終点：{card['stop']}" + (f"〔{card['stop_mark']}〕" if card.get("stop_mark") else "") + "　ここで終える。後を書かない", f"- 分量：{low}〜{high}字" + ("。画面に出る文と選択肢の合計" if game else "")]
-    if not game:
-        return "\n".join([*out, "", "## 出力の形", "本文だけを出す。見出し、前置き、説明、記号の飾りを付けない。地の文の段落は全角一字下げ。「で始まる段落は下げない。閉じ括弧の前に句点を置かない。"]) + "\n"
-    ways = "、".join(f"`=> {x}`" for x in card["exits"])
-    return "\n".join([*out, "", "## 出力の形", "次の記法の台本だけを出す。前置き、説明、囲みの記号を付けない。", "", section("scenario-format", "記法"), "",
-                      f"- 最初の節は `== {card['id']}`。節を増やす時の ID は `{card['id']}_…`", f"- この場面の出口：{ways}", f"- 1枠は{work.config.get('box', 60)}字まで", "- 選択肢を分けても、起きることは、どの道でも行わせる"]) + "\n"
+    out += [f"- 終点：{card['stop']}" + (f"〔{card['stop_mark']}〕" if card.get("stop_mark") else "") + "　ここで終える。後を書かない", f"- 分量：{low}〜{high}字"]
+    return "\n".join([*out, "", "## 出力の形", "本文だけを出す。見出し、前置き、説明、記号の飾りを付けない。地の文の段落は全角一字下げ。「で始まる段落は下げない。閉じ括弧の前に句点を置かない。"]) + "\n"
 
 
 def v1_scene(work, card):
@@ -81,23 +74,13 @@ def old(skill, work, card, names):
                       "<plan>", run.stdout.strip(), "</plan>", "", "# 依頼", "", request(work, card)])
 
 
-def desk(box, name):
-    """作品の写し。会話の設計を保存しても、課題のほうは変わらない。"""
-    shutil.copytree(HERE / "works" / name, Path(box) / name)
-    return Work(Path(box) / name)
-
-
 def asks(skill):
-    """→ {課題.書き手: 指示書}。engine の小説は会話の設計の票で、執筆の票は、その返事が要る。"""
+    """→ {課題.書き手: 指示書}"""
     out = {}
     for name, t in DOC["tasks"].items():
         work = Work(HERE / "works" / name)
         card = work.card(t["scene"])
-        if work.config["form"] == "novel":
-            out[f"{name}.talk"], out[f"{name}.notalk"] = tickets.talker(work, card), tickets.writer(work, card)
-        else:
-            out[f"{name}.engine"] = tickets.writer(work, card)
-        out[f"{name}.plain"], out[f"{name}.old"] = request(work, card), old(skill, work, card, t["read"])
+        out[f"{name}.engine"], out[f"{name}.plain"], out[f"{name}.old"] = tickets.writer(work, card), request(work, card), old(skill, work, card, t["read"])
     return out
 
 
@@ -130,23 +113,7 @@ def main(mode, skill):
 
     def one(key):
         name, arm = key.split(".")
-        prompt, game = made[key], name in ("weatherflag", "wheelers")
-        if arm == "talk":
-            with tempfile.TemporaryDirectory() as box:
-                work, arm = desk(box, name), "engine"
-                card = work.card(DOC["tasks"][name]["scene"])
-                doc = document(ask(key, prompt, TALK))
-                for _ in range(talk.TRIES):         # 作り直しは頼まない。触れた所を外して、先へ進む
-                    try:
-                        talk.file(work, card, doc)
-                    except ZenithError:
-                        continue
-                    break
-                kept = talk.file(work, card, doc)
-                (HERE / "asks" / f"{name}.talk.kept.json").write_text(json.dumps(dict(talk.show(work, card), 外した所=kept["外した所"]), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                prompt = tickets.writer(work, card)
-            (HERE / "asks" / f"{name}.engine.md").write_text(prompt, encoding="utf-8")
-        body = (script if game else prose)(ask(f"{name}.{arm}", prompt, WRITE))
+        body = prose(ask(key, made[key], WRITE))
         (drafts / f"{name}.{arm}.txt").write_text(body, encoding="utf-8")
         return f"{name}.{arm} {len(body)}字"
 

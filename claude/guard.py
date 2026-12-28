@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 KEPT = ("canon", "accepted", "journal.jsonl", "rights.jsonl")
-ROLES = ("architect", "talker", "writer", "reviser", "verifier", "reader", "judge")
+ROLES = ("architect", "writer", "reviser", "verifier", "reader", "judge")
 DECIDE = re.compile(r"\bzenith(?:\.py)?[\"']?\s(?:[^|;&\n]*\s)?(accept|adopt|retcon|revoke)\b")
 ENTRY = Path(__file__).resolve().parents[1] / "skills/zenith-engine/scripts/zenith.py"
 # 作品フォルダの中を読むか、机に票を置くだけのコマンド。このプラグインの zenith.py を呼ぶ時だけ通す。ほかの命令や置き換えが続くものは含めない。

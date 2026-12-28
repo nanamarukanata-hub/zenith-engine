@@ -48,7 +48,7 @@ class Guard(unittest.TestCase):
         for tail in ("status", "next --ahead 1", "--work ./w recall 弟が海に落ちた話 --at 7.1", "take", "habit", "habit --json"):
             for command in (f"python3 {ENTRY} {tail}", f'python3 "{ENTRY}" {tail}', f"cd w && python3 {ENTRY} {tail}"):
                 self.assertEqual(self.ask("Bash", {"command": command}), "allow", command)
-        for tail in ("next; echo accept", "status && rm -rf x", "recall $(id)", "status > x", "check --file /etc/passwd", "habit /etc/passwd /etc/hosts", "habit --json /etc/passwd", "talk s x.json", "run --max-calls 3", "status\nid"):
+        for tail in ("next; echo accept", "status && rm -rf x", "recall $(id)", "status > x", "check --file /etc/passwd", "habit /etc/passwd /etc/hosts", "habit --json /etc/passwd", "put s x.txt", "run --max-calls 3", "status\nid"):
             self.assertIsNone(self.ask("Bash", {"command": f"python3 {ENTRY} {tail}"}), tail)
         for command in ("zenith status", "python3 zenith.py status", "python3 /tmp/zenith.py status", "x/zenith status", "cat canon/a.json", "grep accept notes.txt"):
             self.assertIsNone(self.ask("Bash", {"command": command}), command)

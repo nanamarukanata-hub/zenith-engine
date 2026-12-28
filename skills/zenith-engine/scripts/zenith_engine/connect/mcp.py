@@ -108,11 +108,6 @@ def lore_check(work, a):
     return dict(warnings=match.report(sources(work), a["text"], several(a.get("who")), a.get("pov") or None) or "なし")
 
 
-def script(work, _):
-    from ..script.run import check as run
-    return run(work, [])
-
-
 WHO = dict(TEXT, description="場面に出る人物。名前かIDを「、」で区切る")
 POV = dict(TEXT, description="視点人物。渡すと、その人物が知らないことを伏せる")
 SCENE = dict(TEXT, description="どんな場面か。近い見本や出来事を選ぶのに使う")
@@ -121,7 +116,7 @@ TOOLS = dict([
     tool("zenith_status", "作品の現在地", "どこまで確定し、次に何をするか。作業の始めに呼ぶ。", status),
     tool("zenith_next", "次の作業票", "次の役と、その役がすべき仕事の全文。書く時は、この票だけを根拠にする。role が author なら、作者の判断を待つ。", next_),
     tool("zenith_answer", "返事を渡す", "作業票への返事を保存し、検査する。確定はしない。", answer, False,
-         role={"type": "string", "enum": ["architect", "talker", "writer", "reviser", "verifier", "reader"]}, scene=dict(TEXT, description="場面のID。architect は people か card"), text=dict(TEXT, description="返事の全文")),
+         role={"type": "string", "enum": ["architect", "writer", "reviser", "verifier", "reader"]}, scene=dict(TEXT, description="場面のID。architect は people か card"), text=dict(TEXT, description="返事の全文")),
     tool("zenith_check", "稿の検査", "最新の稿の、誤りと読み直す所。", check, scene=dict(TEXT)),
     tool("zenith_recall", "設定を探す", "言い換えにも当たる設定の検索。秘密の事実も返すので、執筆中は使わない。", recall, query=dict(TEXT)),
     tool("zenith_gap", "情報差の地図", "場面ごとに、読者と人物が何を知り、何を知らないか。", gap),
@@ -130,7 +125,6 @@ TOOLS = dict([
     tool("zenith_voice_check", "台詞の突き合わせ", "書いた台詞が、その人物に見えるか。一人称、呼び方、口調、丸写しを見る。", voice_check, text=dict(TEXT, description="話者の分かる文章。「名前「台詞」」の並びか、小説の本文")),
     tool("zenith_lore", "原作の束", "場面の時点で使える、呼び方・関係・能力・出来事・禁じ手。先の出来事は、件数だけ知らせる。", lore, more=dict(pov=POV, scene=SCENE), who=WHO),
     tool("zenith_lore_check", "原作との突き合わせ", "文章が、原作の時点・呼び方・知識・力と食い違わないか。", lore_check, more=dict(who=WHO, pov=POV), text=dict(TEXT, description="確かめる文章")),
-    tool("zenith_script", "台本の全部の道", "ゲーム台本の全場面をつないで、行き止まり、出ない選択肢、道ごとの約束の抜けを調べる。", script),
 ])
 
 
@@ -201,7 +195,7 @@ class Refusal(Exception):
         self.code, self.data = code, data
 
 
-GUIDE = "長編とゲームシナリオの執筆エンジン。zenith_next で作業票を受け取り、票だけを読んで仕事をし、zenith_answer で返す。確定（accept）と正本の採用（adopt）は作者が行う。"
+GUIDE = "長編とラノベの執筆エンジン。zenith_next で作業票を受け取り、票だけを読んで仕事をし、zenith_answer で返す。確定（accept）と正本の採用（adopt）は作者が行う。"
 
 
 def serve(root, source=None, sink=None):

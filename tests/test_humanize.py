@@ -18,8 +18,7 @@ from zenith_engine.store import Work, create  # noqa: E402
 from zenith_engine.store.commit import drafts, put  # noqa: E402
 
 DATA = json.loads((ROOT / "tests/data/humanize.json").read_text(encoding="utf-8"))
-BASE = dict(novel=DATA["novel"], game=DATA["game"], lost=(ROOT / "examples/lost-property/accepted/c01s1.txt").read_text(encoding="utf-8"),
-            four=(ROOT / "examples/four-minutes/accepted/c01s1.txt").read_text(encoding="utf-8"))
+BASE = dict(novel=DATA["novel"], lost=(ROOT / "examples/lost-property/accepted/c01s1.txt").read_text(encoding="utf-8"))
 
 
 def rules(text):
@@ -31,7 +30,7 @@ class Guard(unittest.TestCase):
         for case in DATA["cases"]:
             with self.subTest(case["id"]):
                 body = BASE[case["base"]]
-                after, done, refused = humanize.apply(body, dict(patches=case["patches"]), case["base"] in ("game", "four"))
+                after, done, refused = humanize.apply(body, dict(patches=case["patches"]))
                 if case["ok"]:
                     self.assertEqual((len(done), refused), (len(case["patches"]), []))
                     self.assertNotEqual(after, body)

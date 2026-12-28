@@ -10,7 +10,7 @@ T = "trpg.json"
 FACTS, CLOCK = "canon/facts.json", "canon/clock.json"
 
 A = {
-    "zenith.json": {"schema": 2, "title": "潮見荘の夜", "form": "game"},
+    "zenith.json": {"schema": 2, "title": "潮見荘の夜"},
     "canon/people.json": {"people": {"kuga": {"name": "久我"}, "hayase": {"name": "早瀬"}, "chiyo": {"name": "千代"}, "miyoshi": {"name": "三好"}}},
     FACTS: {"facts": [
         {"id": "keys", "text": "書斎の鍵は二本ある。", "about": "書斎の鍵", "value": "二本", "known": ["kuga", "miyoshi", "chiyo"]},
@@ -56,7 +56,7 @@ A = {
                  {"id": "e-none", "name": "朝の橋", "text": "橋が直り、全員が別々に帰る。"}]}}
 
 B = {
-    "zenith.json": {"schema": 2, "title": "七番艀の火", "form": "game"},
+    "zenith.json": {"schema": 2, "title": "七番艀の火"},
     "canon/people.json": {"people": {"shino": {"name": "東雲"}, "makabe": {"name": "真壁"}, "kaji": {"name": "梶"}, "ume": {"name": "梅津"}}},
     FACTS: {"facts": [
         {"id": "crates", "text": "艀に積んだ木箱は五つだった。", "about": "木箱", "value": "五つ", "known": ["makabe", "ume"]},

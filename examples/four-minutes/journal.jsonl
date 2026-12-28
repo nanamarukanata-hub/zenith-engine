@@ -1,2 +1,0 @@
-{"n":1,"prev":"0000000000000000","op":"adopt","id":"by-hand","on":"2026-12-25","canon":"665d7df33eb549ae","note":"手で直した正本を承認"}
-{"n":2,"prev":"bf5bb72c61d19913","op":"accept","id":"c01s1","on":"2026-12-25","at":[1,1],"time":"D1 21:00","branch":"main","changes":[{"stock":"seal","by":-1},{"use":["audit","late","run"]}],"draft":{"file":"accepted/c01s1.txt","sha256":"f467d6d439a09050f4918fda17d48620fccc5b7269e2d9010eeda3a945b91dad","chars":509},"title":"監査の前夜","by":"ai","check":{"errors":0,"claims":"none"}}

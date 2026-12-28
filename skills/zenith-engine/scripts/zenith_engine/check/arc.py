@@ -8,7 +8,7 @@ from ..store.timeline import place, tag
 from .rules import make
 
 NAME = "arc.json"
-KINDS = {"book": "1冊", "short": "短編", "episode": "連載の1話", "game": "台本", "table": "卓上ゲーム"}
+KINDS = {"book": "1冊", "short": "短編", "episode": "連載の1話", "table": "卓上ゲーム"}
 # 節目：名前と、来てよい幅（％）。references/bunko.md の4の表と同じ段。前後に少し余裕を持たせてある。
 POINTS = {
     "tie": ("断れない事情", 2, 17),
@@ -40,7 +40,6 @@ class Arc:
         shape(doc, "kind rows", "skip note", NAME)
         self.kind, self.skip = doc["kind"], doc.get("skip", {})
         require(self.kind in KINDS, f"{NAME}：kind は {'・'.join(f'{k}（{v}）' for k, v in KINDS.items())}")
-        require(work.config["form"] == "novel" or self.kind in ("game", "table"), f"{NAME}：台本の作品には、kind に game か table を書く。1冊の割合は当てない")
         require(isinstance(self.skip, dict) and self.skip.keys() <= {*POINTS, "peak"}, f"{NAME}：skip に書けるのは {'・'.join([*POINTS, 'peak'])}")
         for key, why in self.skip.items():
             text(why, f"{NAME}：skip.{key}（外す理由）")

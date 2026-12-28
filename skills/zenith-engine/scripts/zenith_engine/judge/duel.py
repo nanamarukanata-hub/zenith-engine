@@ -7,7 +7,6 @@ from collections import Counter
 import hashlib
 from itertools import combinations
 import json
-import re
 
 from ..base import read_text, require, save, write_text
 from ..direct import tickets
@@ -33,23 +32,18 @@ def brief(work, card):
     return "\n".join(out)
 
 
-def is_script(texts):
-    return all(re.search(r"^== \S", t, re.M) for t in texts)
-
-
 def sheets(ask, *drafts):
     """並べる順を変えた2枚の票。順は、中身から決まる（毎回同じになり、偏りも出ない）。2枚目は、1枚目の逆。"""
     require(2 <= len(drafts) <= len(SIDES), f"比べる稿は、2〜{len(SIDES)}つ")
     text = dict(zip(SIDES, drafts))
     first = sorted(text, key=lambda s: hashlib.sha256(("\0".join(drafts) + "\0" + s).encode()).hexdigest())
-    game = is_script(drafts)
-    return [dict(order=o, prompt=tickets.judge(ask, {NAMES[n]: text[s].strip("\n") for n, s in enumerate(o)}, game)) for o in (first, first[::-1])]
+    return [dict(order=o, prompt=tickets.judge(ask, {NAMES[n]: text[s].strip("\n") for n, s in enumerate(o)})) for o in (first, first[::-1])]
 
 
 def read(raw, order, texts):
     """判定を、稿の名前に直して点を数える。本文に無い引用の点は認めず、傷を挙げた項目は出版の最低線を超えない。"""
     from ..check.secrets import plain
-    doc, out, game = document(raw), {}, is_script(texts.values())
+    doc, out = document(raw), {}
     require(isinstance(doc, dict), "判定が、稿ごとの JSON になっていない")
     quoted = [0, 0]
     for n, side in enumerate(order):
@@ -65,7 +59,7 @@ def read(raw, order, texts):
         faults = [f for f in row.get("faults") or [] if isinstance(f, dict) and real(f.get("quote"))]
         broken = [f for f in row.get("broken") or [] if isinstance(f, dict) and f.get("what") and (not f.get("quote") or real(f["quote"]))]
         points, total = {}, 0
-        for name, _, weight in tickets.goals(game):
+        for name, _, weight in tickets.goals():
             given = row["points"].get(name)
             require(isinstance(given, dict) and type(given.get("point")) is int and 1 <= given["point"] <= 5, f"稿{NAMES[n]} の「{name}」に、1〜5 の点が無い")
             points[name] = min(given["point"], LINE if any(f.get("item") == name for f in faults) else 5, 5 if given["point"] <= FLOOR or real(given.get("quote")) else FLOOR)

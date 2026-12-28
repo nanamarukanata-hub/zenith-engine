@@ -230,11 +230,7 @@ def settled(work):
 
 
 def sheet(work, key, body):
-    if work.config["form"] != "game":
-        return Page(body)
-    from ..script.check import flat
-    from ..script.zs import parse
-    return flat(parse(body, key))[0]
+    return Page(body)
 
 
 def scenes(work, before=None, branch=None):
