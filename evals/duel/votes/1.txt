@@ -1,0 +1,1 @@
+{"ballot":"1f5d6603","voter":"042a6w1y5f","votes":[{"set":"1","rank":{"7b1281":1,"4a6f28":2,"52da08":3},"first":"4a6f28","known":false,"note":"た。や、る。で終わる連続、文の単調さ。あとセリフのAI臭さかなあ","seconds":[27,19,20]},{"set":"2","rank":{"2dfebf":1,"f62a1a":2,"a76b98":3},"first":"a76b98","known":false,"note":"1と同じ","seconds":[19,21,20]}]}

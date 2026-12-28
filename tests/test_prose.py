@@ -1,4 +1,4 @@
-"""小説の本文に、顔文字を入れない。"""
+"""小説の本文：顔文字を入れない、短く切り続けない。"""
 from pathlib import Path
 import sys
 import unittest
@@ -31,6 +31,19 @@ class Kaomoji(unittest.TestCase):
         for mark in GOOD:
             with self.subTest(mark):
                 self.assertNotIn("kaomoji", rules(f"　彼は{mark}と書いた。\n「それで{mark}」\n"))
+
+
+class Rhythm(unittest.TestCase):
+    """短い文と同じ文末、一言ずつの台詞が続く稿に、知らせが出る。"""
+
+    def test_a_choppy_scene_is_flagged(self):
+        found = rules("　彼は戸を開けた。\n「誰だ」\n　明かりがついた。\n「俺だ」\n" * 13)
+        self.assertLessEqual({"choppy", "same_ending", "clipped_talk"}, set(found))
+
+    def test_a_flowing_scene_is_not(self):
+        tell = "　彼は戸を開けながら、昨日ここへ置いた傘がまだあるだろうかと、濡れた靴のまま奥をのぞきこんでいた。\n"
+        said = "「傘なら、さっき隣の子が借りていったよ。すぐ返すって言うから、名前も聞かなかったけどさ」\n"
+        self.assertFalse({"choppy", "same_ending", "clipped_talk"} & set(rules((tell + said) * 26)))
 
 
 if __name__ == "__main__":

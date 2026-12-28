@@ -15,8 +15,33 @@ MORAL = re.compile(
     r"(?:それ(?:だけ)?(?:は|が|こそ|で)|きっと|たぶん|これ(?:が|こそ)|人(?:は|という)|そう(?:して|やって)?)[^。]{0,40}"
     r"(?:なのだ|のだろう|のだった|のかもしれない|に違いない|というものだ|十分だった|始まりだった|証だった|意味だった|答えだった)。?$")
 KANA = re.compile(r"[ぁ-ん]")
-TASTE = ("told_feeling", "moral_close", "one_line_paragraphs", "short_run")     # 表記でない規則
+TASTE = ("told_feeling", "moral_close", "one_line_paragraphs", "choppy", "same_ending", "clipped_talk", "short_run")     # 表記でない規則
 BRIEF, ROW = 10, 3      # 短い文の字数と、続いてよくない数
+# 下の境は、人の小説183場面と AI の39稿の間に置いた。人は95%が平均25字以上、AI は95%が22字以下。
+MEAN, ENOUGH, PLAIN, SAME = 22, 25, 18, 4      # 地の文の平均の字数／数える文の数／短いと見る字数／同じ文末が続いてよくない数
+LONG, QUIP, TALKS = 30, 10, 12                 # 長い台詞の字数／一言の字数／数える台詞の数
+CLOSE = [("た", re.compile(r"(?<!ま)(?<!た)[ただ]$")), ("る", re.compile(r"[うくぐすつぬぶむる]$"))]
+
+
+def closing(text):
+    """文末の札。「た」と「る」（言い切りの現在）だけを見る。"""
+    core = re.sub(r"[。！？!?…―\s　]+$", "", text)
+    return next((name for name, pattern in CLOSE if pattern.search(core)), None)
+
+
+def rhythm(page):
+    """場面全体の調子：文の長さ、続く文末、台詞の長さ。"""
+    found, told = [], [s for s in page.sentences if s.kind == "tell" and len(s.text.strip("　 ")) > 1]
+    sizes = [len(s.text.strip("　 ")) for s in told]
+    if len(told) >= ENOUGH and sum(sizes) / len(sizes) < MEAN:
+        found.append(make("choppy", told[0].start, told[0].text[:30], f"地の文の平均{sum(sizes) / len(sizes):.0f}字。40字以上の文は{sum(n >= 40 for n in sizes)}／{len(sizes)}"))
+    for run in runs(told, [closing(s.text) if n <= PLAIN else None for s, n in zip(told, sizes)], SAME):
+        found.append(make("same_ending", run[0].start, " ".join(s.text.strip("　 ") for s in run[:4]), f"{len(run)}文", end=run[-1].end))
+    said = [len(p.text.strip("「」『』")) for p in page.pieces if p.kind == "say"]
+    if len(said) >= TALKS and sum(n >= LONG for n in said) * 10 < len(said) and sum(n <= QUIP for n in said) * 20 >= len(said) * 7:
+        at = next(p.start for p in page.pieces if p.kind == "say")
+        found.append(make("clipped_talk", at, quote(page.body, at, 30), f"{len(said)}本のうち、{QUIP}字以下が{sum(n <= QUIP for n in said)}本、{LONG}字以上が{sum(n >= LONG for n in said)}本"))
+    return found
 
 
 def runs(rows, keys, need):
@@ -125,5 +150,5 @@ def house(page, rules):
 
 
 def check(page):
-    return [*faces(page), *notation(page), *(shape(page) if KANA.search(page.body) else [])]
+    return [*faces(page), *notation(page), *([*shape(page), *rhythm(page)] if KANA.search(page.body) else [])]
 

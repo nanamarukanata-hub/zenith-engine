@@ -1,7 +1,7 @@
 """同じ場面を、何通りかの書き手に1回ずつ書かせる（開発用。実モデルを呼ぶ。小説だけ）。
 
     python3 evals/duel/write.py asks 1.7.0のスキルのフォルダ     指示書を作る。呼ばない
-    python3 evals/duel/write.py run  1.7.0のスキルのフォルダ     指示書が asks.json と同じことを確かめてから書かせる
+    python3 evals/duel/write.py run  1.7.0のスキルのフォルダ     指示書が asks.回.json と同じことを確かめてから書かせる
 
 書き手：engine（Engine が出す執筆の票）／plain（エンジンなし。依頼だけ）／old（zenith-novel 1.7.0。手順書、指された資料、その道具が出す指示書、依頼）
 plain と old の依頼には、Engine の作品フォルダにある設定を全部書く。伏せる事実も、そのまま教える。
@@ -24,6 +24,7 @@ from zenith_engine.direct.extract import prose  # noqa: E402
 from zenith_engine.store import View, Work  # noqa: E402
 
 DOC = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
+ROUND = 2                              # いま書かせる回
 MODEL, WRITE = "opus", "high"      # 力加減は connect/run.py の既定と同じ
 PERSON = {"first": "一人称", "third": "三人称"}
 
@@ -78,9 +79,13 @@ def asks(skill):
     """→ {課題.書き手: 指示書}"""
     out = {}
     for name, t in DOC["tasks"].items():
+        if t.get("round", 1) != ROUND:
+            continue
         work = Work(HERE / "works" / name)
         card = work.card(t["scene"])
-        out[f"{name}.engine"], out[f"{name}.plain"], out[f"{name}.old"] = tickets.writer(work, card), request(work, card), old(skill, work, card, t["read"])
+        out[f"{name}.engine"], out[f"{name}.plain"] = tickets.writer(work, card), request(work, card)
+        if t.get("read"):
+            out[f"{name}.old"] = old(skill, work, card, t["read"])
     return out
 
 
@@ -89,7 +94,7 @@ def sign(text):
 
 
 def main(mode, skill):
-    made, log = asks(Path(skill)), HERE / "asks.json"
+    made, log = asks(Path(skill)), HERE / f"asks.{ROUND}.json"
     if mode == "asks":
         (HERE / "asks").mkdir(exist_ok=True)
         for key, text in made.items():

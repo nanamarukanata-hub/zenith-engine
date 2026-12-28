@@ -28,3 +28,5 @@
 {"call": "borrowed.engine", "model": "opus", "effort": "high", "seconds": 84, "out": 8338, "usd": 0.202}
 {"call": "borrowed.plain", "model": "opus", "effort": "high", "seconds": 53, "out": 5195, "usd": 0.124}
 {"call": "borrowed.old", "model": "opus", "effort": "high", "seconds": 65, "out": 6715, "usd": 0.279}
+{"call": "lostsword.t1", "model": "opus", "effort": "high", "out": 8323, "usd": 0.203}
+{"call": "borrowed.t1", "model": "opus", "effort": "high", "out": 8466, "usd": 0.206}
