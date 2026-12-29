@@ -1,5 +1,5 @@
 {
   "name": "zenith-engine",
   "version": "1.0.0",
-  "description": "Japanese-first story engine for novels, light novels, serials and character roleplay. Reproduces each character's voice from your own line index, keeps canon straight across time, branches and secrets, and checks every draft. Python only: no API key, no pip install."
+  "description": "Japanese-first story engine for novels, light novels, serials, manga storyboards, tabletop scenarios and character roleplay. Picks a plot before writing, reproduces each character's voice from your own line index, keeps canon straight across time, branches and secrets, and checks every draft. Python only: no API key, no pip install."
 }

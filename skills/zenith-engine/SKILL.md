@@ -1,6 +1,6 @@
 ---
 name: zenith-engine
-description: 日本語の小説・ラノベ・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、TRPGシナリオ、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, tabletop RPG (TRPG) scenarios, roleplay, or to keep a character's voice and canon consistent. Not for script or screenplay format, translation-only, business writing or code.
+description: 日本語の小説・ラノベ・キャラクターRPを、設計から執筆・検査まで扱う物語エンジン。文庫向けの長編や短編、連載の続き、二次創作、群像、戦闘、TRPGシナリオ、漫画のネーム、原作設定の辻褄合わせ、キャラの口調の再現、なりきり、AIっぽい文章を人が書いたように直す時に使う。Use when the user asks to write, continue, plan, revise, humanize or review Japanese (or English) fiction, light novels, fanfiction, tabletop RPG (TRPG) scenarios, manga storyboards (ネーム), roleplay, or to keep a character's voice and canon consistent. Not for script or screenplay format, translation-only, business writing or code.
 license: MIT
 compatibility: Python 3.10+ for the engine commands; the craft guides work without it.
 metadata:
@@ -23,9 +23,9 @@ metadata:
 ## 1　その場で書く
 
 1. 依頼から決まることを拾う：人称と視点、分量、終点、出す人物、禁止、出力の形。足りない所は自分で決めて進める。答えで話が別物になる点だけ、1回にまとめて尋ねる。「次」「続き」だけの依頼なら、直前の状態、口調、終点を、渡された本文から確かめて書く。
-2. `scripts/zenith_engine/guide/craft.md` の「目指す所」「核」「小説」の節を読んで書く。台本形式（名前「台詞」の並び）では書かない。下の表から、要る資料を1つか2つだけ足す。
-3. 書いたら `zenith check --file 稿.txt`。`errors` は直す。`warnings` は前後を読んで決め、警告を消すために文章を平らにしない。`unseen` は、検査していないこと。
-4. **話を一から作る時は、本文より先に筋を選ぶ。** 依頼をファイルに書き、`zenith plot 依頼.txt --out 筋/`。案を6つ出し、先の読める案と、相手が賢ければ壊れる案を落としてから書く。票が `role` ごとに出るので、返事を置いて、同じフォルダでもう一度打つ。Python が無ければ `scripts/zenith_engine/guide/plot.md` の手順を、頭の中ではなく紙の上でやる。
+2. **話を一から作る時は、本文より先に筋を選ぶ。短い話でも飛ばさない。** 依頼をファイルに書き、`zenith plot 依頼.txt --out 筋/`。案を6つ出し、先の読める案と、相手が賢ければ壊れる案を落としてから書く。票が `role` ごとに出るので、返事を置いて、同じフォルダでもう一度打つ。Python が無ければ `scripts/zenith_engine/guide/plot.md` の手順を、頭の中ではなく紙の上でやる。
+3. `scripts/zenith_engine/guide/craft.md` の「目指す所」「核」「小説」の節を読んで書く。台本形式（名前「台詞」の並び）では書かない。下の表から、要る資料を1つか2つだけ足す。
+4. 書いたら `zenith check --file 稿.txt`。`errors` は直す。`warnings` は前後を読んで決め、警告を消すために文章を平らにしない。`unseen` は、検査していないこと。
 5. 頼まれたものだけを出す。設計メモ、点検結果、自己評価は、求められた時に出す。
 
 | 要る時 | 足す資料 |

@@ -19,7 +19,6 @@ def panel(raw, where):
     out["who"] = [dict(name=text(shape(w, "name cut", where=f"{where} who")["name"], where), cut=w["cut"]) for w in raw.get("who", [])]
     require(all(w["cut"] in CUTS for w in out["who"]), f"{where}：cut は {'・'.join(CUTS)}")
     require(len({w["name"] for w in out["who"]}) == len(out["who"]), f"{where}：同じ人物が2度いる")
-    require(len(out["who"]) <= 4, f"{where}：1コマの人物は4人まで。群衆は show に書く")
     out["things"] = [text(t, where) for t in raw.get("things", []) if t not in {w["name"] for w in out["who"]}]
     out["says"] = []
     for s in raw.get("says", []):

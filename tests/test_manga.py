@@ -35,6 +35,13 @@ class Name(unittest.TestCase):
         self.assertGreaterEqual(hit / n, .9)
         self.assertEqual((false, bad, tight), (0, 0, 0))
 
+    def test_five_people_in_one_panel(self):
+        """人物が5人のコマは、止まらずに、直す所として返る。"""
+        doc = copy.deepcopy(SHOP["name"])
+        doc["pages"][0]["panels"][0]["who"] = [dict(name=w, cut="bust") for w in "甲乙丙丁戊"]
+        found, _ = check.report(doc, SHOP["source"])
+        self.assertTrue([f for f in found if f["rule"] == "name_crowded" and "5人" in f["detail"]])
+
     def test_reading_order_and_sizes(self):
         """右から左、上から下。大きいと書いたコマは、小さいコマより広い。"""
         for row, done in zip(book.read(SHOP["name"]), page.lay(book.read(SHOP["name"]))):

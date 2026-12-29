@@ -12,7 +12,7 @@ from ..lang.text import Page
 from . import page
 from .book import VOICED, read, spread
 
-BUBBLE, PANEL, SHEET, MANY = 40, 80, 200, 4       # フキダシ・コマ・頁の字数と、1コマのフキダシの数の上限
+BUBBLE, PANEL, SHEET, MANY = 40, 80, 200, 4       # フキダシ・コマ・頁の字数と、1コマのフキダシと人物の数の上限
 MARKS = re.compile(r"[\s　、。，．！？!?…‥―ー〜「」『』（）・]+")
 INNER = {"secret_word", "secret_reading", "secret_split", "speaker_unaware", "self_mismatch", "call_mismatch", "dead_person", "look_conflict"}
 
@@ -80,6 +80,8 @@ def crowded(pages):
             for s in p["says"]:
                 if len(s["text"]) > BUBBLE:
                     found.append(("name_crowded", n, k, s["text"][:16], f"フキダシ1つに{len(s['text'])}字。{BUBBLE}字まで"))
+            if len(p["who"]) > MANY:
+                found.append(("name_crowded", n, k, "", f"人物が{len(p['who'])}人。{MANY}人まで。残りは show に「後ろに客たち」のように書く"))
             if len(p["says"]) > MANY:
                 found.append(("name_crowded", n, k, "", f"フキダシが{len(p['says'])}つ。{MANY}つまで"))
             elif sum(len(s["text"]) for s in p["says"]) > PANEL:
