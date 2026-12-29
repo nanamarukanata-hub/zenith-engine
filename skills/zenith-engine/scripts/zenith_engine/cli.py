@@ -330,6 +330,40 @@ def humanize(a):
     return dict(元の稿=source.name, 直した稿=saved if done else None, 当てた直し=done, 捨てた直し=refused, **({} if done or refused else {"結果": "直す所なし"}))
 
 
+@command("manga", "小説の本文から、漫画のネームを作る。省くとネームを切る役への作業票、--apply で返事を検査し、コマとフキダシの置き場所を決めて書き出す（OMNY と、見開きで見る HTML）",
+         opt("draft", help="本文のファイルか、作品の中なら場面のID"), opt("--pages", type=int, help="頁数。省くと、長さから目安を出す"), opt("--apply", metavar="返事.json", help="票への返事"),
+         opt("--out", help="書き出す先。省くと、本文の隣か、作品の plan/manga"))
+def manga(a):
+    from .direct.flow import answers
+    from .manga import check, out, ticket
+    from .manga.book import read
+    from .store.commit import drafts
+    work, card = near(a), None
+    if work and a.draft in work.cards:
+        past = drafts(work, a.draft)
+        require(past, f"{a.draft} の稿が無い")
+        source, card, stem = read_text(past[-1]), work.card(a.draft), a.draft
+        base = work.root / "plan" / "manga"
+    else:
+        path, work = Path(a.draft), None
+        require(path.is_file(), f"{a.draft}：本文のファイルが無い" + ("か、その場面が無い" if near(a) else ""))
+        source, stem, base = read_text(path), path.stem, path.parent
+    require(a.pages is None or 1 <= a.pages <= 200, "--pages は1〜200")
+    if not a.apply:
+        return ticket.write(source, a.pages, work, card)
+    doc = answers(a.apply)
+    found, laid = check.report(doc, source, work, card)
+    pages = read(doc)
+    show = [{k: f[k] for k in ("where", "severity", "title", "quote", "detail", "fix") if f[k]} for f in found]
+    if laid is None or any(f["rule"] == "age_gate" for f in found):
+        return dict(errors=show, next="返事を直して、もう一度 --apply")
+    title, base = str(doc.get("title") or stem), Path(a.out) if a.out else base
+    files = {f"{stem}.omny.yaml": out.omny(title, pages, laid), f"{stem}.name.html": out.html(title, pages, laid, found)}
+    for name, text in files.items():
+        write_text(base / name, text)
+    return dict(files=[str(base / name) for name in files], 頁=len(pages), コマ=sum(map(len, pages)), 読み直す所=show or "なし")
+
+
 @command("run", "自走。次の役を順に呼ぶ。確定はしない", opt("--max-calls", type=int, required=True, help="モデルを呼ぶ回数の上限"),
          opt("--via", choices=["claude", "local", "command"], default="claude"), opt("--model"), opt("--effort"), opt("--url", help="--via local の宛先"),
          opt("--command", help="--via command で動かすコマンド"), opt("--ahead", type=int, default=0, help="確定を待たずに、先の場面をいくつ書くか"),

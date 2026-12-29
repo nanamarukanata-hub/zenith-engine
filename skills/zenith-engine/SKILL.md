@@ -40,6 +40,7 @@ metadata:
 | 改稿、講評、表記 | `references/revision.md` |
 | 「AIっぽさを消して」「人が書いたみたいに」。話と台詞はそのまま、文章だけを直す | `zenith humanize 稿.txt`（票が出る）→ 返事を `--apply` で当てる。Python が無ければ `scripts/zenith_engine/guide/humanize.md` を読んで直す |
 | 卓上ゲーム（TRPG、マーダーミステリー）のシナリオ、ハンドアウト、ココフォリアの駒 | `scripts/zenith_engine/guide/trpg.md` |
+| 漫画のネーム。小説の本文を、頁とコマに割る | `zenith manga 本文.txt`（票が出る）→ 返事を `--apply` で渡すと、コマとフキダシの置き場所を決めて書き出す。割り方は `scripts/zenith_engine/guide/manga.md` |
 | なりきり、RP | `scripts/zenith_engine/guide/rp.md`。続き物、カード、成人向けは `references/rp.md` も |
 
 ## 2　作品として書く
