@@ -5,8 +5,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skills/zenith-engine/scripts"))
-from zenith_engine.check import claims, style  # noqa: E402
+from zenith_engine.base import section  # noqa: E402
+from zenith_engine.check import claims, inspect, style  # noqa: E402
 from zenith_engine.check.gap import chart  # noqa: E402
+from zenith_engine.direct import tickets  # noqa: E402
 from zenith_engine.lang.text import Page  # noqa: E402
 from zenith_engine.store import Work  # noqa: E402
 
@@ -54,6 +56,16 @@ class Turns(unittest.TestCase):
         self.assertIn("typo", [i["id"] for i in claims.sheet(work, card, body)["items"]])
         found = claims.judge(work, card, body, {"answers": [{"id": "typo", "items": [{"text": "皿を出した", "quote": "皿おき出した"}, {"text": "無い", "quote": "本文に無い引用"}]}]})["findings"]
         self.assertEqual([(f["rule"], f["severity"]) for f in found if f["rule"] == "typo"], [("typo", "error")])
+
+
+class Battle(unittest.TestCase):
+    """戦いの場面だけ、書く役の票に戦いの書き方が載り、短い文を責めない。"""
+
+    def test_battle(self):
+        work, body = Work(ROOT / "evals/duel/works/train"), "　跳ぶ。\n　蹴る。\n　落ちた！\n" * 12
+        card = work.card("c01s1")
+        seen = [(section("craft", "戦い") in tickets.writer(work, c), "choppy" in {f["rule"] for f in inspect(work, c, body)["findings"]}) for c in (card, {**card, "kind": "plain"})]
+        self.assertEqual(seen, [(True, False), (False, True)])
 
 
 class Rhythm(unittest.TestCase):

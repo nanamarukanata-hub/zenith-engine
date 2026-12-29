@@ -20,7 +20,7 @@ def inspect(work, card, body, styled=True):
     found += [*secrets.check(page, view, voices, lexicon), *world.check(page, view, voices, lexicon)]
     found += [*voice.check(work, voices, view.cast), *lore.check(work, page, voices, view, lexicon), *alibi.check(page, view, voices)]
     if styled:
-        found += [*style.check(page), *style.house(page, work.rules), *habit.check(work, card, page)]
+        found += [*(f for f in style.check(page) if not (card.get("kind") == "battle" and f["rule"] in ("choppy", "short_run", "one_line_paragraphs", "clipped_talk"))), *style.house(page, work.rules), *habit.check(work, card, page)]
     for f in found:
         f["line"] = page.line(f["at"]) if f["at"] is not None else None
     return _report(card, found, len(body.strip()), view.problems, unseen(work, card, body, voices))

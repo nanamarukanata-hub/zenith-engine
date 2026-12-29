@@ -172,7 +172,8 @@ def writer(work, card, extra=None, room=600):
     out = [f"# 執筆：『{work.config['title']}』{tag(card['at'])}", "",
            "あなたは、この場面だけを書く小説家です。",
            f"出力は本文だけ。見出し、前置き、作者の説明、記号の飾りを付けない。{FENCE}",
-           "\n## 目指す所。上の2つが、いちばん効く", *(f"- {k}：{say}" for k, say, _ in goals()), "\n## 書き方", section("craft", "核"), section("craft", "小説")]
+           "\n## 目指す所。上の2つが、いちばん効く", *(f"- {k}：{say}" for k, say, _ in goals()), "\n## 書き方", section("craft", "核"), section("craft", "小説"),
+           *(["\n## 戦いの場面。「書き方」と食い違う所は、こちらに従う", section("craft", "戦い")] if card.get("kind") == "battle" else [])]
     out += lines("この作品の決まり", [f"{person_name}。{config.get('style', '')}", *(r["say"] for r in work.rules if r.get("status", "on") == "on"),
                                     f"使わない：{'、'.join(card['avoid'])}" if card.get("avoid") else None])
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]

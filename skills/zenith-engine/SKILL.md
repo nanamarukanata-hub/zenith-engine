@@ -33,7 +33,7 @@ metadata:
 | 会話、声の書き分け、嘘と沈黙、3人以上の場面 | `references/dialogue.md` |
 | 1冊の構成、章の引き、敵役、伏線、連載の1話、短編 | `references/bunko.md` |
 | 謎解き、恋愛、ラブコメ、怪異、サスペンス、異能・異世界、喜劇、お仕事 | `references/genre.md` の該当する節 |
-| 戦闘、追跡、救助 | `references/combat.md` |
+| 戦闘、追跡、救助 | `craft.md` の「戦い」と `references/combat.md` |
 | 世界の設計、新しい人物の見せ方、長く続く謎、番外、作中の文書 | `references/world.md` |
 | 二次創作、続き物、クロスオーバー、原作の声と辻褄 | `references/canon.md` |
 | 改稿、講評、表記 | `references/revision.md` |

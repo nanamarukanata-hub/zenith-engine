@@ -4,13 +4,14 @@ from .hours import hours
 from .timeline import place, moment, span
 
 CHANNELS = ("main", "side", "item")
+KINDS = ("plain", "battle")
 
 
 def read_card(work, card, name):
     from .work import wrong
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title channel", at)
+          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title channel kind", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
@@ -22,6 +23,7 @@ def read_card(work, card, name):
     require(card["pov"] in cast, f"{at}：pov が cast にいない")
     if "length" in card:
         span(card["length"], at + "：length")
+    require(card.get("kind", "plain") in KINDS, f"{at}：kind は {'・'.join(KINDS)} のどれか")
     require(card.get("channel", "main") in CHANNELS, f"{at}：channel は {'・'.join(CHANNELS)} のどれか")
     for key in card.get("use", []):
         require(key in work.facts, f"{at}：use の {key} が facts に無い")
