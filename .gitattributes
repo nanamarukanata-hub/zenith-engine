@@ -1,0 +1,4 @@
+# Windows でも、記録の照合（SHA-256）と本文の改行が変わらないようにする。
+* text=auto eol=lf
+*.png binary
+*.epub binary
