@@ -1,95 +1,86 @@
 # ZENITH Engine
 
-キャラクター中心の作品（小説・ゲームシナリオ・二次創作）のための、原作キャラ索引の検索と再現の道具。Spring Boot のローカルサービスと、Python 標準機能だけのクライアントでできている。
+日本語の小説・ラノベ・なりきり（RP）のための物語エンジン。作品まるごとの記憶を持ち、書く前に筋を選び、書いた後に食い違いを探す。漫画のネームと卓上ゲーム（TRPG）のシナリオも、同じ設定から作れる。
 
-- **キャラに特化。** 索引の単位は場面ではなく人物。話者帰属つきの台詞をため、人物単位で検索し、声の実測とサンプルを返す。
-- **索引は手元で作る。** このリポジトリに原作データ（実在作品の台詞・キャラ名・固有名詞）は入っていない。利用者が自分の資料から索引を構築し、自分のマシンで動かす。
-- **再現には根拠を付ける。** 声の再現に使う台詞は、作品・場面・出所つきで取得する。サンプルに無い台詞は、推測として扱う。
-- **同一キャラは作品をまたいで1件。** 続編や別媒体で名前や立場が変わっても、正規IDで束ねて管理する。
+- **本文を書くのは、あなたの AI。** エンジンは、書く役に渡す票と、稿の検査を受け持つ。
+- **Python 3.10 以上だけで動く。** API キーも、`pip install` も要らない。Python が無い環境でも、書き方の資料は使える。
+- **原作のデータは入っていない。** 台詞集や設定資料は、手元の物から自分で作る。
 
-汎用の小説・台本の執筆支援（構成、改稿、整合性の検査）は姉妹プロジェクトの [ZENITH Novel](https://github.com/nanamarukanata-hub/zenith-novel) の領分で、こちらはキャラ索引に絞っている。両者は独立していて、片方だけでも使える。
+*English: a Japanese-first story engine. It keeps a whole work's canon, secrets and timeline, helps pick a plot before writing, and checks every draft. It also makes manga storyboards, tabletop scenarios and character roleplay from the same canon. Python standard library only. Your own AI writes the prose.*
 
-*English: a character-first index and voice-reproduction tool for character-driven fiction. A local Spring Boot service holds a speaker-attributed line index that the user builds from their own materials — this repository ships no canon data. A stdlib-only Python client searches the index and fetches voice samples with citations.*
+## 導入
 
-## 機能
-
-| 機能 | 内容 |
+| 使う物 | 手順 |
 |---|---|
-| 索引の構築 | 台詞コーパス（JSONL）を起動時に読み込み、characterId で束ねる。壊れた行は数えて飛ばす |
-| 台詞の検索 | 本文・話者名・場面への部分一致。作品・場面・話者で絞れる。`web=true` で RustXNG の外部検索を別枠に併記 |
-| 声サンプルの取得 | 全台詞から機械的に数えた実測プロファイル（文長、！？…の率、語尾、一人称）と、出所つきサンプル |
-| 複数作品の同一キャラ管理 | characterId が正規の束ね役。作品ごとの表示名と登場作品を保持する |
+| Claude Code | `/plugin marketplace add nanamarukanata-hub/zenith-engine` → `/plugin install zenith-engine@zenith-engine` |
+| Codex | `codex plugin marketplace add nanamarukanata-hub/zenith-engine` → `codex plugin add zenith-engine@zenith-engine` |
+| Hermes Agent | `hermes plugins install nanamarukanata-hub/zenith-engine` → `hermes plugins enable zenith-engine` |
+| Gemini CLI | `gemini extensions install https://github.com/nanamarukanata-hub/zenith-engine` |
+| OpenCode ほか | `npx skills add nanamarukanata-hub/zenith-engine` |
+| 単体 | このリポジトリを置いて `python3 skills/zenith-engine/scripts/zenith.py --help` |
 
-## 起動
+## 使い方
 
-サーバーには JDK 17 以上と Maven が要る。
+普通に頼めばよい。
+
+> 終電に乗り遅れた高校生が、忘れ物係の死神に会う話。ラノベで1話。
+>
+> 第7話の続き。来栖の秘密は、まだ読者にも伏せて。
+>
+> この章、AIっぽいから直して。台詞は変えないで。
+>
+> この場面を漫画のネームにして。4ページで。
+
+コマンドでも使える。下の `zenith` は `python3 skills/zenith-engine/scripts/zenith.py` の略。
+
+| したいこと | コマンド |
+|---|---|
+| 作品を作り、書く・確かめる・直すを順に進める | `zenith new` → `zenith next` → `zenith take` → `zenith accept` |
+| 筋の案を6つ出し、先の読める案と、つぶれる案を落とす | `zenith plot 依頼.txt --out 筋/` |
+| 稿を検査する（作品が無くてもよい） | `zenith check --file 稿.txt` |
+| 台詞から話し方を数え、場面に近い見本を出す | `zenith voice gather` → `zenith voice pack` |
+| 原作の時点・呼び方・知識との食い違いを見る | `zenith lore gather` → `zenith lore check` |
+| 移動時間と証言の食い違いを見る | `zenith alibi` |
+| 漫画のネーム（OMNY と、見開きで見る HTML） | `zenith manga 本文.txt` |
+| なりきり。続き具合の記録、巻き戻し、キャラクターカード | `zenith rp new` → `turn` → `keep` |
+| TRPG の進行資料、ココフォリアの駒、BCDice の判定 | `zenith trpg new` → `check` → `out` |
+| 縦書きの EPUB | `zenith publish epub` |
+| ほかのアプリから使う | `zenith serve`（[API](docs/API.md)）、`zenith mcp` |
+
+確定、設定の変更、取り消しは、作者が承認した時だけ行う。設定まで入った見本が [`examples/lost-property`](examples/lost-property/) にある。
+
+## 測った数字
+
+| 測った物 | 結果 |
+|---|---|
+| 台詞10行から、4人の誰かを当てる（公有の戯曲8作。調整に使っていない） | 78.3%（0.1.0 の数え方では 57.0%） |
+| 原作との食い違い7種（調整に使っていない架空の資料、21件） | 19件を検出 |
+| 　同：公有の小説3作の自然な本文 | 24/40 |
+| RP の重大な違反（別に作った25件）／正しい返事での誤報 | 25件を検出／22件中1件 |
+| 漫画のネーム200本の重なり・はみ出し／OMNY の公式の検査 | 0／誤り0・警告0 |
+| TRPG の判定の書式を BCDice に通す（105行） | 食い違い0 |
+| 書いた稿の読みくらべ（読者1人、2作） | **2作とも、エンジンなしの稿に負けた** |
+
+最後の行は、いまの版より前の結果。そのあと書き方の手引きを直し、筋を選ぶ `zenith plot` を足した。**直した後に勝つかは、確かめていない。** 仕込みの検査は、問題も検査も同じ書き手が作ったので、初めて見る作品では成績が下がる。くわしい値と測り方は [`docs/PLAN.md`](docs/PLAN.md) にある。
+
+## できないこと
+
+- 面白さは判定できない。検査の合格は、食い違いが見つからなかったという意味だけ。
+- 言い換えた秘密や、行動の意味の違いは、語の一致では拾いきれない。だから、別の役に読ませる確認票も出す。
+- 台本の形（名前と台詞の並び）は、書かない。
+- 絵は描かない。
+
+## 年齢の区分
+
+作品は全年齢が既定で、R15 と成人向けを選べる。性的な場面は、出る人物の全員を設定で18歳以上と確認できる時だけ通す。未成年、年齢の分からない人物、実在の人物は止まり、この決まりは外せない。どこまで書けるかは、使うモデルの規約による。モデルの制限を外す指示は入れていない。
+
+## 開発
 
 ```sh
-cd server
-# 自分のコーパスを corpus/ に置く（無ければ収録の demo.jsonl が読まれる。全て架空の見本）
-mvn spring-boot:run
-# → http://127.0.0.1:18081
+python3 -m unittest discover -s tests
+python3 evals/bench/run.py
 ```
 
-クライアントは Python 3.10 以上、追加導入なし。
-
-```sh
-python3 client/zenith_engine.py status                  # 稼働と索引の規模
-python3 client/zenith_engine.py characters              # キャラ一覧
-python3 client/zenith_engine.py search 灯台 --character minato
-python3 client/zenith_engine.py search 霧 --web         # RustXNG の結果を別枠に
-python3 client/zenith_engine.py voice minato            # 声プロファイル＋サンプル＋引用
-```
-
-接続先は `--base-url` または環境変数 `ZENITH_ENGINE_URL` で変えられる。
-
-## 索引の作り方
-
-`server/corpus/` に置いた `*.jsonl` が全部読まれる。1行が台詞1件。
-
-| 項目 | 意味 |
-|---|---|
-| `characterId` | 複数作品にまたがる同一キャラの正規ID。省略すると `character` がIDになる |
-| `character` | その作品での表示名 |
-| `work` | 作品の識別名（自分の付けるラベル） |
-| `scene` | 場面の識別名 |
-| `source` | 出所のメモ（巻、ファイル名など、手元の記録） |
-| `text` | 台詞の本文 |
-
-```json
-{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第1場 灯台の朝", "source": "demo.jsonl", "text": "俺はこの灯台で生まれたんだ"}
-```
-
-（この例は収録見本の架空キャラ。実在作品の台詞をこのリポジトリへ追加しないこと。索引は各自の手元に置く。）
-
-設定は環境変数で差し替える：`ZENITH_ENGINE_PORT`（既定 18081）、`ZENITH_ENGINE_CORPUS`（既定 `./corpus`）、`RUSTXNG_URL`（既定 `http://127.0.0.1:29483`）、`RUSTXNG_ENABLED`。
-
-## 再現の作法
-
-- 声の基準は、取得したサンプルと実測プロファイルに置く。一人称、呼称、語尾、文の長さ、感嘆の率、温度感の幅。
-- サンプルがある人物は、その署名の範囲で書く。原作に無い場面でも、署名を保って状況だけを新しくする。
-- サンプルが無い人物・場面の声は推測になる。推測だと分かるように記し、署名の断定をしない。
-- RustXNG など外部検索の結果は参考情報で、再現の根拠にはしない。根拠は索引から取得した台詞だけに置く。
-
-この作法は [ZENITH Novel の `crossover.md`](https://github.com/nanamarukanata-hub/zenith-novel/blob/main/skills/zenith-novel/references/crossover.md)（声の外挿規律）と対になっている。
-
-## API
-
-| メソッドとパス | 内容 |
-|---|---|
-| `GET /api/health` | 稼働、キャラ数、台詞数、読み飛ばした行数、RustXNG の接続先 |
-| `GET /api/characters` | キャラ一覧（正規ID、作品ごとの表示名、登場作品、台詞数） |
-| `GET /api/characters/{characterId}/voice?work=&scene=&limit=` | 実測プロファイルとサンプル |
-| `GET /api/search?q=&character=&work=&scene=&limit=&web=` | 台詞検索。`web=true` で RustXNG の結果を別枠に |
-
-## 開発と検証の状態
-
-```sh
-python3 -m unittest discover -s tests   # クライアントのテスト（スタブサーバー相手）
-```
-
-- GitHub Actions のワークフロー（Python クライアントのテストのみ、Java 側は対象外）は用意したが、push に使うトークンに `workflow` スコープが無いため、まだリポジトリに入っていない。ファイルは手元にあり、権限のある方法で追加すればそのまま動く。当面の検証はローカルの単体テストで行う。
-- **この 0.1.0 の Java ソースは、JDK の無い環境で作成したためコンパイル未検証**である。ソースと設定（pom.xml／application.yml／クラス間の参照）の整合確認までは行ったが、初回起動は手元の JDK で確かめてほしい。不具合があれば Issue へ。
-- 設計の判断は [`docs/DESIGN.md`](docs/DESIGN.md)、変更点は [`CHANGELOG.md`](CHANGELOG.md)。
+設計は [`docs/DESIGN.md`](docs/DESIGN.md)、判断の理由は [`docs/DECISIONS.md`](docs/DECISIONS.md)、変更点は [`CHANGELOG.md`](CHANGELOG.md)。実在作品の台詞や設定資料を、このリポジトリへ足さない。
 
 MIT License。

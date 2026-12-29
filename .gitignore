@@ -4,5 +4,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-target/
 .work/
+# 台詞集は手元だけに置く。実在作品の台詞を、うっかり公開しないため、収録の見本だけを例外にする。
+/corpus/*
+!/corpus/demo.jsonl

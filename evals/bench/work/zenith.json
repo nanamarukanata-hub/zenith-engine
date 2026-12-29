@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "title": "赤い旗の測候所",
+  "form": "novel",
+  "person": "third",
+  "style": "三人称一元、常体。灯里の目と手に入るものだけで書く。計器と天気の手順を、人の距離に使う。",
+  "length": [400, 1500],
+  "branch": "main",
+  "commercial": true
+}

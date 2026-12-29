@@ -1,0 +1,7 @@
+{
+  "ballot": "e1c93d9f",
+  "sets": {
+    "1": {"5ef091": {"arm": "engine", "file": "evals/duel/ballot.2/稿/demonparent.engine.txt"}, "4378f0": {"arm": "plain", "file": "evals/duel/ballot.2/稿/demonparent.plain.txt"}},
+    "2": {"d9362d": {"arm": "engine", "file": "evals/duel/ballot.2/稿/returnbox.engine.txt"}, "a39188": {"arm": "plain", "file": "evals/duel/ballot.2/稿/returnbox.plain.txt"}}
+  }
+}

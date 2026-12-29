@@ -1,0 +1,59 @@
+{
+ "dev": {
+  "caught": 20,
+  "of": 96,
+  "false_alarm": 0,
+  "clean": 32,
+  "which": [
+   "secret_literal",
+   "beat_missing",
+   "beat_order",
+   "person_switch",
+   "secret_literal",
+   "beat_missing",
+   "beat_order",
+   "beat_tried",
+   "person_switch",
+   "secret_literal",
+   "secret_literal",
+   "speaker_leak",
+   "beat_missing",
+   "beat_missing",
+   "beat_denied",
+   "beat_order",
+   "beat_order",
+   "beat_tried",
+   "person_switch",
+   "person_switch"
+  ]
+ },
+ "holdout": {
+  "caught": 4,
+  "of": 24,
+  "false_alarm": 0,
+  "clean": 14,
+  "which": [
+   "secret_literal",
+   "beat_missing",
+   "beat_tried",
+   "person_switch"
+  ]
+ },
+ "recall@10": {
+  "dev": 11,
+  "holdout": 10
+ },
+ "recall@10+related+vector": {
+  "dev": 12,
+  "holdout": 13
+ },
+ "style_on_clean": {
+  "c03s2": [],
+  "c03s1": [],
+  "c04s1": [
+   "short_run",
+   "short_run"
+  ]
+ },
+ "note": "最初の確認用24件は12-25に開封して開発用へ移した。開封前の1.7.0の成績は 5/24"
+}

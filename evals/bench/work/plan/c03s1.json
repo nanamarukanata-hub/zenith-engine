@@ -1,0 +1,13 @@
+{
+  "id": "c03s1", "at": [3, 1], "time": "D12 16:40", "place": "観測室", "pov": "akari", "cast": ["akari", "kuze"],
+  "goal": "灯里が、糊で貼り合わされた頁の夜に誰が当番だったかを、久世から聞き出そうとする。",
+  "turn": "問いは逸らされ、灯里は赤い旗を持たされる。二人の間に、答えない問いが一つ残る。",
+  "stop": "久世が赤い旗を灯里の手に持たせ、紐の結び目を確かめるところまで。", "stop_mark": "結び目",
+  "beats": [
+    {"id": "find", "who": "akari", "do": "記録帳の二枚の頁が糊で貼り合わされているのを見つける。", "mark": "糊", "needs": ["glued"]},
+    {"id": "dodge", "who": "kuze", "do": "当番を訊かれ、気圧計の値で答える。", "mark": "気圧計", "after": ["find"]},
+    {"id": "flag", "who": "kuze", "do": "赤い旗を灯里に持たせ、峠の小屋へ揚げに行かせる。", "mark": "赤い旗", "after": ["dodge"], "needs": ["redflag", "walk"]}
+  ],
+  "use": ["glued", "redflag", "walk"],
+  "threads": [{"id": "page", "act": "plant", "as": "貼り合わされた頁に、灯里が自分の鉛筆を挟む"}]
+}

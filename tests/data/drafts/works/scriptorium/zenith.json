@@ -1,0 +1,13 @@
+{
+ "schema": 2,
+ "form": "novel",
+ "branch": "main",
+ "commercial": true,
+ "title": "峠の写本工房",
+ "person": "first",
+ "style": "一人称（葛城）、常体。葛城の目と耳に入るものだけで書く。写字の手順と道具を、人の距離に使う。",
+ "length": [
+  1200,
+  2000
+ ]
+}

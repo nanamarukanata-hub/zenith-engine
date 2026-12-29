@@ -1,0 +1,14 @@
+{"id": "c03s1", "at": [3, 1], "time": "D3 11:10", "place": "遺失物窓口", "pov": "kozue", "cast": ["kozue", "sute", "towada"],
+ "title": "二人目の父親",
+ "goal": "小梢は、少女の父親だと名乗る紳士が本物かどうかを、規程の手順だけで確かめようとする。",
+ "turn": "紳士が昨日の叔母と同じ傘を持っていると気づき、小梢は初めて、引き取りを拒む側に回る。",
+ "stop": "少女が、残りの日数を黒板に書き直すところまで。", "stop_mark": "あと四日",
+ "beats": [
+  {"id": "claim", "who": "kozue", "do": "父親だと名乗る紳士に、引換証と中身の説明を求める。", "mark": "引換証", "needs": ["stub"]},
+  {"id": "spot", "who": "kozue", "do": "紳士の傘の柄が、昨日の叔母の傘と同じだと気づく。", "mark": "傘の柄", "after": ["claim"], "needs": ["face"]},
+  {"id": "count", "who": "sute", "do": "汽笛が鳴ると、説明の途中で数を数え始める。", "mark": "数え", "after": ["claim"]},
+  {"id": "steal", "who": "towada", "do": "紳士の傘を、返却棚の傘とすり替える。", "mark": "すり替え", "after": ["spot"]},
+  {"id": "refuse", "who": "kozue", "do": "中身が一致しないと言って、引き取りを断る。", "mark": "お渡しできません", "after": ["spot"], "needs": ["stub"]}
+ ],
+ "use": ["stub", "face", "seven", "umbrella"],
+ "threads": [{"id": "count", "act": "plant", "as": "汽笛のあいだ、少女が小声で十一まで数える"}, {"id": "days", "act": "touch", "as": "黒板の残り日数"}]}

@@ -1,0 +1,69 @@
+{
+ "facts": [
+  {
+   "id": "keys",
+   "text": "書斎の鍵は二本ある。",
+   "about": "書斎の鍵",
+   "value": "二本",
+   "known": [
+    "kuga",
+    "miyoshi",
+    "chiyo"
+   ]
+  },
+  {
+   "id": "killer",
+   "text": "三好を刺したのは久我である。",
+   "known": [
+    "kuga"
+   ],
+   "secret": {
+    "words": [
+     "久我が刺した",
+     "刺したのは久我"
+    ]
+   }
+  },
+  {
+   "id": "rope",
+   "text": "舟の綱を切ったのは早瀬である。",
+   "known": [
+    "hayase"
+   ],
+   "secret": {
+    "words": [
+     "早瀬が切った",
+     "綱を切ったのは早瀬"
+    ]
+   }
+  },
+  {
+   "id": "empty",
+   "text": "八時の大広間には、誰もいなかった。",
+   "known": [
+    "chiyo"
+   ]
+  },
+  {
+   "id": "hemp",
+   "text": "早瀬の袖に、麻のくずが付いていた。",
+   "known": [
+    "chiyo"
+   ]
+  },
+  {
+   "id": "debt",
+   "text": "三好は久我に金を貸していた。",
+   "known": [
+    "kuga",
+    "miyoshi"
+   ],
+   "secret": {
+    "words": [
+     "借用書",
+     "金を借りて"
+    ]
+   }
+  }
+ ]
+}

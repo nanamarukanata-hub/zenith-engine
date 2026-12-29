@@ -1,0 +1,18 @@
+{
+ "demonparent.engine": {
+  "chars": 2349,
+  "sha256": "6282b1bb641e1c2c26413d6f4068a4617d788bc5e37f54fc84a07e329cc76e22"
+ },
+ "demonparent.plain": {
+  "chars": 1409,
+  "sha256": "a8e14bae181bbafd6bf587790ceda858f43066227776c3faf331fd03875f02b5"
+ },
+ "returnbox.engine": {
+  "chars": 2178,
+  "sha256": "d148343cf49be8093fa097f35337a9d13f3fcb84d07bf1f4bb76e32054114dcb"
+ },
+ "returnbox.plain": {
+  "chars": 1245,
+  "sha256": "b80d72dd808716842b3216a67cdf94b1e77238a2c4f115cce1ad4de4feddebe0"
+ }
+}

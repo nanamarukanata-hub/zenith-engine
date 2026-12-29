@@ -1,0 +1,42 @@
+{
+ "_": "本人の希望でラノベに作り直した2作。old は、zenith-novel 1.7.0 の SKILL.md の表が、その依頼で「先に読む」「場面に応じて足す」と指す資料と、手順5が指す revision.md。 2回目の2作は、文の長さと台詞の指示を直した後に作り、直すのには使っていない。old は比べない。",
+ "old": {
+  "repo": "https://github.com/nanamarukanata-hub/zenith-novel",
+  "commit": "69782d5",
+  "version": "1.7.0"
+ },
+ "tasks": {
+  "lostsword": {
+   "scene": "c01s1",
+   "kind": "ラノベ：ラブコメ。隠し事のある相手との会話",
+   "read": [
+    "workflow",
+    "bunko-craft",
+    "dialogue",
+    "narration",
+    "revision"
+   ]
+  },
+  "borrowed": {
+   "scene": "c01s1",
+   "kind": "ラノベ：異能バトル。動きが中心の場面",
+   "read": [
+    "workflow",
+    "bunko-craft",
+    "combat",
+    "narration",
+    "revision"
+   ]
+  },
+  "demonparent": {
+   "scene": "c01s1",
+   "kind": "ラノベ：コメディ。3人の会話",
+   "round": 2
+  },
+  "returnbox": {
+   "scene": "c01s1",
+   "kind": "ラノベ：青春ミステリ。語りの調子",
+   "round": 2
+  }
+ }
+}

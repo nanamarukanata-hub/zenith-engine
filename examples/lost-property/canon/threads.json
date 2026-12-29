@@ -1,0 +1,8 @@
+{
+  "threads": [
+    {"id": "count", "kind": "clue", "text": "汽笛が鳴ると数を数える癖", "word": "数え", "fact": "escape", "due": 8},
+    {"id": "knot", "kind": "clue", "text": "達筆の荷札と、子どもの蝶結び", "word": "蝶結び", "fact": "wrote", "due": 9},
+    {"id": "early", "kind": "clue", "text": "十和田が先に口にした受付番号", "word": "百七番", "fact": "bring", "due": 6},
+    {"id": "days", "kind": "deadline", "text": "七日の期限", "word": "七日", "due": 10}
+  ]
+}

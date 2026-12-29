@@ -1,0 +1,13 @@
+{
+  "id": "c04s1", "at": [4, 1], "time": "D13 06:20", "place": "玄関の土間", "pov": "akari", "cast": ["akari", "kuze", "hasumi"],
+  "goal": "灯里が、吹雪の切れ間に発煙筒を焚いて、峠の小屋の誰かに測候所の位置を知らせる。",
+  "turn": "小屋に人がいると確かめられ、発煙筒は残り一本になる。",
+  "stop": "小屋から三つ目の鐘が届くところまで。", "stop_mark": "三つ目",
+  "beats": [
+    {"id": "count", "who": "kuze", "do": "戸の隙間から、風が落ちるまでの間を数える。", "mark": "数を数え", "needs": ["smoke"]},
+    {"id": "rope", "who": "hasumi", "do": "灯里の腰に縄を結ぶ。", "mark": "縄", "after": ["count"]},
+    {"id": "fire", "who": "akari", "do": "風が落ちた間に、発煙筒を一本焚く。", "mark": "発煙筒", "after": ["rope"], "spend": {"flare": 1}},
+    {"id": "bell", "who": "akari", "do": "小屋から返る鐘の音を聞く。", "mark": "鐘が鳴", "after": ["fire"]}
+  ],
+  "use": ["smoke"]
+}

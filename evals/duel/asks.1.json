@@ -1,0 +1,26 @@
+{
+ "lostsword.engine": {
+  "chars": 2003,
+  "sha256": "722479aa98e240dcac8df8f65323a09d765aca219475d33856f95352c988844e"
+ },
+ "lostsword.plain": {
+  "chars": 1275,
+  "sha256": "2b9e42e2ae483ccf0b205a639e744b982a452d2c2f550f40518e448a4f76e0c5"
+ },
+ "lostsword.old": {
+  "chars": 19376,
+  "sha256": "1d869b47d54ce33d632d61821cc3d4717f73cc588a110c952558976db3f819ec"
+ },
+ "borrowed.engine": {
+  "chars": 1999,
+  "sha256": "fae9ba2bcedfdd951bbb253bcd012adb8fc40469a127fe546c9b5699c843c573"
+ },
+ "borrowed.plain": {
+  "chars": 1253,
+  "sha256": "ab9d7fbe70566fc92d42dd7734eca82ac1ffd486a237c4c321ab62ba92694195"
+ },
+ "borrowed.old": {
+  "chars": 19007,
+  "sha256": "26fb1708aed4f4f0afcab4274a0fd94107022c636006622c139fb2fe3714853b"
+ }
+}

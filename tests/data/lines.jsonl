@@ -1,0 +1,16 @@
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第1場 灯台の朝", "source": "demo.jsonl", "text": "おはよう、シオリ。今日の霧は、昼まで晴れそうにないな"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第1場 灯台の朝", "source": "demo.jsonl", "text": "俺はこの灯台で生まれたんだ。光を絶やさないのが、俺の仕事だよ"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第2場 修理屋の店先", "source": "demo.jsonl", "text": "時計なら、ゲンロクさんのところへ持っていくといい。島で一番確かな腕だ"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第3場 嵐の夜", "source": "demo.jsonl", "text": "嵐の日は、光が一番大事になる。だから俺は、ここを離れない"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の灯台", "scene": "第3場 嵐の夜", "source": "demo.jsonl", "text": "光が届いているか、嵐の日ほど確かめたくなる。……よし、今日も届いている"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の郵便船", "scene": "第1場 出航の朝", "source": "demo.jsonl", "text": "手紙を預かったよ。故郷の母さんからだ。……大事に運ぶ"}
+{"characterId": "minato", "character": "ミナト", "work": "霧凪島の郵便船", "scene": "第1場 出航の朝", "source": "demo.jsonl", "text": "船の上から見る灯台は、陸から見るよりずっと小さく見えるんだな"}
+{"characterId": "shiori", "character": "シオリ", "work": "霧凪島の灯台", "scene": "第1場 灯台の朝", "source": "demo.jsonl", "text": "おはようございます、ミナトさん。郵便です。今日は手紙が三通あります"}
+{"characterId": "shiori", "character": "シオリ", "work": "霧凪島の郵便船", "scene": "第1場 出航の朝", "source": "demo.jsonl", "text": "出航します。霧が濃いので、今日は灯台の光を頼りに進みます"}
+{"characterId": "shiori", "character": "シオリ", "work": "霧凪島の郵便船", "scene": "第1場 出航の朝", "source": "demo.jsonl", "text": "私はこの船で島中を回るのが好きです。手紙を待つ人の顔が見られますから"}
+{"characterId": "shiori", "character": "シオリ", "work": "霧凪島の郵便船", "scene": "第2場 霧の海", "source": "demo.jsonl", "text": "霧の中では、音が頼りです。灯台の霧笛が聞こえたら、もうすぐ港です"}
+{"characterId": "shiori", "character": "シオリ", "work": "霧凪島の郵便船", "scene": "第2場 霧の海", "source": "demo.jsonl", "text": "ミナトさん、昨日の手紙、無事に届きましたよ。お礼を言われてしまいました"}
+{"characterId": "genroku", "character": "ゲンロク", "work": "霧凪島の灯台", "scene": "第2場 修理屋の店先", "source": "demo.jsonl", "text": "ふむ、この時計は五十年物だな。まだ直せる。歯車が一つ、泣いているだけだ"}
+{"characterId": "genroku", "character": "ゲンロク", "work": "霧凪島の灯台", "scene": "第2場 修理屋の店先", "source": "demo.jsonl", "text": "時計ってのは、正直な生き物でね。ごまかしが利かないんだよ"}
+{"characterId": "genroku", "character": "ゲンロク", "work": "霧凪島の灯台", "scene": "第2場 修理屋の店先", "source": "demo.jsonl", "text": "若いもんは急ぎすぎる。時間はね、追うもんじゃない、合わせるもんだ"}
+{"characterId": "genroku", "character": "ゲンロク", "work": "霧凪島の灯台", "scene": "第2場 修理屋の店先", "source": "demo.jsonl", "text": "直ったぞ。ほら、秒針の音が若返っただろう"}

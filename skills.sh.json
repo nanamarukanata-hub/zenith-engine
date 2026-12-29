@@ -1,0 +1,11 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "日本語の物語",
+      "skills": [
+        "zenith-engine"
+      ]
+    }
+  ]
+}
