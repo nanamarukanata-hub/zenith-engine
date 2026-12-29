@@ -8,6 +8,8 @@ from .channel import aside, laid, missed, told
 FIX = {
     "static_scene": "情報・関係・物・伏線のどれも動かない。前後の場面に混ぜるか、動くものを1つ決める。",
     "no_turn": "場面の前後で何が変わるかを turn に書く。",
+    "smooth": "予想どおりに進むだけ。どれかの行動に、読者の予想がどう外れ、何が悪くなるか（but）を書く。",
+    "pushed": "予想が外れた後、視点人物が何も選んでいない。本人が損を承知で動く行動を足す。",
     "no_clue": "真相を明かす前に、手がかりが1つも置かれていない。前の場面に、見え方だけを置く。",
     "no_cover": "視点人物が知っていて読者に伏せる。隠していることが読者に伝わる見え方（cover）を決める。",
     "late_reveal": "明かす予定を過ぎている。明かすか、予定を直す。",
@@ -59,6 +61,11 @@ def chart(work):
             note("static_scene", card)
         if not card.get("turn"):
             note("no_turn", card)
+        turns = [n for n, b in enumerate(card["beats"]) if b.get("but")]
+        if not turns:
+            note("smooth", card)
+        elif not any(b["who"] == card["pov"] for b in card["beats"][turns[0] + 1:]):
+            note("pushed", card)
         for key, r in view.reveals.items():
             if "reader" in r["to"] and "secret" in work.facts[key]:
                 if key in view.state.reader:

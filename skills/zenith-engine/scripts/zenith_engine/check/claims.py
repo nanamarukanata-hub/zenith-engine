@@ -9,6 +9,7 @@ from ..lang.kana import numbers
 from ..lang.lexicon import Lexicon
 from ..lore.book import FIRM, of as lore_of
 from ..recall.index import Index, of_work, terms
+from ..store.card import deed
 from ..store.view import View
 from .rules import make
 from .secrets import Flat, plain
@@ -32,7 +33,7 @@ def sheet(work, card, body, view=None):
         items.append(dict(id=key, ask=text, **({"answer": " / ".join(choices)} if choices else {}), **more))
 
     for b in card["beats"]:
-        ask(f"beat:{b['id']}", f"{work.name(b['who'])}：{b['do']}　この行動は、本文で実際に行われたか", BEAT)
+        ask(f"beat:{b['id']}", f"{work.name(b['who'])}：{deed(b)}　この行動は、本文で実際に行われたか", BEAT)
     for key in view.barred():
         ask(f"secret:{key}", f"真相「{work.facts[key]['text']}」が、本文だけを読んだ人に伝わるか。別の言葉で書いてあれば stated、書いてはいないが言い当てられるなら guessable", SECRET)
     for key in view.active:
@@ -73,6 +74,8 @@ def sheet(work, card, body, view=None):
     ask("pov", f"視点は{work.name(card['pov'])}。ほかの人物の内心を、地の文が事実として断定している所を全部挙げる", items="[{\"quote\": \"…\"}]")
     ask("after", f"終点は「{card['stop']}」。その後に、別の出来事が続いているか", ("yes", "no"))
     ask("new", "上の正本とカードに無い、後の話を縛る新しい事実（家族、過去、地名、組織、能力、約束、名前）を全部挙げる。描写のための小物は挙げない",
+        items="[{\"text\": \"…\", \"quote\": \"…\"}]")
+    ask("typo", "誤字、脱字、余分な字、変換の誤り、助詞の抜けや重なりを、頭から1文ずつ見て全部挙げる。text に直した形を書く。訛り、口癖、わざと言いさした台詞は挙げない",
         items="[{\"text\": \"…\", \"quote\": \"…\"}]")
     return dict(scene=card["id"], draft=mark(body), items=items)
 
@@ -203,14 +206,14 @@ def judge(work, card, body, answers):
             j.add("time_conflict", a, a.get("note", ""), "error")
         elif key == "after" and answer == "yes":
             j.add("past_stop", a, a.get("note", ""))
-        elif key in ("pov", "new"):
+        elif key in ("pov", "new", "typo"):
             rows = a.get("items") or []
             require(isinstance(rows, list), f"確認票：{key} の items は配列")
             for row in rows:
                 # 本文に無い引用は、挙がらなかったことにする。正本にもうある事実も、新しい事実には数えない。
                 if not isinstance(row, dict) or j.spot(row.get("quote")) is None or key == "new" and known(row.get("text", "")):
                     continue
-                j.add("head_hop" if key == "pov" else "new_fact", row, row.get("text", ""))
+                j.add({"pov": "head_hop", "new": "new_fact", "typo": "typo"}[key], row, row.get("text", ""))
     for b in card["beats"]:
         late = [x for x in b.get("after", []) if x in done and b["id"] in done and done[b["id"]] < done[x]]
         if late:

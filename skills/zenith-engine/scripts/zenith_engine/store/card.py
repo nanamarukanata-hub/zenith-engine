@@ -28,11 +28,13 @@ def read_card(work, card, name):
     done = set()
     require(isinstance(card["beats"], list) and card["beats"], f"{at}：beats が空")
     for beat in card["beats"]:
-        shape(beat, "id who do", "mark needs after spend gain optional", at + "：beats")
+        shape(beat, "id who do", "but mark needs after spend gain optional", at + "：beats")
         key = ident(beat["id"], at + "：beats")
         require(key not in done, f"{at}：beats.{key} が2つある")
         require(beat["who"] in cast, f"{at}：beats.{key} の who が cast にいない")
         text(beat["do"], f"{at}：beats.{key}.do")
+        if "but" in beat:
+            text(beat["but"], f"{at}：beats.{key}.but")
         require(set(strings(beat.get("after", []))) <= done, f"{at}：beats.{key} の前提が、まだ済んでいない")
         for fact in strings(beat.get("needs", [])):
             require(fact in work.facts, f"{at}：beats.{key}.needs の {fact} が facts に無い")
@@ -59,6 +61,11 @@ def read_card(work, card, name):
         shape(row, "set to", "was why", at + "：changes")
         text(row["set"], at + "：changes.set")
     return card
+
+
+def deed(beat):
+    """行動の1行。予想の外れ方があれば、つなげて言う。"""
+    return beat["do"] + (f"　ところが、{beat['but']}" if beat.get("but") else "")
 
 
 def changes(card):

@@ -13,6 +13,7 @@ from ..lang.text import Page
 from ..lore import pack
 from ..lore.book import of as lore_of
 from ..recall.index import of_work
+from ..store.card import deed
 from ..store.commit import latest
 from ..store.memory import Reader
 from ..store.timeline import place, tag
@@ -196,7 +197,7 @@ def writer(work, card, extra=None, room=600):
     out.append("- 起きること。この順に、すべて実際に行わせる。〔〕の語は本文に残す")
     for n, b in enumerate(card["beats"], 1):
         used = "、".join(f"{work.stock[k]['name']}を{v}使う" for k, v in b.get("spend", {}).items())
-        out.append(f"  {n}. {work.name(b['who'])}：{b['do']}" + (f"〔{b['mark']}〕" if b.get("mark") else "") + (f"（{used}）" if used else "") + ("（任意）" if b.get("optional") else ""))
+        out.append(f"  {n}. {work.name(b['who'])}：{deed(b)}" + (f"〔{b['mark']}〕" if b.get("mark") else "") + (f"（{used}）" if used else "") + ("（任意）" if b.get("optional") else ""))
     for r in card.get("reveal", []):
         to = "・".join("読者" if w == "reader" else work.name(w) for w in r["to"])
         out.append(f"- ここで明かす（{to}に）：{facts[r['fact']]['text']}" + (f"　明かし方：{r['how']}" if r.get("how") else ""))
@@ -281,7 +282,7 @@ def reviser(work, card, body, findings):
            "", "- 直すために、新しい名前、数、過去、設定を足さない。", "- 前後の段落と、口調と時制をそろえる。", "- 台詞の段落は、台詞の段落のまま直す。"]
     out += lines("直す所", [f"{line}行目：" + "　／　".join(whys) for line, whys in sorted(by_line.items())] + [f"場面全体：{w}　（必要な段落を選んで直す）" for w in loose])
     out += lines("伏せたまま、見え方だけにする", covers)
-    out += lines("起きること", [f"{work.name(b['who'])}：{b['do']}" + (f"〔{b['mark']}〕" if b.get("mark") else "") for b in card["beats"]])
+    out += lines("起きること", [f"{work.name(b['who'])}：{deed(b)}" + (f"〔{b['mark']}〕" if b.get("mark") else "") for b in card["beats"]])
     out += ["", "## 本文（数字は行番号）", "", numbered(page), "", "## 出力", "", "次の形の JSON だけを返す。text は、その行から始まる段落の全文。",
             '{"patches": [{"line": 12, "text": "…"}]}']
     return "\n".join(out) + "\n"
@@ -349,6 +350,6 @@ def architect(work, task):
     out += lines("続けて読む人のために、変える所。stop と始まりを決める時に使う", habit.advice(work))
     out += lines("時間割と証言の食い違い", [f"{f['title']}：{f['detail']}　{f['fix']}" for f in alibi.report(work)["findings"]][:8]) if work.events or work.says or work.places else []
     out += lines("情報差の指摘", [f"{f['scene']}：{f['fix']}　{f['detail']}" for f in chart(work)["findings"]][:8])
-    out += ["", section("planning", "場面カード"), "", "## 出力", "", "次の1場面のカードを、JSON だけで返す。plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
+    out += ["", section("planning", "場面カード"), "", "## 出力", "", "次の1場面のカードを、JSON だけで返す。「展開」の手順で、先に案を6つ出して選び、捨てた案は card の note に1行ずつ残す。plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
             json.dumps({"card": {"id": "c05s1", "at": [5, 1]}, "proposal": {"facts": []}}, ensure_ascii=False)]
     return "\n".join(out) + "\n"
