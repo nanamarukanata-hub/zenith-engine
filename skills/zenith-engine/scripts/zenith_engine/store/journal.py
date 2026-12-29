@@ -51,6 +51,7 @@ class Journal:
             tail = digest(line)[:16]
             self.rows.append(row)
         self.tail = tail
+        self._seen = {}
 
     def require_intact(self):
         require(self.broken is None, f"journal.jsonl は {self.broken}行目で鎖が切れている。手で書き換えた行を戻すまで、確定できない")
@@ -78,6 +79,18 @@ class Journal:
 
     def live(self, lineage):
         """分岐から見える出来事。同じ場面は最後の確定だけ、取り消したものは除く。"""
+        return self.remember("live", lineage, lambda: self._live(lineage))
+
+    def remember(self, what, lineage, make):
+        """分岐ごとに1回だけ数える。行が増えたら数え直す。返した物は書き換えない。"""
+        key = (what, *lineage.items())
+        size, found = self._seen.get(key, (None, None))
+        if size != len(self.rows):
+            found = make()
+            self._seen[key] = len(self.rows), found
+        return found
+
+    def _live(self, lineage):
         last = {}
         for row in self.rows:
             branch = row.get("branch", "main")

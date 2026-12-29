@@ -5,6 +5,7 @@ import re
 
 OPEN, CLOSE = {"「": "」", "『": "』", "（": "）"}, {"」", "』", "）"}
 END = "。！？!?"
+MARKS, STOPS = re.compile("[「」『』（）]"), re.compile("[「」『』（）。！？!?]")
 
 
 @dataclass(frozen=True)
@@ -44,8 +45,8 @@ class Page:
         for n, (start, end) in enumerate(self.paras):
             # 台詞が段落をまたぐ書き方があるので、閉じていない鉤括弧は次の段落へ引き継ぐ。
             stack, mark = ([carry] if carry else []), start
-            for i in range(start, end):
-                ch = body[i]
+            for m in MARKS.finditer(body, start, end):
+                i, ch = m.start(), m[0]
                 if ch in OPEN:
                     if not stack:
                         self._add("tell", mark, i, n)
@@ -67,7 +68,8 @@ class Page:
 
     def _sentences(self, piece):
         depth, begin, text = 0, 0, piece.text
-        for i, ch in enumerate(text):
+        for m in STOPS.finditer(text):
+            i, ch = m.start(), m[0]
             if ch in OPEN:
                 depth += 1
             elif ch in CLOSE:

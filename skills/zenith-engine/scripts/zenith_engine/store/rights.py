@@ -5,6 +5,7 @@ import json
 import re
 
 from ..base import digest, parse_json, read_text, require, shape
+from .transaction import exclusive
 
 KINDS = ("text", "material", "design", "translation")
 BY = ("ai", "human", "both")
@@ -49,7 +50,7 @@ def add(work, row):
     shape(row, "kind", "scene sha256 chars by ai_share tool name origin license holder proof note on asset", "rights")
     require(row["kind"] in KINDS, f"rights：kind は {'・'.join(KINDS)}")
     row = {"on": date.today().isoformat(), **row}
-    with path(work).open("a", encoding="utf-8", newline="\n") as stream:
+    with exclusive(work.root), path(work).open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     return row
 

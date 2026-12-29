@@ -9,6 +9,7 @@ import json
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
 from ..lang.trace import Flat, traces
+from ..store.transaction import rollback_files
 
 START = "0" * 16
 BONDS = {"trust": "信頼", "close": "親しさ", "guard": "警戒", "love": "恋しさ"}
@@ -60,6 +61,7 @@ class Session:
         self.limits = self.doc.get("limits", {})
         self.rows, self.tail, self.broken = [], START, None
         path = self.root / "log.jsonl"
+        self.size = path.stat().st_size if path.is_file() else 0
         for n, line in enumerate((x for x in read_text(path).split("\n") if x.strip()) if path.is_file() else (), 1):
             try:
                 row = json.loads(line)
@@ -79,9 +81,12 @@ class Session:
     def add(self, op, **data):
         require(self.broken is None, f"log.jsonl は {self.broken}行目で鎖が切れている。手で書き換えた行を戻すまで、続けられない")
         row = {"n": len(self.rows) + 1, "prev": self.tail, "op": op, "on": date.today().isoformat(), **{k: v for k, v in data.items() if v is not None}}
-        line = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
-        with (self.root / "log.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(line + "\n")
+        line, path = json.dumps(row, ensure_ascii=False, separators=(",", ":")), self.root / "log.jsonl"
+        with rollback_files(self.work.root, [], [path]):
+            require((path.stat().st_size if path.is_file() else 0) == self.size, "この RP は、ほかの窓で進んでいる。開き直してから続ける")
+            with path.open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write(line + "\n")
+            self.size = path.stat().st_size
         self.tail = digest(line)[:16]
         self.rows.append(row)
         return row

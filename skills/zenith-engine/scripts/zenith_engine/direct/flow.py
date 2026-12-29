@@ -1,7 +1,7 @@
 """作品が、いまどの工程にあるか。保存せず、ファイルから毎回読み取る。会話が切れても続きから入れる。"""
 import re
 
-from ..base import load, read_text, require, save
+from ..base import digest, load, read_text, require, save
 from ..check import alibi, arc, claims, inspect
 from ..check.gap import planned
 from ..check.patch import replace
@@ -16,7 +16,8 @@ ROUNDS = 3
 
 
 def accepted(work, branch=None):
-    return {r["id"]: r for r in work.journal.live(work.lineage(branch)) if r["op"] == "accept"}
+    lineage = work.lineage(branch)
+    return work.journal.remember("accepted", lineage, lambda: {r["id"]: r for r in work.journal.live(lineage) if r["op"] == "accept"})
 
 
 def proposals(work):
@@ -35,7 +36,10 @@ def rounds(work, key):
 
 def examine(work, card, body):
     """機械検査と、確認票の結果。確認票は、いまの稿に対するものだけを使う。"""
-    machine = inspect(work, card, body)
+    asked = "examine", card["id"], digest(body), len(work.journal.rows)
+    if asked not in work.memo:
+        work.memo[asked] = inspect(work, card, body)
+    machine = work.memo[asked]
     sheet = claims.latest(work, card, body)
     errors = [f for f in machine["findings"] if f["severity"] == "error"]
     errors += [f for f in sheet["findings"] if f["severity"] == "error" and f["rule"] != "unanswered"]

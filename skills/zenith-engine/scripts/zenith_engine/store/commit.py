@@ -1,15 +1,25 @@
 """正本を動かす唯一の場所。作者の承認を受けてから呼ばれる。"""
+from functools import wraps
 from pathlib import Path
 import re
-import shutil
 
-from ..base import ZenithError, digest, load, read_text, require, rows, save, write_text
+from ..base import ZenithError, digest, load, read_text, require, rows, save, swap, write_text
 from . import rights
 from .card import changes
 from .timeline import place
 from .journal import Journal
-from .transaction import rollback_files
+from .transaction import exclusive, rollback_files
 from .work import KINDS, Work
+
+
+def alone(run):
+    """作品を書き換える手続き。1つずつ通し、待つ間に進んでいたら読み直してから始める。"""
+    @wraps(run)
+    def through(work, *args, **kwargs):
+        with exclusive(work.root):
+            work.catch_up()
+            return run(work, *args, **kwargs)
+    return through
 
 
 def drafts(work, key):
@@ -35,6 +45,7 @@ def latest(work, key):
     return read_text(past[0]) if past else None
 
 
+@alone
 def put(work, key, body):
     """新しい稿を、上書きせずに足す。"""
     work.card(key)
@@ -44,11 +55,11 @@ def put(work, key, body):
     return path
 
 
+@alone
 def accept(work, key, file=None, by=None, force=None):
     """稿を確定し、カードの変化を出来事に加える。誤りが残っていれば確定しない。"""
     from ..check import standing
     from ..check.rating import LOCKED
-    work.journal = Journal(work.journal.path)
     work.journal.require_intact()
     card = work.card(key)
     past = drafts(work, key)
@@ -67,7 +78,7 @@ def accept(work, key, file=None, by=None, force=None):
     target = work.root / "accepted" / f"{key}.txt"
     delta = changes(card)
     try:
-        with rollback_files([target, work.journal.path, rights.path(work)]):
+        with rollback_files(work.root, [target], [work.journal.path, rights.path(work)]):
             write_text(target, body)
             row = work.journal.add("accept", key, at=card["at"], time=card.get("time"), branch=card.get("branch", work.branch),
                                    changes=delta, draft=dict(file=f"accepted/{key}.txt", sha256=digest(body), chars=result["chars"]),
@@ -81,9 +92,9 @@ def accept(work, key, file=None, by=None, force=None):
                 claims=result["claims"], forced=bool(force))
 
 
+@alone
 def adopt(work, path, replace=False):
     """提案を正本へ移す。読めなくなる変更は、元へ戻して断る。"""
-    work.journal = Journal(work.journal.path)
     work.journal.require_intact()
     path = Path(path)
     doc = load(path)
@@ -132,33 +143,35 @@ def adopt(work, path, replace=False):
         goal, n = done / path.name, 2
         while goal.exists():
             goal, n = done / f"{path.stem}-{n}{path.suffix}", n + 1
-    targets = [*(work.root / name for name in after), work.journal.path]
+    targets = [work.root / name for name in after]
     if move_held:
         targets.extend([held, planned])
     if goal is not None:
         targets.extend([path, goal])
     try:
-        with rollback_files(targets):
+        with rollback_files(work.root, targets, [work.journal.path]):
             for name, value in after.items():
                 save(work.root / name, value)
             if move_held:
-                shutil.move(str(held), str(planned))
+                swap(held, planned)
             fresh = Work(work.root)
             fresh.cards  # noqa: B018
             fresh.journal.add("adopt", re.sub(r"[^A-Za-z0-9_.-]", "-", path.stem)[:64] or "proposal", ids=ids,
                               canon=fresh.canon_digest(), note=note)
             if goal is not None:
                 done.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(path), str(goal))
+                swap(path, goal)
     except ZenithError as error:
         raise ZenithError(f"採用に失敗したため、元へ戻した：{error}") from None
     work.journal = fresh.journal
     return dict(adopted=ids, files=sorted(after), canon=fresh.canon_digest())
 
 
+@alone
 def seal(work, note="手で直した正本を承認"):
     """作者が正本を直接直した時、その状態を承認済みとして残す。"""
-    work.journal.add("adopt", "by-hand", canon=work.canon_digest(), note=note)
+    with rollback_files(work.root, [], [work.journal.path]):
+        work.journal.add("adopt", "by-hand", canon=work.canon_digest(), note=note)
     return dict(canon=work.canon_digest())
 
 
@@ -168,17 +181,20 @@ def drifted(work):
     return bool(marks) and marks[-1] != work.canon_digest()
 
 
+@alone
 def revoke(work, key, why):
-    work.journal = Journal(work.journal.path)
     require(any(r["id"] == key and r["op"] == "accept" for r in work.journal.live(work.lineage())),
             f"{key} は現在の分岐で確定していない")
-    row = work.journal.add("revoke", key, branch=work.branch, why=why)
+    with rollback_files(work.root, [], [work.journal.path]):
+        row = work.journal.add("revoke", key, branch=work.branch, why=why)
     return dict(revoked=key, n=row["n"], note="本文は accepted/ に残る。出来事としては数えない")
 
 
+@alone
 def retcon(work, key, at, delta, why, time=None):
     """場面を伴わない訂正。後付けの設定変更を、理由と一緒に残す。"""
-    row = work.journal.add("retcon", key, at=list(place(at)), time=time, branch=work.branch, changes=delta, why=why)
+    with rollback_files(work.root, [], [work.journal.path]):
+        row = work.journal.add("retcon", key, at=list(place(at)), time=time, branch=work.branch, changes=delta, why=why)
     return dict(retcon=key, n=row["n"])
 
 

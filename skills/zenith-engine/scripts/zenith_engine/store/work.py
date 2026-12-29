@@ -4,6 +4,7 @@ from pathlib import Path
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
 from .hours import read_events, read_places
 from .journal import Journal
+from .transaction import settle
 from .timeline import clock, moment, place, point, span, tick  # noqa: F401
 
 KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules", "places", "roads", "events", "says")
@@ -87,6 +88,7 @@ class Work:
 
     def __init__(self, root):
         self.root = Path(root).resolve()
+        settle(self.root)
         self.config = check_config(load(self.root / "zenith.json"))
         self.branch = self.config.get("branch", BRANCH)
         self.people, self.stock, self.sources = {}, {}, {}
@@ -96,6 +98,13 @@ class Work:
         self._canon()
         self.journal = Journal(self.root / "journal.jsonl")
         self._cards = None
+        self.folded = {}        # state.fold が、続きから積むために使う
+        self.memo = {}          # 正本だけで決まる計算の控え
+
+    def catch_up(self):
+        """錠を待つ間に、ほかの窓で作品が進んでいたら、読み直す。"""
+        if Journal(self.root / "journal.jsonl").tail != self.journal.tail:
+            self.__init__(self.root)
 
     # --- 正本 --------------------------------------------------------------
     def files(self):
