@@ -10,8 +10,8 @@ import unittest
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "skills/zenith-engine/scripts"), str(ROOT / "evals/manga")]
-import run as score  # noqa: E402
+sys.path[:0] = [str(ROOT / "skills/zenith-engine/scripts"), str(ROOT)]
+from evals.manga import run as score  # noqa: E402
 from zenith_engine.base import ZenithError, load, save, write_text  # noqa: E402
 from zenith_engine.check import rating  # noqa: E402
 from zenith_engine.cli import main  # noqa: E402

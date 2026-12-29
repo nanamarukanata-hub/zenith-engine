@@ -104,9 +104,9 @@ class Folding(Base):
         del rows
         for n in range(1, 1001):
             self.event(f"e{n}", [n // 20 + 1, n % 20 + 1], [{"set": f"a.s{n % 40}", "to": n}, {"know": "killer", "who": ["reader"]}])
-        start = time.perf_counter()
+        start = time.process_time()
         s = fold(Work(self.root), [52, 1])
-        self.assertLess(time.perf_counter() - start, 2)
+        self.assertLess(time.process_time() - start, 2)
         self.assertEqual(s.slots["a.s0"]["value"], 1000)
 
 

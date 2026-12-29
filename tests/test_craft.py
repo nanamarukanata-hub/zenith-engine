@@ -15,7 +15,7 @@ from zenith_engine.store.memory import Reader, fresh
 from zenith_engine.store.threads import audit
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evals/craft"))
+sys.path.insert(0, str(ROOT))
 
 
 class Habits(Base):
@@ -27,7 +27,7 @@ class Habits(Base):
         return [f for f in inspect(self.work, self.work.card(f"s{len(bodies)}"), bodies[-1])["findings"] if f["rule"].startswith("habit_")]
 
     def test_planted_habits_are_found_and_a_clean_series_is_quiet(self):
-        import run
+        from evals.craft import run
         clean, out = run.planted()
         self.assertEqual({k: v for k, v in clean.items() if v}, {})
         self.assertGreaterEqual(sum(r["hit"] for r in out), 29, [r["id"] for r in out if not r["hit"]])

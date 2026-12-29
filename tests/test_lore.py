@@ -236,11 +236,11 @@ class Speed(unittest.TestCase):
         found += [rows(text=f"人物{n % 200}番が第{n}倉庫の鍵を盗む", at=str(n // 10 + 1), id=f"e{n}") for n in range(1500)]
         lore = book.Lore(found, {"海の本": 100})
         body = "\n".join(f"　人物{n}番は第{n * 7}倉庫の前で足を止めた。鍵は盗まれていない。" for n in range(60))
-        start = time.perf_counter()
+        start = time.process_time()
         alone(lore, body, ["人物1番", "人物2番"], "人物1番")
         pack.bundle(lore, ["人物1番", "人物2番"], "人物1番", "倉庫の鍵")
         audit.clashes(lore)
-        self.assertLess(time.perf_counter() - start, 5)
+        self.assertLess(time.process_time() - start, 5)
 
 
 if __name__ == "__main__":

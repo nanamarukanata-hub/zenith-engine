@@ -9,8 +9,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "skills/zenith-engine/scripts"), str(ROOT / "evals/plot")]
-import run as score  # noqa: E402
+sys.path[:0] = [str(ROOT / "skills/zenith-engine/scripts"), str(ROOT)]
+from evals.plot import run as score  # noqa: E402
 from zenith_engine.base import ZenithError, save, write_text  # noqa: E402
 from zenith_engine.cli import main  # noqa: E402
 from zenith_engine.direct import tickets  # noqa: E402

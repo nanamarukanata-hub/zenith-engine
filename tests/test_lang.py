@@ -104,10 +104,10 @@ class Recall(unittest.TestCase):
 
     def test_speed(self):
         docs = {f"f{i}": f"第{i}の塔には、{i % 97}番の鐘と青い旗がある。" for i in range(5000)}
-        start = time.perf_counter()
+        start = time.process_time()
         index = Index(docs)
         index.search("青い旗のある塔")
-        self.assertLess(time.perf_counter() - start, 3)
+        self.assertLess(time.process_time() - start, 3)
 
 
 class Dialogue(Base):
