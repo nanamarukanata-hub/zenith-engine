@@ -27,7 +27,7 @@ def text(value, where="値"):
 
 
 def ident(value, where="ID"):
-    require(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value),
+    require(isinstance(value, str) and value not in (".", "..") and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value),
             f"{where}：英数字と _ . - だけで64字以内（{value!r}）")
     return value
 

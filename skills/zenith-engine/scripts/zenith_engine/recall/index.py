@@ -4,6 +4,7 @@
 """
 from collections import Counter
 from math import log
+from heapq import nlargest
 import re
 
 from ..base import norm
@@ -43,13 +44,14 @@ class Index:
         """docs: ID → 本文。"""
         self.lexicon = lexicon or Lexicon()
         self.ids = list(docs)
-        self.rows = [terms(docs[k]) for k in self.ids]
-        self.size = [sum(r.values()) or 1 for r in self.rows]
-        self.mean = sum(self.size) / max(1, len(self.size))
-        self.post = {}
-        for i, row in enumerate(self.rows):
+        self.size, self.post = [], {}
+        for i, key in enumerate(self.ids):
+            row = terms(docs[key])
+            self.size.append(sum(row.values()) or 1)
             for t, n in row.items():
                 self.post.setdefault(t, []).append((i, n))
+        self.mean = sum(self.size) / max(1, len(self.size))
+        self._norm = [1.2 * (0.4 + 0.6 * size / self.mean) for size in self.size]
 
     def weight(self, term):
         found = len(self.post.get(term, ()))
@@ -66,11 +68,13 @@ class Index:
         for t, q in want.items():
             idf = self.weight(t)
             for i, n in self.post.get(t, ()):
-                score[i] += q * idf * n * 2.2 / (n + 1.2 * (0.4 + 0.6 * self.size[i] / self.mean))
-        for i, key in enumerate(self.ids):
-            if boost and key in boost and score[i]:
-                score[i] *= boost[key]
-        ranked = sorted(((s, -i) for i, s in score.items() if s > 0), reverse=True)[:limit]
+                score[i] += q * idf * n * 2.2 / (n + self._norm[i])
+        if boost:
+            for i in score:
+                if self.ids[i] in boost and score[i]:
+                    score[i] *= boost[self.ids[i]]
+        candidates = ((s, -i) for i, s in score.items() if s > 0)
+        ranked = nlargest(limit, candidates) if limit >= 0 else sorted(candidates, reverse=True)[:limit]
         return [(self.ids[-i], round(s, 3)) for s, i in ranked]
 
 

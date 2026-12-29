@@ -125,7 +125,7 @@ class Claims(Base):
                 a.update(answer="done", quote="朝倉は番場に鍵を渡した")
             elif key.startswith("stock:"):
                 a["value"] = 2
-            elif key in ("pov", "new"):
+            elif key in ("pov", "new", "typo"):
                 a["items"] = []
             else:
                 a["answer"] = "no" if key == "after" or key.startswith("aware:") else "absent"
@@ -298,7 +298,7 @@ class Flow(Base):
             if "# 執筆" in prompt:
                 return dict(text="承知しました。以下が本文です。\n\n朝倉は番場に鍵を渡した。扉が閉まる。", cost=0, out=1)
             ids = [line[2:].split("　")[0] for line in prompt.split("## 質問")[1].split("## 本文")[0].splitlines() if line.startswith("- ")]
-            rows = [{"id": k, **({"answer": "done", "quote": "鍵を渡した"} if k.startswith("beat") else {"value": 2} if k.startswith("stock") else {"items": []} if k in ("pov", "new")
+            rows = [{"id": k, **({"answer": "done", "quote": "鍵を渡した"} if k.startswith("beat") else {"value": 2} if k.startswith("stock") else {"items": []} if k in ("pov", "new", "typo")
                                  else {"answer": "no" if k == "after" or k.startswith("aware") else "absent"})} for k in ids]
             return dict(text="```json\n" + json.dumps({"answers": rows}, ensure_ascii=False) + "\n```", cost=0, out=1)
 
