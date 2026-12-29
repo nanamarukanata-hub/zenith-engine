@@ -4,7 +4,7 @@ import re
 from ..base import norm
 from ..lang.kana import COLOR_WORD, color, numbers
 from ..lang.lexicon import Lexicon
-from ..lang.polarity import NEG, NOT_NEG, polarity
+from ..lang.polarity import NEG, NOT_NEG, polarity, refrains
 from ..lang.speakers import FORM, SELF, attribute, selves
 from ..lang.text import bare, quote
 from ..store.timeline import clock
@@ -45,6 +45,7 @@ def beats(page, view):
         mark = b.get("mark")
         if not mark:
             continue
+        held = refrains(b["do"])
         floor = max((done[a] for a in b.get("after", []) if a in done), default=-1)
         spots, verb = [], re.search(r"([一-龠々]+)[ぁ-ん]*[。]?$", b["do"])
         # 「矢」のような名詞だけの印は、「矢では減らない」のように、同じ文の打ち消しが別の事のことがある。「船笛は鳴らなかった」は、その行動の打ち消し。
@@ -57,7 +58,8 @@ def beats(page, view):
                 text = body[s.start:s.end]
                 # 「お渡しできません」のように、印そのものが断りの言葉なら、それを言えば行動は済んでいる。
                 refusal = re.search(r"(?:ない|ません|なかった|ませんでした|ぬ)$", mark)
-                spots.append((m.start(), "done" if refusal or s.kind == "say" and SAYING.search(b["do"]) else polarity(text, m.start() - s.start, m.end() - s.start), s))
+                sign = polarity(text, m.start() - s.start, m.end() - s.start)
+                spots.append((m.start(), "done" if refusal or s.kind == "say" and SAYING.search(b["do"]) or held and sign == "denied" else sign, s))
         later = [x for x in spots if x[0] > floor]
         good = [x for x in later if x[1] == "done"]
         if noun and later and not any(x[1] != "done" and (verb and verb[1] in x[2].text or re.match("[はがをも]", body[x[0] + len(mark):]) and not x[2].text.startswith("もう")) for x in later):
@@ -68,7 +70,7 @@ def beats(page, view):
         if good:
             done[b["id"]] = later[0][0] if noun else good[0][0]
             # 印の名詞は出ていても、肝心の動詞が打ち消されていることがある。
-            if verb and verb[1] not in mark:
+            if verb and verb[1] not in mark and not held:
                 acts = [polarity(s.text, m.start(), m.end()) for s in page.sentences if s.start >= good[0][2].start
                         for m in re.finditer("(?<![一-龠々])" + re.escape(verb[1]) + "[ぁ-ん]", s.text) if mark in s.text and not re.search(r"もう|これ以上|二度と|それきり", s.text)]
                 if acts and all(a in ("denied", "tried") for a in acts):

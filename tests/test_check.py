@@ -91,6 +91,13 @@ class Actions(Base):
         c = self.card(length=[1, 400], **card)
         return {f["rule"] for f in inspect(self.work, c, body, styled=False)["findings"]}
 
+    def test_a_promise_to_stop(self):
+        """「倒れるのをやめる」と約束した行動は、やめた本文で済んだことになる。"""
+        beats = [{"id": "fall", "who": "a", "do": "倒れる途中で、倒れるのをやめる。", "mark": "途中"}]
+        self.assertFalse({"beat_denied", "beat_tried"} & self.rules("その途中で、倒れるのをやめた。", beats=beats))
+        beats[0]["do"] = "坂の途中で、荷物を下ろす。"
+        self.assertIn("beat_denied", self.rules("その途中で、荷物を下ろさなかった。", beats=beats))
+
     def test_three_denied_actions(self):
         """1.7.0 が全部見逃した、行動の否定。"""
         beats = [{"id": f"b{i}", "who": "a", "do": d, "mark": m} for i, (d, m) in enumerate((("錨を打つ", "錨"), ("綱を切る", "綱"), ("灯を消す", "灯")))]

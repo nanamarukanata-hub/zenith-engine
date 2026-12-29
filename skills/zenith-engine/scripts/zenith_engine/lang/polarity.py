@@ -55,6 +55,12 @@ def polarity(text, start, end):
     return "done"
 
 
+def refrains(text):
+    """「倒れるのをやめる」「名を言わない」のように、しないこと自体を約束した行動か。"""
+    core = text.rstrip("。")
+    return bool(re.search(GIVEN_UP.pattern + r"[ぁ-ん]*$", core)) or negative(core)
+
+
 def negative(text):
     """文全体の結びが打ち消しか。"""
     return bool(NEG.search(NOT_NEG.sub("〇", text)))
