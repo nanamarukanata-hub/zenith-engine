@@ -240,6 +240,12 @@ def spot(u, line):
 
 def stance(line, a, b):
     """a〜b の語が、どう言われているか。said 言い切り／denied 打ち消し／iffy 仮定／rumor 噂や推測／ask 問い。"""
+    if (a, b) not in line.memo:
+        line.memo[a, b] = _stance(line, a, b)
+    return line.memo[a, b]
+
+
+def _stance(line, a, b):
     after = line.text[b:]
     if FACT.search(after):
         return "said"
