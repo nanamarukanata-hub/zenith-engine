@@ -2,7 +2,7 @@
 import json
 import re
 
-from ..base import ZenithError, load, read_text, require, section, write_text
+from ..base import ZenithError, digest, load, read_text, require, section, write_text
 from ..check import rating
 from ..check.rating import LOCKED
 from ..lang.lexicon import Lexicon
@@ -199,8 +199,9 @@ def propose(session):
     news = session.now().news
     require(news, "正本に足す候補が無い")
     path = session.work.root / "plan" / "proposals" / f"rp-{session.name}.json"
-    past = {f["text"] for f in session.work.facts.values()}
-    rows = [dict(id=f"rp.{session.name}.{n}", text=t) for n, t in enumerate(news, 1) if t not in past and f"rp.{session.name}.{n}" not in session.work.facts]
+    from ..store import Work
+    past = {f["text"] for f in Work(session.work.root).facts.values()}
+    rows = [dict(id="rp." + digest([session.name, t])[:48], text=t) for t in news if t not in past]
     require(rows, "候補は、もう全部正本にある")
     write_text(path, json.dumps({"note": f"RP「{session.name}」で決まったこと", "facts": rows}, ensure_ascii=False, indent=1) + "\n")
     return dict(file=str(path), 件数=len(rows), next=f"要らない行を消し、知っている人が限られる物には known を書いてから `zenith adopt {path}`")

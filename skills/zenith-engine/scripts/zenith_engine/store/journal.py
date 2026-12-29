@@ -52,9 +52,12 @@ class Journal:
             self.rows.append(row)
         self.tail = tail
 
+    def require_intact(self):
+        require(self.broken is None, f"journal.jsonl は {self.broken}行目で鎖が切れている。手で書き換えた行を戻すまで、確定できない")
+
     def add(self, op, key, **data):
         """1行を足す。既存の行には触れない。"""
-        require(self.broken is None, f"journal.jsonl は {self.broken}行目で鎖が切れている。手で書き換えた行を戻すまで、確定できない")
+        self.require_intact()
         require(op in OPS, "知らない種類")
         ident(key)
         if "changes" in data:
