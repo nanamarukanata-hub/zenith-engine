@@ -40,7 +40,7 @@ metadata:
 | 改稿、講評、表記 | `references/revision.md` |
 | 「AIっぽさを消して」「人が書いたみたいに」。話と台詞はそのまま、文章だけを直す | `zenith humanize 稿.txt`（票が出る）→ 返事を `--apply` で当てる。Python が無ければ `scripts/zenith_engine/guide/humanize.md` を読んで直す |
 | 卓上ゲーム（TRPG、マーダーミステリー）のシナリオ、ハンドアウト、ココフォリアの駒 | `scripts/zenith_engine/guide/trpg.md` |
-| なりきり、RP | `references/rp.md` |
+| なりきり、RP | `scripts/zenith_engine/guide/rp.md`。続き物、カード、成人向けは `references/rp.md` も |
 
 ## 2　作品として書く
 
@@ -87,6 +87,7 @@ zenith adopt 提案    正本へ加える                ← 作者の承認が�
 | 稿が、原作の時点・呼び方・知識・力と食い違わないかを確かめる | `zenith lore check 稿.txt --file 表… --title 原作 --at 第12話 --pov 甲`（作品の中では、`zenith lore gather 表…` で読み込めば `zenith check` に含まれる） |
 | 卓上ゲームの設定から、進行役の資料・配る紙・ココフォリアの駒・BCDice の判定を、まとめて出す | `zenith trpg new` → `check` → `out` |
 | 台詞の検索・声・辻褄を、ほかのアプリから使う（この端末の中だけ） | `zenith serve`（作品の外では `--corpus 台詞集のフォルダ`） |
+| なりきりを続ける。状態・約束・気持ちの記録、返事の検査、巻き戻し、キャラクターカード | `zenith rp new 名前 --me 人物 --play 人物` → `turn 名前 --say 「…」` → `keep 名前 返事.txt`（書き方は `references/rp.md`） |
 | 2〜4つの稿を、書き手を伏せて比べる。人の読者に選んでもらう | `zenith duel lay 甲 乙 --scene 場面`、`zenith duel ballot 甲 乙`（用紙だけを渡し、鍵は渡さない） |
 
 ほかは `zenith --help`。

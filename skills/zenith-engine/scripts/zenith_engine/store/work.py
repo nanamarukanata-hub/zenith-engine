@@ -47,7 +47,7 @@ def create(path, title, **config):
 
 def check_config(doc):
     shape(doc, "schema title", "form person style length branch branches clocks strict commercial derivative language "
-          "start_after author publisher identifier chapters reader rules habits memory", "zenith.json")
+          "start_after author publisher identifier chapters reader rules habits memory rating", "zenith.json")
     require(doc["schema"] == 2, "zenith.json：schema は 2。1.x のファイルは `zenith migrate` で変換する")
     text(doc["title"], "title")
     require(doc.get("form", "novel") == "novel", "zenith.json：台本の作品は扱わない。書けるのは、地の文のある小説だけ")
@@ -74,6 +74,7 @@ def check_config(doc):
             text(doc[key], f"zenith.json：{key}")
     whole(doc.get("memory", 1), "zenith.json：memory（一度読んだことを覚えている字数）", 1)
     strings(doc.get("habits", []), "zenith.json：habits（前に書いた作品のフォルダか本文ファイル）")
+    require(doc.get("rating", "all") in ("all", "r15", "adult"), "zenith.json：rating は all（全年齢）・r15・adult（成人向け）")
     require(isinstance(doc.get("clocks", {}), dict), 'zenith.json：clocks は {"原作の名前": "第12話"} の形')
     for name, limit in doc.get("clocks", {}).items():
         text(name, "clocks")
@@ -148,8 +149,10 @@ class Work:
     def _people(self):
         for who, p in self.people.items():
             at = f"people.{who}"
-            shape(p, "name", "short read aka self calls voice want limit belief avoid look start dead role player first note", at)
+            shape(p, "name", "short read aka self calls voice want limit belief avoid look start dead role player first note age real", at)
             text(p["name"], at + ".name")
+            whole(p.get("age", 0), at + ".age（年齢。数で書く）")
+            require(type(p.get("real", False)) is bool, at + ".real：実在の人物なら true")
             for key in ("aka", "self", "avoid"):
                 strings(p.get(key, []), f"{at}.{key}")
             calls = p.get("calls", {})

@@ -16,7 +16,7 @@ DECIDE = re.compile(r"\bzenith(?:\.py)?[\"']?\s(?:[^|;&\n]*\s)?(accept|adopt|ret
 ENTRY = Path(__file__).resolve().parents[1] / "skills/zenith-engine/scripts/zenith.py"
 # 作品フォルダの中を読むか、机に票を置くだけのコマンド。このプラグインの zenith.py を呼ぶ時だけ通す。ほかの命令や置き換えが続くものは含めない。
 PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?python3? (?:\"(?P<quoted>[^\"$`\\]+)\"|(?P<bare>[^\s;&|$`<>\"'\\()]+))(?: --work [^\s;&|$`<>\"'\\()]+)?"
-                   r" (?:status|next|take|state|threads|habit(?= --json$|$)|recall|gap|check|script check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
+                   r" (?:status|next|take|state|threads|habit(?= --json$|$)|recall|gap|check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
 TOUCH = re.compile(r">|\b(?:tee|mv|cp|rm|sed\s+-i|perl\s+-\w*i|truncate|dd|python3?|node|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item)\b")
 
 

@@ -45,6 +45,7 @@ def put(work, key, body):
 def accept(work, key, file=None, by=None, force=None):
     """稿を確定し、カードの変化を出来事に加える。誤りが残っていれば確定しない。"""
     from ..check import standing
+    from ..check.rating import LOCKED
     card = work.card(key)
     past = drafts(work, key)
     require(file or past, f"{key} の稿が無い（drafts/{key}.r1.txt）")
@@ -52,6 +53,8 @@ def accept(work, key, file=None, by=None, force=None):
     body = read_text(file) if file else source
     by = by or ("ai" if not file else "both" if past else "human")
     result = standing(work, card, body)
+    locked = [e for e in result["errors"] if e["rule"] in LOCKED]
+    require(not locked, "年齢の関門は、理由を書いても外せない：" + "、".join(e["detail"] for e in locked))
     if result["errors"] and not force:
         return dict(accepted=False, scene=key, errors=result["errors"], claims=result["claims"],
                     hint="直してもう一度確かめる。意図した例外なら --force に理由を書く")

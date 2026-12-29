@@ -6,7 +6,7 @@ import json
 import re
 
 from ..base import require, section
-from ..check import alibi, arc, channel, claims, habit
+from ..check import alibi, arc, channel, claims, habit, rating
 from ..check.gap import planned
 from ..lang.lexicon import Lexicon
 from ..lang.text import Page
@@ -176,6 +176,7 @@ def writer(work, card, extra=None, room=600):
            *(["\n## 戦いの場面。「書き方」と食い違う所は、こちらに従う", section("craft", "戦い")] if card.get("kind") == "battle" else [])]
     out += lines("この作品の決まり", [f"{person_name}。{config.get('style', '')}", *(r["say"] for r in work.rules if r.get("status", "on") == "on"),
                                     f"使わない：{'、'.join(card['avoid'])}" if card.get("avoid") else None])
+    out += lines("範囲", rating.bounds(work, view.cast)) if "rating" in config else []
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]
     out += lines(f"{work.name(view.pov)}が知っていて、この場面で使うこと", [facts[k]["text"] for k in named if k in view.active])
     out += lines("背景。必要な時だけ、説明せずに使う", background(work, view, card, room))

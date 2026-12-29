@@ -108,6 +108,20 @@ def lore_check(work, a):
     return dict(warnings=match.report(sources(work), a["text"], several(a.get("who")), a.get("pov") or None) or "なし")
 
 
+def rp_turn(work, a):
+    from ..rp.session import Session
+    from ..rp.turn import ask
+    got = ask(Session(work, a["rp"]), a["say"])
+    return got if "止まった" in got else dict(ticket=read_text(got["ticket"]), next="この票だけで返事を書き、zenith_rp_keep に渡す。通った本文だけを、利用者に見せる")
+
+
+def rp_keep(work, a):
+    from ..rp.session import Session
+    from ..rp.turn import keep
+    got = keep(Session(work, a["rp"]), a["reply"])
+    return got if got["kept"] else dict(got, errors=[{k: f[k] for k in ("line", "title", "quote", "detail", "fix")} for f in got["errors"]], hint="その所を直して、zenith_rp_keep にもう一度渡す")
+
+
 WHO = dict(TEXT, description="場面に出る人物。名前かIDを「、」で区切る")
 POV = dict(TEXT, description="視点人物。渡すと、その人物が知らないことを伏せる")
 SCENE = dict(TEXT, description="どんな場面か。近い見本や出来事を選ぶのに使う")
@@ -124,6 +138,8 @@ TOOLS = dict([
     tool("zenith_voice", "声の手本", "実際の台詞から数えた話し方と、場面に近い見本。既存の人物の台詞を書く前に読む。言い回しは写さない。", voice, more=dict(scene=SCENE, mood=dict(TEXT, description="様子。怒り、強がり、など")), who=WHO),
     tool("zenith_voice_check", "台詞の突き合わせ", "書いた台詞が、その人物に見えるか。一人称、呼び方、口調、丸写しを見る。", voice_check, text=dict(TEXT, description="話者の分かる文章。「名前「台詞」」の並びか、小説の本文")),
     tool("zenith_lore", "原作の束", "場面の時点で使える、呼び方・関係・能力・出来事・禁じ手。先の出来事は、件数だけ知らせる。", lore, more=dict(pov=POV, scene=SCENE), who=WHO),
+    tool("zenith_rp_turn", "なりきり：返事の票", "利用者の番を渡すと、人物・いまの状態・約束・近い過去のやり取りをまとめた、返事1回分の票を返す。始める前に、作者が `zenith rp new` で用意する。", rp_turn, False, rp=dict(TEXT, description="RP の名前"), say=dict(TEXT, description="利用者の番の全文")),
+    tool("zenith_rp_keep", "なりきり：返事を記録", "返事を検査し、通れば記録する。代筆、人格の崩れ、無かった思い出、知らないはずのことがあれば、記録せずに直す所を返す。", rp_keep, False, rp=dict(TEXT, description="RP の名前"), reply=dict(TEXT, description="返事の本文と、変わったことの JSON")),
     tool("zenith_lore_check", "原作との突き合わせ", "文章が、原作の時点・呼び方・知識・力と食い違わないか。", lore_check, more=dict(who=WHO, pov=POV), text=dict(TEXT, description="確かめる文章")),
 ])
 

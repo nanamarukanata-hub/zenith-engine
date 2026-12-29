@@ -523,6 +523,85 @@ def plot(a):
     return made.run(a.max_calls, a.via, log=lambda m: print(m, file=sys.stderr), **options)
 
 
+@command("rp", "なりきり：new 始める、turn 相手の番から票を作る、keep 返事を確かめて記録する、undo 巻き戻す、state いまの状態、go 止めた物語を続ける、play 手元のモデルと遊ぶ、propose 決まったことを正本の提案にする、card カードの読み書き",
+         opt("do", choices=["new", "turn", "keep", "undo", "state", "stop", "go", "play", "propose", "card"]), opt("name", help="RP の名前。card では、読むファイルか、書き出す先（.json・.png・.charx）"),
+         opt("file", nargs="?", help="turn は相手の番、keep は返事を書いたファイル"), opt("--say", help="turn：相手の番を、ここに直接書く"), opt("--count", type=int, default=1, help="undo：戻す回数"),
+         opt("--me", help="new：利用者の人物"), opt("--play", action="append", default=[], metavar="人物", help="new：AI が演じる人物。何度でも書ける"), opt("--scene", help="new：始まりの場面"),
+         opt("--time", metavar="21:30", help="new：始まりの時刻"), opt("--word", help="new：物語を止める合言葉"), opt("--ok", action="append", default=[], help="new：扱ってよいこと"), opt("--never", action="append", default=[], help="new：絶対に出さないこと"),
+         opt("--card", help="new：キャラクターカードから始める"), opt("--out", help="new --card：作品の外で始める時の、新しい作品フォルダ"), opt("--who", help="card：書き出す正本の人物"), opt("--image", help="card：PNG に使う絵"),
+         opt("--force", metavar="理由", help="keep：誤りがあっても記録する。年齢の関門は外せない"),
+         opt("--via", choices=["local", "command"], default="local"), opt("--model"), opt("--url"), opt("--command"))
+def rp(a):
+    from .rp import cards, session, turn
+    if a.do == "card":
+        if not a.who:
+            data = cards.read(a.name)
+            _, start, tell = cards.adopt(data, "char")
+            return dict(名前=data["name"], 作者=data["creator"], 説明=len(data["description"]), 世界設定=len(data.get("character_book", {}).get("entries", [])), 最初の一言=start["first"], 注意=tell)
+        data, left = cards.export(work_of(a), a.who)
+        return dict(file=str(cards.write(data, a.name, a.image)), **({"入れていない秘密": left} if left else {}))
+    if a.do == "new" and a.card:
+        return _from_card(a, cards, session)
+    work = work_of(a)
+    if a.do == "new":
+        require(a.me and a.play, "--me に利用者の人物、--play に AI が演じる人物を書く")
+        made = session.create(work, a.name, _deal(a, dict(me=a.me, cast=a.play)))
+        return dict(folder=str(made.root), next=f"zenith rp turn {a.name} --say 「…」")
+    made = session.Session(work, a.name)
+    if a.do == "turn":
+        require(a.say or a.file, "相手の番を、--say かファイルで渡す")
+        return turn.ask(made, a.say or read_text(a.file))
+    if a.do == "keep":
+        require(a.file, "返事を書いたファイルを渡す")
+        return turn.keep(made, read_text(a.file), force=a.force)
+    if a.do == "undo":
+        made.undo(a.count)
+    elif a.do in ("stop", "go"):
+        made.add(a.do)
+    elif a.do == "propose":
+        return turn.propose(made)
+    elif a.do == "play":
+        from .rp.play import play
+        return play(made, a.via, **{k: v for k, v in (("model", a.model), ("url", a.url), ("line", a.command)) if v})
+    return turn.show(made)
+
+
+def _deal(a, doc):
+    if a.time:
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", a.time)
+        require(m and int(m[1]) < 24 and int(m[2]) < 60, "--time は 21:30 の形")
+        doc = dict(doc, clock=int(m[1]) * 60 + int(m[2]))
+    limits = {k: v for k, v in (("do", a.ok), ("never", a.never), ("word", a.word)) if v}
+    return {**doc, **({"scene": a.scene} if a.scene else {}), **({"limits": limits} if limits else {})}
+
+
+def _from_card(a, cards, session):
+    """カードから始める。作品の外なら、作品フォルダも作る。"""
+    from .base import save
+    from .store import Work, create
+    data = cards.read(a.card)
+    me = a.me or "相手"
+    canon, start, tell = cards.adopt(data, "char", me)
+    work = None if a.out else near(a)
+    if work:
+        path = work.root / "plan" / "proposals" / f"card-{a.name}.json"
+        save(path, canon)
+        return dict(file=str(path), 最初の一言=start["first"], 注意=tell, next=f"人物の ID を付け直して `zenith adopt {path}`。そのあと `zenith rp new {a.name} --me … --play …`")
+    require(a.out, "--out に、新しい作品フォルダを書く")
+    root = create(a.out, data["name"])
+    save(root / "canon/people.json", {"people": {**canon["people"], "me": {"name": me}}})
+    doc = _deal(a, dict(me="me", cast=["char"]))
+    doc.setdefault("scene", start["scene"] or start["first"] or data["name"])
+    if "character_book" in data:
+        doc["book"] = "book.json"
+    made = session.create(Work(root), a.name, doc)
+    if "book" in doc:
+        save(made.root / "book.json", data["character_book"])
+    if start["first"]:
+        made.add("turn", user="（始まり）", reply=start["first"], delta={"minutes": 0}, why="カードの最初の一言")
+    return dict(folder=str(made.root), 最初の一言=start["first"], 注意=tell, next=f"cd {root} && zenith rp turn {a.name} --say 「…」（手元のモデルなら `zenith rp play {a.name}`）")
+
+
 @command("duel", "書き手を伏せた2〜4稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
          opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2〜4稿。ballot は1組2〜4稿で、組の間に / を置く。count は集めた答え"),
          opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),
