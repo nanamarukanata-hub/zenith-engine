@@ -19,6 +19,8 @@ TASTE = ("told_feeling", "moral_close", "one_line_paragraphs", "choppy", "same_e
 BRIEF, ROW = 10, 3      # 短い文の字数と、続いてよくない数
 # 下の境は、人の小説183場面と AI の39稿の間に置いた。人は95%が平均25字以上、AI は95%が22字以下。
 MEAN, ENOUGH, PLAIN, SAME = 22, 25, 18, 4      # 地の文の平均の字数／数える文の数／短いと見る字数／同じ文末が続いてよくない数
+# 戦いの場面では、短く切る文がふつうなので、知らせない規則。
+BRISK = ("choppy", "short_run", "one_line_paragraphs", "clipped_talk")
 LONG, QUIP, TALKS = 30, 10, 12                 # 長い台詞の字数／一言の字数／数える台詞の数
 CLOSE = [("た", re.compile(r"(?<!ま)(?<!た)[ただ]$")), ("る", re.compile(r"[うくぐすつぬぶむる]$"))]
 

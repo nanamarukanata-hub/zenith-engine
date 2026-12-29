@@ -351,6 +351,15 @@ def architect(work, task):
     out += lines("続けて読む人のために、変える所。stop と始まりを決める時に使う", habit.advice(work))
     out += lines("時間割と証言の食い違い", [f"{f['title']}：{f['detail']}　{f['fix']}" for f in alibi.report(work)["findings"]][:8]) if work.events or work.says or work.places else []
     out += lines("情報差の指摘", [f"{f['scene']}：{f['fix']}　{f['detail']}" for f in chart(work)["findings"]][:8])
-    out += ["", section("planning", "場面カード"), "", "## 出力", "", "次の1場面のカードを、JSON だけで返す。「展開」の手順で、先に案を6つ出して選び、捨てた案は card の note に1行ずつ残す。plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
+    from ..plot import book, forge
+    name, pick, left = next((row for row in forge.plans_of(work) if row[2]), ("", None, []))
+    if pick:
+        out += [f"\n## 決まっている筋（{name}）。選び終わっているので、作り替えない", *book.show(pick["plan"]), f"- まだ書いていない段：{'・'.join(map(str, left))}"]
+        out += [f"- 残っている穴。カードで防ぐ：{'／'.join(pick['left'])}"] if pick.get("left") else []
+        how = f'この筋の、まだ書いていない段から、1場面に入る分を取る。card に "plot": {{"id": "{name}", "steps": [取った段の番号]}} を書き、「ところが」は、その行動の but に写す。'
+        how += '"kind": "battle" も書く。' if pick["kind"] == "battle" else ""
+    else:
+        how = "「展開の決め方」の手順で、先に案を6つ出して選び、捨てた案は card の note に1行ずつ残す。"
+    out += ["", section("planning", "場面カード"), "", "## 出力", "", f"次の1場面のカードを、JSON だけで返す。{how}plan/<id>.json に置かれる。正本に無い人物や事実が要るなら、proposal の項目に分けて書く。",
             json.dumps({"card": {"id": "c05s1", "at": [5, 1]}, "proposal": {"facts": []}}, ensure_ascii=False)]
     return "\n".join(out) + "\n"

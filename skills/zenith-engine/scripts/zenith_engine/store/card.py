@@ -11,7 +11,7 @@ def read_card(work, card, name):
     from .work import wrong
     at = f"plan/{name}"
     shape(card, "id at pov cast goal stop beats",
-          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title channel kind", at)
+          "time until by branch place person turn stop_mark use reveal mislead threads avoid length changes note title channel kind plot", at)
     ident(card["id"], at + "：id")
     place(card["at"], at + "：at")
     moment(card.get("time"), at + "：time")
@@ -24,6 +24,10 @@ def read_card(work, card, name):
     if "length" in card:
         span(card["length"], at + "：length")
     require(card.get("kind", "plain") in KINDS, f"{at}：kind は {'・'.join(KINDS)} のどれか")
+    if "plot" in card:
+        shape(card["plot"], "id steps", "", at + "：plot")
+        ident(card["plot"]["id"], at + "：plot.id")
+        require(isinstance(card["plot"]["steps"], list) and card["plot"]["steps"] and all(type(n) is int and n >= 1 for n in card["plot"]["steps"]), f"{at}：plot.steps は、筋の段の番号の配列")
     require(card.get("channel", "main") in CHANNELS, f"{at}：channel は {'・'.join(CHANNELS)} のどれか")
     for key in card.get("use", []):
         require(key in work.facts, f"{at}：use の {key} が facts に無い")

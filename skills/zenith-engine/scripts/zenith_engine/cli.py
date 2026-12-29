@@ -501,6 +501,28 @@ def lore_(a):
                 **({} if a.pov else {"注意": "--pov が無いので、地の文が視点人物の知らないことを書いていても分からない"}))
 
 
+@command("plot", "筋を作る。案を6つ出させ、読まれる案とつぶれる案を落としてから書かせる。同じフォルダを渡すと、続きから進む",
+         opt("target", help="依頼を書いたファイルか、続きのフォルダ"), opt("--out", help="始める時の置き場所。作品の中で省くと plan/plots/依頼の名前"),
+         opt("--pick", metavar="案", help="作者が案を選ぶ"), opt("--max-calls", type=int, help="モデルを呼んで進める。回数の上限。付けなければ、票を置くだけ"),
+         opt("--via", choices=["claude", "local", "command"], default="claude"), opt("--model"), opt("--effort"), opt("--url"), opt("--command"))
+def plot(a):
+    from .plot.forge import Forge, start
+    target, work = Path(a.target), near(a)
+    if target.is_dir():
+        inside = work and target.resolve().is_relative_to((work.root / "plan" / "plots").resolve())
+        made = Forge(target, work if inside else None)
+    else:
+        require(a.out or work, "--out に、置き場所を書く")
+        made = start(a.out or work.root / "plan" / "plots" / target.stem, read_text(target), None if a.out else work)
+    if a.pick:
+        require(made.doc, "まだ案が無い")
+        return dict(made.pick(a.pick), **{"続き": f"zenith plot {made.root}"})
+    if not a.max_calls:
+        return made.move()
+    options = {k: v for k, v in (("model", a.model), ("effort", a.effort), ("url", a.url), ("line", a.command)) if v}
+    return made.run(a.max_calls, a.via, log=lambda m: print(m, file=sys.stderr), **options)
+
+
 @command("duel", "書き手を伏せた2〜4稿の比較：lay 判定役の票、collect その集計、ballot 人に渡す投票用紙、count 票の集計",
          opt("do", choices=["lay", "collect", "ballot", "count"]), opt("files", nargs="*", help="lay は2〜4稿。ballot は1組2〜4稿で、組の間に / を置く。count は集めた答え"),
          opt("--scene", help="lay：依頼の元になる場面カード"), opt("--ask", help="lay：カードの代わりに、依頼を書いたファイル"),
