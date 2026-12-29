@@ -30,3 +30,7 @@
 {"call": "borrowed.old", "model": "opus", "effort": "high", "seconds": 65, "out": 6715, "usd": 0.279}
 {"call": "lostsword.t1", "model": "opus", "effort": "high", "out": 8323, "usd": 0.203}
 {"call": "borrowed.t1", "model": "opus", "effort": "high", "out": 8466, "usd": 0.206}
+{"call": "demonparent.plain", "model": "opus", "effort": "high", "seconds": 49, "out": 5069, "usd": 0.123}
+{"call": "returnbox.plain", "model": "opus", "effort": "high", "seconds": 55, "out": 5627, "usd": 0.132}
+{"call": "demonparent.engine", "model": "opus", "effort": "high", "seconds": 64, "out": 6390, "usd": 0.157}
+{"call": "returnbox.engine", "model": "opus", "effort": "high", "seconds": 72, "out": 7265, "usd": 0.173}

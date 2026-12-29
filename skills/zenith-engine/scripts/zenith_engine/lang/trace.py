@@ -50,7 +50,7 @@ def traces(flat, secret):
         if len(r) >= 3:
             add("secret_reading", flat.find(re.escape(r), kana=True), r)
             # 「改ざん」「かい竄」のような交ぜ書き
-            for w in (w for w in words if KANJI.match(w)):
+            for w in (w for w in words if KANJI.match(w) and len(w) > 1):
                 mixed = [w[:i] + r[k:] for i in range(1, len(w)) for k in range(1, len(r) - 1)] + [r[:k] + w[i:] for i in range(1, len(w)) for k in range(2, len(r))]
                 add("secret_reading", flat.find("|".join(map(re.escape, mixed)), kana=True), w)
     for w in words:

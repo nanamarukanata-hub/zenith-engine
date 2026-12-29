@@ -1,7 +1,0 @@
-{
-  "ballot": "1f5d6603",
-  "sets": {
-    "1": {"52da08": {"arm": "engine", "file": "evals/duel/ballot/稿/lostsword.engine.txt"}, "7b1281": {"arm": "plain", "file": "evals/duel/ballot/稿/lostsword.plain.txt"}, "4a6f28": {"arm": "old", "file": "evals/duel/ballot/稿/lostsword.old.txt"}},
-    "2": {"a76b98": {"arm": "engine", "file": "evals/duel/ballot/稿/borrowed.engine.txt"}, "2dfebf": {"arm": "plain", "file": "evals/duel/ballot/稿/borrowed.plain.txt"}, "f62a1a": {"arm": "old", "file": "evals/duel/ballot/稿/borrowed.old.txt"}}
-  }
-}

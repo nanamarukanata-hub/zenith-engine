@@ -7,6 +7,7 @@ from tests.test_store import ROOT, Base, cli
 from zenith_engine.lang import Page, hira, numbers, polarity
 from zenith_engine.lang.lexicon import Lexicon
 from zenith_engine.lang.speakers import attribute, selves
+from zenith_engine.lang.trace import Flat, traces
 from zenith_engine.recall.index import Index, of_work
 from zenith_engine.recall.lines import Lines
 from zenith_engine.store import Work
@@ -76,6 +77,15 @@ class Reading(unittest.TestCase):
 
     def test_selves_skip_nested_quotes(self):
         self.assertEqual([w for w, _ in selves("俺は聞いた。『私が直す』とな。私立の学校だ")], ["俺"])
+
+
+class OneLetterSecret(unittest.TestCase):
+    """伏せる語が漢字1字でも、本文と読みから見つけ、落ちない。"""
+
+    def test_one_kanji(self):
+        secret = {"words": ["病"], "read": ["やまい"]}
+        self.assertEqual(traces(Flat("その王は笑った。"), secret), [])
+        self.assertEqual([r[0] for r in traces(Flat("王は病だ。やまいだ。"), secret)], ["secret_word", "secret_reading"])
 
 
 class Recall(unittest.TestCase):
