@@ -98,13 +98,26 @@ def chart(work):
 
 
 def table(work, result):
-    """読むための表。○は知っている、●はこの場面で知る、－は知らない、△は間違ったことを信じている。"""
+    """読むための表。○は知っている、●はこの場面で知る、－は知らない、△は間違ったことを信じている。前と同じ場面は、数だけを書く。"""
+    seen = {}
+    for row in result["scenes"]:
+        for key, cells in row["know"].items():
+            wrong = row.get("wrong", {}).get(key, [])
+            seen.setdefault(key, []).append((row["scene"], {w: "○" if a else "●" if b else "△" if w in wrong else "－" for w, (a, b) in cells.items()}))
     out = []
     for key, text in result["facts"].items():
         out.append(f"■ {key}：{text}")
-        for row in result["scenes"]:
-            if key in row["know"]:
-                cells = [("読者" if w == "reader" else work.name(w)) + ("○" if a else "●" if b else "△" if w in row.get("wrong", {}).get(key, []) else "－") for w, (a, b) in row["know"][key].items()]
-                out.append(f"  {row['scene']}　" + "　".join(cells))
+        last, same = {}, 0
+        for scene, marks in seen.get(key, []):
+            if all(last.get(w) == m for w, m in marks.items()):
+                same += 1
+                continue
+            if same:
+                out.append(f"  （{same}場面、変わらない）")
+            out.append(f"  {scene}　" + "　".join(("読者" if w == "reader" else work.name(w)) + m for w, m in marks.items()))
+            last.update((w, "○" if m == "●" else m) for w, m in marks.items())
+            same = 0
+        if same:
+            out.append(f"  （{same}場面、変わらない）")
     out += ["", "■ 気になる所"] + [f"  {f['scene']}　{f['rule']}　{f['detail']}　{f['fix']}" for f in result["findings"]] if result["findings"] else []
     return "\n".join(out)

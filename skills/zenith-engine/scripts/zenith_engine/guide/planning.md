@@ -11,6 +11,7 @@
 - 真相は `secret` にし、知る人 `known`、本文に出してはいけない語 `words`、読み `read`、言い換え `alias`、表に見えるもの `cover`、明かす位置 `reveal` を必ず書く。`cover` には理由を書かない。
 - 物語を縛る数、時刻、距離、決まりは、`about`・`attr`・`value` を付けた事実にする。
 - 伏線は `threads` に置き、返す位置 `due` を先に決める。
+- この世界の禁じ手と文章の決まりは `rules` に置く。`ban` は本文に出してはいけない語。効く間が決まっているなら `since`・`until`、場所が決まっているなら `places`。破ったら確定させない決まりには `"hard": true`。
 
 ```json
 {"people": {"akari": {"name": "宇佐見灯里", "short": "灯里", "read": "うさみあかり", "self": ["私"], "calls": {"kuze": "所長"},
@@ -20,7 +21,8 @@
   {"id": "falsify", "text": "久世は、五年前の観測値を改竄した。", "known": ["kuze"],
    "secret": {"words": ["改竄"], "read": ["かいざん"], "alias": ["数字を直した"], "cover": "久世は、五年前の夜の話になると計器の値を読み上げて話を切る。", "reveal": [8, 1]}}],
  "threads": [{"id": "page", "kind": "question", "text": "貼り合わされた頁の下に、誰が何を書いたか", "word": "頁", "fact": "falsify", "due": 8}],
- "stock": {"flare": {"name": "発煙筒", "count": 2, "unit": "本"}}}
+ "stock": {"flare": {"name": "発煙筒", "count": 2, "unit": "本"}},
+ "rules": [{"id": "no-radio", "say": "嵐が明けるまで、無線は通じない。", "ban": ["無線で伝え", "応答があった"], "since": 3, "until": 7, "hard": true}]}
 ```
 
 ## 構成
