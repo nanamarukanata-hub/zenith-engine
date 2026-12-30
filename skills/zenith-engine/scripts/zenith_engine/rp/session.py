@@ -9,6 +9,7 @@ import json
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
 from ..lang.trace import Flat, traces
+from ..store.transaction import rollback_files
 
 START = "0" * 16
 BONDS = {"trust": "信頼", "close": "親しさ", "guard": "警戒", "love": "恋しさ"}
@@ -29,6 +30,7 @@ class Now:
     knows: dict = field(default_factory=dict)       # 人物 → 知った事実
     promises: list = field(default_factory=list)    # {"n","who","text","done"}
     news: list = field(default_factory=list)        # 話の中で出た、まだ正本でないこと
+    told: list = field(default_factory=list)        # 人物が言っただけのこと。{"who","to","text","lie"}
     stopped: bool = False
 
 
@@ -60,6 +62,7 @@ class Session:
         self.limits = self.doc.get("limits", {})
         self.rows, self.tail, self.broken = [], START, None
         path = self.root / "log.jsonl"
+        self.size = path.stat().st_size if path.is_file() else 0
         for n, line in enumerate((x for x in read_text(path).split("\n") if x.strip()) if path.is_file() else (), 1):
             try:
                 row = json.loads(line)
@@ -79,9 +82,12 @@ class Session:
     def add(self, op, **data):
         require(self.broken is None, f"log.jsonl は {self.broken}行目で鎖が切れている。手で書き換えた行を戻すまで、続けられない")
         row = {"n": len(self.rows) + 1, "prev": self.tail, "op": op, "on": date.today().isoformat(), **{k: v for k, v in data.items() if v is not None}}
-        line = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
-        with (self.root / "log.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(line + "\n")
+        line, path = json.dumps(row, ensure_ascii=False, separators=(",", ":")), self.root / "log.jsonl"
+        with rollback_files(self.work.root, [], [path]):
+            require((path.stat().st_size if path.is_file() else 0) == self.size, "この RP は、ほかの窓で進んでいる。開き直してから続ける")
+            with path.open("a", encoding="utf-8", newline="\n") as stream:
+                stream.write(line + "\n")
+            self.size = path.stat().st_size
         self.tail = digest(line)[:16]
         self.rows.append(row)
         return row
@@ -146,6 +152,7 @@ class Session:
                 if n <= len(s.promises):
                     s.promises[n - 1]["done"] = True
             s.news += [x for x in d.get("new", []) if x not in s.news]
+            s.told += [x for x in d.get("told", []) if x not in s.told]
         return s
 
     def said(self):
@@ -204,10 +211,16 @@ def tidy(session, delta):
         shape(r, "who text", "", "promise")
         return dict(who=group(r["who"], "promise.who"), text=words(r["text"], "promise.text"))
 
-    kinds = dict(set=put, feel=feel, know=know, promise=promise, new=lambda v: words(v, "new"), done=lambda v: whole(v, "done", 1))
+    def told(r):
+        shape(r, "who to text", "lie", "told")
+        return dict(who=person(r["who"], "told.who"), to=group(r["to"], "told.to"), text=words(r["text"], "told.text"), **({"lie": True} if r.get("lie") is True else {}))
+
+    kinds = dict(set=put, feel=feel, know=know, promise=promise, told=told, new=lambda v: words(v, "new"), done=lambda v: whole(v, "done", 1))
     for key, value in delta.items():
         if key == "minutes" and type(value) is int and 0 <= value <= 30 * DAY:
             out[key] = value
+        elif key == "line" and isinstance(value, str) and value.strip():
+            out[key] = value.strip().replace("\n", " ")[:60]
         elif key not in kinds or not isinstance(value, list):
             left.append(f"{key}：使わない項目か、形が違う")
         else:

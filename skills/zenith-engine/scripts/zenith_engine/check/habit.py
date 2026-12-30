@@ -38,6 +38,8 @@ GESTURE = re.compile(rf"(?P<part>{BODY})(?:の[^、。「」]{{1,4}})?を(?:[^�
 USUAL = {("首", "振"), ("首", "かし"), ("首", "傾"), ("息", "つい"), ("手", "振"), ("顔", "しか"), ("顔", "みつ"), ("口", "利"), ("顔", "そむ"), ("肩", "すく"), ("頭", "下"), ("顔", "上"), ("目", "閉"), ("口", "つぐ"), ("耳", "すま")}
 DULL = set("見 持 取 入 出 向 置 掛 合 離 開 貸 借 使 引 通 打 知 覚 失 有 無 言 云 聞 食 飲 洗 切 待 来 行 受 渡 与 加 付 着 脱 拭 並 指 示 立 認".split())
 MARK = re.compile(r"[、。！？!?…―「」『』（）\s]")
+SKIPS = re.compile("[\0、。！？!?…―「」『』（）\\s]")
+SKIP = frozenset("\0、。！？!?…―「」『』（）\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000")
 KEYS = re.compile(r"[一-龠々ァ-ヶ]")
 
 
@@ -58,6 +60,12 @@ class Trace:
         if not hasattr(self, "_grams"):
             self._grams = {b[i:i + LONG] for b, *_ in self.clauses for i in range(len(b) - LONG + 1)}
         return self._grams
+
+    def strong(self):
+        """文法の切れ端ではないと、それだけで言える句。"""
+        if not hasattr(self, "_strong"):
+            self._strong = [c for c in self.wholes if (n := len(KEYS.findall(c))) >= 4 or n >= 3 and len(c) >= LONG + 2]
+        return self._strong
 
 
 def core(text):
@@ -138,14 +146,14 @@ def flat(text, names):
     """句読点を外し、人名を1字の印に替えた文と、元の位置。"""
     for n in names:
         text = text.replace(n, "＊" + "\0" * (len(n) - 1))
-    kept = [(i, c) for i, c in enumerate(text) if c != "\0" and not MARK.match(c)]
-    return "".join(c for _, c in kept), [i for i, _ in kept]
+    kept = [i for i, c in enumerate(text) if c not in SKIP]
+    return SKIPS.sub("", text), kept
 
 
 def trace(body, name="", names=()):
     """names は人物の名。人名の重なりを、言い回しの癖と取り違えないために外す。"""
     page = body if isinstance(body, Page) else Page(body)
-    names = sorted({n for n in names if n}, key=len, reverse=True)
+    names = sorted({n for n in names if n and n in page.body}, key=len, reverse=True)
     t = Trace(name)
     t.opens, t.first = opening(page)
     t.closes, t.last = closing(page)
@@ -175,10 +183,9 @@ STARTS = ("時刻", "台詞", "景色", "物音", "名詞止め")               
 LEAD = re.compile(r"^(?:[はがをにでとのもへてた]|から|まで|して|った)+(?![ぁ-ん])")
 
 
-def heavy(part, wholes):
+def heavy(part, strong):
     """言い回しと呼べる重なりか。文法の切れ端や、筋の事実をもう一度言う所は、人の連載でもよく重なる。"""
-    keys = len(KEYS.findall(part))
-    return len(LEAD.sub("", part)) >= LONG + 3 and keys >= 3 or any((n := len(KEYS.findall(c))) >= 4 or n >= 3 and len(c) >= LONG + 2 for c in wholes if c in part)
+    return len(LEAD.sub("", part)) >= LONG + 3 and len(KEYS.findall(part)) >= 3 or any(c in part for c in strong)
 
 
 def shared(now, past):
@@ -190,7 +197,7 @@ def shared(now, past):
             size = LONG
             while old and i + size < len(body) and any(body[i + size - LONG + 1:i + size + 1] in t.grams() for t in old):
                 size += 1
-            if old and heavy(body[i:i + size], set().union(now.wholes, *(t.wholes for t in old))):
+            if old and heavy(body[i:i + size], [c for t in (now, *old) for c in t.strong()]):
                 yield at[i], body[i:i + size].replace("＊", ""), old
             i += size if old else 1
 
@@ -321,22 +328,28 @@ HUMAN = dict(closes={"説明": (6, 60), "台詞": (6, 57), "しぐさ": (13, 43)
 
 def repeated(traces):
     """2つ以上の場面にある言い回し：(言い回し, 場面の名前)。"""
-    where = defaultdict(set)
+    once, twice, where, out = set(), set(), defaultdict(set), {}
+    for t in traces:
+        twice |= once & t.grams()
+        once |= t.grams()
     for n, t in enumerate(traces):
-        for g in t.grams():
+        for g in twice & t.grams():
             where[g].add(n)
-    wholes, out = set().union(*(t.wholes for t in traces)) if traces else set(), {}
+    strong = {c for t in traces for c in t.strong()}
     for n, t in enumerate(traces):
         for body, *_ in t.clauses:
             i = 0
             while i <= len(body) - LONG:
-                size, home = LONG, where[body[i:i + LONG]]
-                while len(home) > 1 and i + size < len(body) and len(home & where[body[i + size - LONG + 1:i + size + 1]]) > 1:
-                    home = home & where[body[i + size - LONG + 1:i + size + 1]]
+                size, home = LONG, where.get(body[i:i + LONG])
+                if home is None:
+                    i += 1
+                    continue
+                while i + size < len(body) and (then := where.get(body[i + size - LONG + 1:i + size + 1])) and len(both := home & then) > 1:
+                    home = both
                     size += 1
-                if len(home) > 1 and heavy(body[i:i + size], wholes):
+                if heavy(body[i:i + size], strong):
                     out.setdefault(LEAD.sub("", body[i:i + size]).replace("＊", ""), set()).update(home)
-                i += size if len(home) > 1 else 1
+                i += size
     return sorted(((k, [traces[n].name for n in sorted(v)]) for k, v in out.items()), key=lambda x: (-len(x[1]), -len(x[0])))
 
 

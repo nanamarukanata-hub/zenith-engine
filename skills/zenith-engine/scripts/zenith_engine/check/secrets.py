@@ -25,17 +25,19 @@ def units(work, fact, lexicon):
     return out
 
 
-def meaning(page, work, fact, lexicon, card=None):
+def meaning(page, work, fact, lexicon, card=None, seen=None):
     """1文か、前の文と合わせた範囲に、事実の部品がそろって出ているか。カードが書けと言った動作の部品は、漏れに数えない。"""
     asked = [(b["mark"], b["do"]) for b in (card or {}).get("beats", []) if b.get("mark")]
     asked += [(card["stop_mark"], card["stop"])] if card and card.get("stop_mark") else []
     every = units(work, fact, lexicon)
     if len(every) < 3:
         return None
-    best = None
+    best, seen = None, {} if seen is None else seen
     for i, s in enumerate(page.sentences):
         near = page.sentences[i - 1].text if i and s.para - page.sentences[i - 1].para <= 1 else ""
-        found = lexicon.words(s.text) | {m[0] for m in WORD.finditer(s.text)}
+        if i not in seen:
+            seen[i] = lexicon.words(s.text) | {m[0] for m in WORD.finditer(s.text)}
+        found = seen[i]
         told = "".join(line for mark, line in asked if mark in s.text)
         parts = [(kind, keys) for kind, keys in every if not any(k in told for k in keys)]
         hit = sum(any(k in s.text if kind == "who" or len(k) > 1 else k in found for k in keys) for kind, keys in parts)
@@ -52,7 +54,7 @@ def check(page, view, voices=None, lexicon=None):
     work, found = view.work, []
     lexicon = lexicon or Lexicon(work.words)
     voices = attribute(page, work, view.cast) if voices is None else voices
-    flat = Flat(page.body)
+    flat, seen = Flat(page.body), {}        # seen は、文ごとに拾った語。事実ごとに拾い直さない
     speaker = lambda at: next((v for v in voices if v.piece.start <= at < v.piece.end), None)  # noqa: E731
     for key, mode in view.secrets.items():
         fact = work.facts[key]
@@ -61,7 +63,7 @@ def check(page, view, voices=None, lexicon=None):
             for rule, a, b, word in hits:
                 found.append(make(rule, a, quote(page.body, a), f"{key}：{word}", "warn" if mode == "reader_only" else None, b, fact=key))
             if not hits:
-                near = meaning(page, work, fact, lexicon, view.card)
+                near = meaning(page, work, fact, lexicon, view.card, seen)
                 if near:
                     s = near["sentence"]
                     found.append(make("secret_meaning", s.start, s.text[:60], f"{key}：部品 {near['hit']}/{near['of']}", end=s.end, fact=key))

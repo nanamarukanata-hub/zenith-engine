@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from tests.test_store import Base, cli
-from zenith_engine.base import ZenithError
+from zenith_engine.base import ZenithError, save
 from zenith_engine.connect import mcp
 from zenith_engine.direct import desk, flow, learn, tickets
 from zenith_engine.direct.extract import document, prose
@@ -83,6 +83,25 @@ class Desk(Base):
         self.card("t", at=[4, 1], length=[1, 400])
         code, out, _ = cli("--work", str(self.root), "next", "--ahead", "1", "--json")
         self.assertEqual((code, [m["scene"] for m in json.loads(out)]), (0, ["s", "t"]))
+
+
+class WorldRules(Base):
+    """期間と場所の付いた、世界の禁じ手。"""
+
+    def test_only_while_it_holds(self):
+        save(self.root / "canon/rules.json", {"rules": [dict(id="no-magic", say="鐘が鳴るまで、魔法は使えない。", ban=["魔法"], since="2", until="3", hard=True),
+                                                        dict(id="hush", say="書庫では声を張らない。", ban=["怒鳴"], places=["書庫"])]})
+        from zenith_engine.check import inspect
+        from zenith_engine.direct.tickets import writer
+        body = "　朝倉は鍵を渡した。魔法の火がともり、番場が怒鳴った。"
+        for at, where, want in (([1, 1], "港", set()), ([2, 1], "港", {"rule_broken"}), ([3, 9], "書庫の奥", {"rule_broken", "house_rule"}), ([4, 1], "書庫", {"house_rule"})):
+            card = self.card("w", at=at, place=where, length=[1, 900])
+            work = Work(self.root)
+            self.assertEqual(want, {f["rule"] for f in inspect(work, card, body)["findings"]} & {"rule_broken", "house_rule"}, (at, where))
+            self.assertEqual("rule_broken" in want, "魔法は使えない" in writer(work, card))
+        save(self.root / "canon/rules.json", {"rules": [dict(id="x", say="x", since="いつか")]})
+        with self.assertRaises(ZenithError):
+            Work(self.root)
 
 
 class Learning(Base):

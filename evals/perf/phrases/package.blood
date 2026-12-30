@@ -1,0 +1,5 @@
+Package {
+    name: "phr"
+    version: "0.1.0"
+    entry: "phr.main"
+}

@@ -6,6 +6,12 @@ from .turn import again, ask, build, keep, show
 HELP = "空行で送る。/戻る 1回巻き戻す　/状態 いまの状態　/再開 止めた物語を続ける　/終わる"
 
 
+def route(work):
+    """作品の年齢の区分に合った、モデルの設定。zenith.json の models に、rp と rp.adult のように書く。"""
+    models = work.config.get("models", {})
+    return {**models.get("rp", {}), **models.get("rp." + work.config.get("rating", "all"), {})}
+
+
 def reply(session, user, call, tries=2):
     """返事を1つもらい、検査に通るまで、もう1度だけ書き直させる。"""
     ticket, errors = build(session, user), []

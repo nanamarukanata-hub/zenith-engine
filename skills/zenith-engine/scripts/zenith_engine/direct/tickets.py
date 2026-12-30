@@ -174,7 +174,7 @@ def writer(work, card, extra=None, room=600):
            f"出力は本文だけ。見出し、前置き、作者の説明、記号の飾りを付けない。{FENCE}",
            "\n## 目指す所。上の2つが、いちばん効く", *(f"- {k}：{say}" for k, say, _ in goals()), "\n## 書き方", section("craft", "核"), section("craft", "小説"),
            *(["\n## 戦いの場面。「書き方」と食い違う所は、こちらに従う", section("craft", "戦い")] if card.get("kind") == "battle" else [])]
-    out += lines("この作品の決まり", [f"{person_name}。{config.get('style', '')}", *(r["say"] for r in work.rules if r.get("status", "on") == "on"),
+    out += lines("この作品の決まり", [f"{person_name}。{config.get('style', '')}", *(r["say"] + ("（破ると確定できない）" if r.get("hard") else "") for r in work.rules_at(card)),
                                     f"使わない：{'、'.join(card['avoid'])}" if card.get("avoid") else None])
     out += lines("範囲", rating.bounds(work, view.cast)) if "rating" in config else []
     out += ["\n## 人物", *(x for who in dict.fromkeys([view.pov, *view.cast]) for x in person(work, view, who))]

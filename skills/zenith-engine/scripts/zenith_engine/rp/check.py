@@ -8,6 +8,7 @@ from ..check.world import HONOR
 from ..lang.speakers import FORM, attribute, selves
 from ..lang.text import Page, bare, quote
 from ..lang.trace import Flat, traces
+from . import worn
 
 YOU = ("あなた", "貴方")
 KANJI = re.compile(r"[一-龠々]+|[ァ-ヴー]{2,}")
@@ -205,6 +206,7 @@ def inspect(session, user, reply):
         found += broken(session, user, page, voices, reply)
         found += unaware(session, user, page, voices, reply)
     found += proxy(session, user, page, voices) + memory(session, user, page, voices)
+    found += worn.check(session, reply)
     for f in found:
         f["line"] = page.line(f["at"]) if f["at"] is not None else None
     return found

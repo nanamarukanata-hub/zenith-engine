@@ -5,17 +5,19 @@ tool   正本・確定稿・記録への直接の書き込みを断り、確定�
        役（zenith-engine:writer など）には、机の上の票だけを読ませる。
 """
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
+PYTHON = "python" if os.name == "nt" else "python3"       # 公式の導入法で入れた Windows に、python3 は無い
 KEPT = ("canon", "accepted", "journal.jsonl", "rights.jsonl")
 ROLES = ("architect", "writer", "reviser", "verifier", "reader", "judge")
 DECIDE = re.compile(r"\bzenith(?:\.py)?[\"']?\s(?:[^|;&\n]*\s)?(accept|adopt|retcon|revoke)\b")
 ENTRY = Path(__file__).resolve().parents[1] / "skills/zenith-engine/scripts/zenith.py"
 # 作品フォルダの中を読むか、机に票を置くだけのコマンド。このプラグインの zenith.py を呼ぶ時だけ通す。ほかの命令や置き換えが続くものは含めない。
-PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?python3? (?:\"(?P<quoted>[^\"$`\\]+)\"|(?P<bare>[^\s;&|$`<>\"'\\()]+))(?: --work [^\s;&|$`<>\"'\\()]+)?"
+PLAIN = re.compile(r"(?:cd [^\s;&|$`<>\"'\\()]+ && )?(?:python3?|py -3) (?:\"(?P<quoted>[^\"$`\\]+)\"|(?P<bare>[^\s;&|$`<>\"'\\()]+))(?: --work [^\s;&|$`<>\"'\\()]+)?"
                    r" (?:status|next|take|state|threads|habit(?= --json$|$)|recall|gap|check|keep|ticket)(?: [^;&|$`<>\\()\n]*)?")
 TOUCH = re.compile(r">|\b(?:tee|mv|cp|rm|sed\s+-i|perl\s+-\w*i|truncate|dd|python3?|node|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item)\b")
 
@@ -69,7 +71,7 @@ def start(cwd):
         run = subprocess.run([sys.executable, str(ENTRY), "--work", str(work), "status"], capture_output=True, encoding="utf-8", timeout=15)
         print(f"ZENITH の作品がある：{work}\n{(run.stdout or run.stderr).strip()}")
     if works:
-        print(f'進め方は、スキル zenith-engine に従う。`zenith` は次の略：python3 "{ENTRY.as_posix()}"')
+        print(f'進め方は、スキル zenith-engine に従う。`zenith` は次の略：{PYTHON} "{ENTRY.as_posix()}"')
 
 
 def main():

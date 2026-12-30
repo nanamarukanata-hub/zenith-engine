@@ -18,32 +18,41 @@ def evidence(work, fact):
     return refs if enough else []
 
 
+def settle(work, key, f):
+    """場面の位置によらない部分。(事実, 分岐, 始まり, 終わり, 使えない理由, 枠, (格, 事実, 行))"""
+    layer, start, end, refused = f.get("layer", "own"), (0, 0), (10**9, 10**9), None
+    if layer == "canon":
+        now = tick(work.config.get("clocks", {})[f["work"]])[0]
+        refs = evidence(work, f)
+        if not reached(point(f.get("from")), now) or ended(point(f.get("until")), now):
+            refused = "out_of_time"
+        elif not refs:
+            refused = "no_evidence"
+    else:
+        start, end, refs = place(f.get("from", 0)), upto(f.get("until", 10**8)), f.get("sources", [])
+    rank = (LAYER[layer], max((LEVEL[work.sources[r]["kind"]] for r in refs if r in work.sources), default=0))
+    return key, f.get("branch"), start, end, refused, f"{f.get('work', 'own')}/{f['key']}" if "key" in f else "id/" + key, (rank, key, f)
+
+
 def resolve(work, at, branch=None):
     """時点・分岐・出典の格で、いま有効な事実を1枠に1つ選ぶ。視点で絞るのは、選んだ後。"""
-    lineage, clocks = work.lineage(branch), work.config.get("clocks", {})
-    groups, dropped, conflicts = defaultdict(list), {}, []
-    for key, f in work.facts.items():
-        layer = f.get("layer", "own")
-        if "branch" in f and f["branch"] not in lineage:
+    if "facts" not in work.memo:
+        work.memo["facts"] = [settle(work, key, f) for key, f in work.facts.items()]
+    lineage, groups, dropped, conflicts = work.lineage(branch), defaultdict(list), {}, []
+    for key, home, start, end, refused, slot, row in work.memo["facts"]:
+        if home is not None and home not in lineage:
             dropped[key] = "other_branch"
-            continue
-        if layer == "canon":
-            now = tick(clocks[f["work"]])[0]
-            inside = reached(point(f.get("from")), now) and not ended(point(f.get("until")), now)
-            refs = evidence(work, f)
-        else:
-            inside = place(f.get("from", 0)) <= at <= upto(f.get("until", 10**8))
-            refs = f.get("sources", [])
-        if not inside:
+        elif not start <= at <= end:
             dropped[key] = "out_of_time"
-            continue
-        if layer == "canon" and not refs:
-            dropped[key] = "no_evidence"
-            continue
-        rank = (LAYER[layer], max((LEVEL[work.sources[r]["kind"]] for r in refs if r in work.sources), default=0))
-        groups[f"{f.get('work', 'own')}/{f['key']}" if "key" in f else "id/" + key].append((rank, key, f))
+        elif refused:
+            dropped[key] = refused
+        else:
+            groups[slot].append(row)
     active = {}
     for slot, group in groups.items():
+        if len(group) == 1:
+            active[group[0][1]] = [group[0][1]]
+            continue
         top = max(g[0] for g in group)
         best = [g for g in group if g[0] == top]
         for g in group:
@@ -68,13 +77,12 @@ class View:
         self.pov, self.cast = card["pov"], card["cast"]
         self.state = fold(work, self.at, card.get("time"), self.branch, extra)
         self.active, self.dropped, self.conflicts = resolve(work, self.at, self.branch)
-        self.known = {}
-        for key, same in self.active.items():
-            # 同じ内容の行が複数ある時は、狭いほうの公開範囲に合わせる。
-            who = set(work.people)
-            for k in same:
-                who &= {w for w in work.people if k in self.state.knows[w]}
-            self.known[key] = who
+        self.known = {key: set() for key in self.active}
+        for who, knows in self.state.knows.items():
+            for key, same in self.active.items():
+                # 同じ内容の行が複数ある時は、狭いほうの公開範囲に合わせる。
+                if key in knows and (len(same) == 1 or all(k in knows for k in same)):
+                    self.known[key].add(who)
         self.reveals = {r["fact"]: r for r in card.get("reveal", [])}
         for key in self.reveals:
             require(key in self.active, f"{card['id']}：明かす事実 {key} は、この時点では有効ではない（{self.dropped.get(key)}）")

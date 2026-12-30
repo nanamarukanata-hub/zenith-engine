@@ -1,10 +1,12 @@
 """作品フォルダを読む。人が読めるファイルが正本で、ここでは書き換えない。"""
 from pathlib import Path
+import re
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
 from .hours import read_events, read_places
 from .journal import Journal
-from .timeline import clock, moment, place, point, span, tick  # noqa: F401
+from .transaction import settle
+from .timeline import clock, moment, place, point, span, tick, upto  # noqa: F401
 
 KINDS = ("people", "facts", "threads", "words", "stock", "sources", "rules", "places", "roads", "events", "says")
 THREADS = ("clue", "promise", "question", "deadline", "motif")
@@ -47,7 +49,7 @@ def create(path, title, **config):
 
 def check_config(doc):
     shape(doc, "schema title", "form person style length branch branches clocks strict commercial derivative language "
-          "start_after author publisher identifier chapters reader rules habits memory rating", "zenith.json")
+          "start_after author publisher identifier chapters reader rules habits memory rating models", "zenith.json")
     require(doc["schema"] == 2, "zenith.json：schema は 2。1.x のファイルは `zenith migrate` で変換する")
     text(doc["title"], "title")
     require(doc.get("form", "novel") == "novel", "zenith.json：台本の作品は扱わない。書けるのは、地の文のある小説だけ")
@@ -75,6 +77,12 @@ def check_config(doc):
     whole(doc.get("memory", 1), "zenith.json：memory（一度読んだことを覚えている字数）", 1)
     strings(doc.get("habits", []), "zenith.json：habits（前に書いた作品のフォルダか本文ファイル）")
     require(doc.get("rating", "all") in ("all", "r15", "adult"), "zenith.json：rating は all（全年齢）・r15・adult（成人向け）")
+    for name, row in doc.get("models", {}).items():
+        require(re.fullmatch(r"rp(?:\.(?:all|r15|adult))?", name), "zenith.json：models の名は rp・rp.all・rp.r15・rp.adult")
+        shape(row, "", "via model url command", f"models.{name}")
+        require(row.get("via", "local") in ("local", "command"), f"models.{name}.via は local か command")
+        for key in row:
+            text(row[key], f"models.{name}.{key}")
     require(isinstance(doc.get("clocks", {}), dict), 'zenith.json：clocks は {"原作の名前": "第12話"} の形')
     for name, limit in doc.get("clocks", {}).items():
         text(name, "clocks")
@@ -87,6 +95,7 @@ class Work:
 
     def __init__(self, root):
         self.root = Path(root).resolve()
+        settle(self.root)
         self.config = check_config(load(self.root / "zenith.json"))
         self.branch = self.config.get("branch", BRANCH)
         self.people, self.stock, self.sources = {}, {}, {}
@@ -96,6 +105,13 @@ class Work:
         self._canon()
         self.journal = Journal(self.root / "journal.jsonl")
         self._cards = None
+        self.folded = {}        # state.fold が、続きから積むために使う
+        self.memo = {}          # 正本だけで決まる計算の控え
+
+    def catch_up(self):
+        """錠を待つ間に、ほかの窓で作品が進んでいたら、読み直す。"""
+        if Journal(self.root / "journal.jsonl").tail != self.journal.tail:
+            self.__init__(self.root)
 
     # --- 正本 --------------------------------------------------------------
     def files(self):
@@ -144,7 +160,12 @@ class Work:
             shape(row, "kind origin locator", "license url note", f"sources.{key}")
             require(row["kind"] in LEVEL, f"sources.{key}：kind は {'・'.join(LEVEL)}")
         for row in self.rules:
-            shape(row, "id say", "ban why from status", "rules")
+            shape(row, "id say", "ban why from status since until places hard", "rules")
+            strings(row.get("places", []), f"rules.{row['id']}.places")
+            require(type(row.get("hard", False)) is bool, f"rules.{row['id']}.hard は true か false")
+            for edge in ("since", "until"):
+                if edge in row:
+                    place(row[edge], f"rules.{row['id']}.{edge}")
 
     def _people(self):
         for who, p in self.people.items():
@@ -224,6 +245,12 @@ class Work:
     def card(self, key):
         require(key in self.cards, f"場面 {key} のカードが無い（plan/{key}.json）")
         return self.cards[key]
+
+    def rules_at(self, card=None):
+        """この場面で効いている決まり。since・until の間だけ、places の場所だけの物もある。"""
+        return [r for r in self.rules if r.get("status", "on") == "on" and (card is None or (
+            ("since" not in r or place(r["since"]) <= place(card["at"])) and ("until" not in r or place(card["at"]) <= upto(r["until"]))
+            and (not r.get("places") or any(p in card.get("place", "") for p in r["places"]))))]
 
     # --- 分岐 --------------------------------------------------------------
     def lineage(self, branch=None):

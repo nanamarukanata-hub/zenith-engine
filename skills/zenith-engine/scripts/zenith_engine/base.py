@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 import unicodedata
 
 LIMIT = 16 * 1024 * 1024
@@ -27,7 +28,7 @@ def text(value, where="値"):
 
 
 def ident(value, where="ID"):
-    require(isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value),
+    require(isinstance(value, str) and value not in (".", "..") and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value),
             f"{where}：英数字と _ . - だけで64字以内（{value!r}）")
     return value
 
@@ -95,6 +96,18 @@ def load(path):
     return parse_json(read_text(path), str(path))
 
 
+def swap(name, path, wait=2.0):
+    """name を path に置き換える。Windows では、ほかの窓が読んでいる間だけ断られるので、少し待ってやり直す。"""
+    limit = time.monotonic() + wait
+    while True:
+        try:
+            return os.replace(name, path)
+        except PermissionError:
+            if os.name != "nt" or time.monotonic() > limit:
+                raise
+            time.sleep(0.02)
+
+
 def write_text(path, value):
     """途中で止まっても、壊れたファイルを残さない。"""
     path = Path(path)
@@ -105,7 +118,7 @@ def write_text(path, value):
             stream.write(value)
         # mkstemp は本人だけが読める形で作る。元のファイルか、いつもの新規ファイルと同じ許可に戻す。
         os.chmod(name, path.stat().st_mode & 0o777 if path.exists() else 0o666 & ~UMASK)
-        os.replace(name, path)
+        swap(name, path)
     except BaseException:
         if os.path.exists(name):
             os.unlink(name)

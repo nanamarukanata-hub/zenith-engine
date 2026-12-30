@@ -21,7 +21,7 @@ def inspect(work, card, body, styled=True):
     found += [*voice.check(work, voices, view.cast), *lore.check(work, page, voices, view, lexicon), *alibi.check(page, view, voices)]
     found += rating.check(work, body, view.cast)
     if styled:
-        found += [*(f for f in style.check(page) if not (card.get("kind") == "battle" and f["rule"] in style.BRISK)), *style.house(page, work.rules), *habit.check(work, card, page)]
+        found += [*(f for f in style.check(page) if not (card.get("kind") == "battle" and f["rule"] in style.BRISK)), *style.house(page, work.rules_at(card)), *habit.check(work, card, page)]
     for f in found:
         f["line"] = page.line(f["at"]) if f["at"] is not None else None
     return _report(card, found, len(body.strip()), view.problems, unseen(work, card, body, voices))

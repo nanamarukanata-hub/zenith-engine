@@ -143,11 +143,12 @@ def judge(work, card, body, answers):
     j = Judge(work, card, body)
     want = sheet(work, card, body, j.view)
     require(isinstance(answers, dict) and isinstance(answers.get("answers"), list), "確認票：answers の配列が要る")
-    if answers.get("draft") not in (None, want["draft"]):
+    if answers.get("draft") not in (None, want["draft"]) or answers.get("scene") not in (None, want["scene"]):
         return dict(status="stale", findings=[], unanswered=[])
     given, unanswered = {}, []
     for a in answers["answers"]:
         shape(a, "id", "answer quote who value items note", "確認票")
+        require(isinstance(a["id"], str) and a["id"] not in given, "確認票：IDが重複しているか、文字列でない")
         given[a["id"]] = a
 
     def miss(key, why):
@@ -197,9 +198,18 @@ def judge(work, card, body, answers):
         elif kind in ("lore-early", "lore-unaware", "lore-unsure") and answer == "yes" or kind == "lore" and answer == "conflict":
             j.add({"lore": "lore_never"}.get(kind, kind.replace("-", "_")), a, "：".join(x for x in (work.name(name) if name else "", a.get("note", "")) if x))
         elif kind == "stock":
-            value = a.get("value")
+            if "value" not in a:
+                miss(key, "数か null が要る")
+                continue
+            value = a["value"]
             if isinstance(value, str):
                 value = next((int(n) for n, *_ in numbers(value + "本")), None)
+                if value is None:
+                    miss(key, "数か null が要る")
+                    continue
+            if value is not None and type(value) is not int:
+                miss(key, "整数か null が要る")
+                continue
             if value is not None and value != j.view.stock_after[name]:
                 j.add("stock_mismatch", a, f"{work.stock[name]['name']}：本文では {value}、カードでは {j.view.stock_after[name]}", "error")
         elif key == "time" and answer == "conflict":
@@ -207,11 +217,15 @@ def judge(work, card, body, answers):
         elif key == "after" and answer == "yes":
             j.add("past_stop", a, a.get("note", ""))
         elif key in ("pov", "new", "typo"):
-            rows = a.get("items") or []
-            require(isinstance(rows, list), f"確認票：{key} の items は配列")
+            rows = a.get("items")
+            if not isinstance(rows, list):
+                miss(key, "items の配列が要る（指摘なしは空配列）")
+                continue
             for row in rows:
-                # 本文に無い引用は、挙がらなかったことにする。正本にもうある事実も、新しい事実には数えない。
-                if not isinstance(row, dict) or j.spot(row.get("quote")) is None or key == "new" and known(row.get("text", "")):
+                if not isinstance(row, dict) or j.spot(row.get("quote")) is None or key in ("new", "typo") and not isinstance(row.get("text"), str):
+                    miss(key, "指摘の引用か内容が欠けている")
+                    continue
+                if key == "new" and known(row.get("text", "")):
                     continue
                 j.add({"pov": "head_hop", "new": "new_fact", "typo": "typo"}[key], row, row.get("text", ""))
     for b in card["beats"]:

@@ -9,6 +9,8 @@ from ..base import ZenithError, require, whole
 
 def place(value, where="位置"):
     """章と場面。3 も [3, 1] も "3.1" も受ける。"""
+    if type(value) is tuple and len(value) == 2 and type(value[0]) is int and type(value[1]) is int and 0 <= value[0] <= 10**9 and 0 <= value[1] <= 10**9:
+        return value
     if type(value) is int:
         return (whole(value, where), 0)
     if isinstance(value, str):

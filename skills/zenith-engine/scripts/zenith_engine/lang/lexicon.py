@@ -39,9 +39,10 @@ def forms(word):
 
 class Lexicon:
     def __init__(self, words=()):
-        self.same, self.read, self.base = {}, {}, {}
-        for head, read, rest in groups():
-            self._group(head, read, rest)
+        same, read, base = _defaults()
+        self.same = {k: v.copy() for k, v in same.items()}
+        self.read = {k: v.copy() for k, v in read.items()}
+        self.base = {k: v.copy() for k, v in base.items()}
         for row in words:
             self._group(norm(row["w"]), hira(row.get("read", "")), tuple(norm(w) for w in row.get("same", [])))
         self.longest = max(map(len, [*self.same, *self.read]), default=1)
@@ -94,3 +95,13 @@ class Lexicon:
         """同じ群の語なら同じ札になる集合。"""
         word = norm(word)
         return {word, *self.same.get(word, {})}
+
+
+@lru_cache(maxsize=1)
+def _defaults():
+    """標準辞書の活用形は一度だけ展開し、作品ごとに独立したコピーを使う。"""
+    lexicon = Lexicon.__new__(Lexicon)
+    lexicon.same, lexicon.read, lexicon.base = {}, {}, {}
+    for head, read, rest in groups():
+        lexicon._group(head, read, rest)
+    return lexicon.same, lexicon.read, lexicon.base

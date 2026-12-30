@@ -1,0 +1,36 @@
+name: test
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13", "3.14"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests
+      - name: 作品フォルダを、日本語と空白のある場所で動かす
+        shell: python
+        run: |
+          import os, pathlib, shutil, subprocess, sys
+          sys.stdout.reconfigure(encoding="utf-8")
+          home = pathlib.Path(os.environ["RUNNER_TEMP"]) / "作品 置き場"
+          shutil.copytree("examples/lost-property", home / "落とし物")
+          for args in (["status"], ["check", "--help"], ["threads"], ["alibi"]):
+              run = subprocess.run([sys.executable, "skills/zenith-engine/scripts/zenith.py", "--work", str(home / "落とし物"), *args], capture_output=True)
+              print(args, run.returncode, run.stdout.decode("utf-8")[:120])
+              assert run.returncode == 0, run.stderr.decode("utf-8", "replace")
