@@ -16,7 +16,7 @@ from zenith_engine.base import ZenithError, load, save, write_text  # noqa: E402
 from zenith_engine.check import inspect, rating  # noqa: E402
 from zenith_engine.cli import main  # noqa: E402
 from zenith_engine.direct import tickets  # noqa: E402
-from zenith_engine.rp import cards, play, turn  # noqa: E402
+from zenith_engine.rp import cards, memory, play, turn  # noqa: E402
 from zenith_engine.rp.session import Session, create as begin  # noqa: E402
 from zenith_engine.store import Work, create  # noqa: E402
 from zenith_engine.store.commit import accept, put  # noqa: E402
@@ -219,6 +219,52 @@ class Gate(unittest.TestCase):
             with self.assertRaises(ZenithError):
                 accept(work, "s", force="作者の判断")
         self.assertNotIn("範囲", tickets.writer(work, work.card("s")))
+
+
+class LongTalk(Room):
+    """長く続いた時の、記憶とくり返し。"""
+
+    def far(self, *rows, quiet=20):
+        for user, reply, delta in rows:
+            self.say(user, reply, **delta)
+        for n in range(quiet):
+            self.say("「続けよう」", f"　凪は{n}番の箱を開けた。\n「次を、お願いします」", line=f"{n}番の箱を開けた")
+
+    def test_days_in_words(self):
+        for text, want in (("三日前のあれ", {7}), ("３日目の夜", {2}), ("初日の夜", {0}), ("一昨日と昨日", {8, 9}), ("十二日目", set()), ("今日", set()), ("二十日前", set())):
+            self.assertEqual(want, memory.days(text, 10), text)
+
+    def test_an_old_turn_comes_back(self):
+        self.far(("「指輪は」", "　凪は指輪を外し、井戸の縁の石の裏へ押し込んだ。", dict(line="凪が指輪を井戸の石の裏に隠した")))
+        ticket = turn.build(self.made, "「指輪、どこだっけ」")
+        self.assertIn("井戸の縁の石の裏", ticket)
+        self.assertIn("凪が指輪を井戸の石の裏に隠した", turn.build(self.made, "「行こう」"))
+
+    def test_undo_takes_the_memory_too(self):
+        self.say("「指輪は」", "　凪は指輪を海へ投げた。", line="凪が指輪を海へ投げた")
+        self.made.undo()
+        self.far()
+        self.assertNotIn("指輪", turn.build(self.made, "「行こう」"))
+
+    def test_the_table_stays_small(self):
+        for n in range(400):
+            self.made.rows.append(dict(n=n, op="turn", user="", reply=f"　凪は{n}番の箱を開けた。", delta=dict(line=f"凪が{n}番の珍しい箱を開けて中を見た")))
+        self.assertLessEqual(sum(map(len, memory.Memory(self.made, 6).table(""))), memory.ROWS + 300)
+
+    def test_what_was_said_is_not_a_fact(self):
+        got = self.say("「船は」", "　鉄造は目をそらした。\n「坊主、嵐だ。嵐で沈んだ」", told=[dict(who="鉄造", to="渡", text="船は嵐で沈んだ", lie=True), dict(who="村長", to="渡", text="x")], line="鉄造が、船は嵐で沈んだと言った")
+        self.assertEqual(1, len(got["使わなかった変化"]))
+        ticket = turn.build(self.made, "「船の話」")
+        self.assertIn("鉄造が渡に：船は嵐で沈んだ（嘘。", ticket)
+        self.assertNotIn("船は嵐で沈んだ", "".join(self.made.now().news))
+
+    def test_worn_lines_are_named(self):
+        for n in range(3):
+            self.say("「ああ」", f"　凪は{n}冊目の帳面を閉じた。\n「絶対に離しませんから。{n}日でも」")
+        self.assertIn("続けて出ている言い方", turn.build(self.made, "「ああ」"))
+        rules = [f["rule"] for f in turn.inspect(self.made, "「ああ」", "　凪は窓を見た。\n「絶対に離しませんから」")]
+        self.assertIn("rp_worn", rules)
+        self.assertNotIn("rp_worn", [f["rule"] for f in turn.inspect(self.made, "「ああ」", "　凪は窓を見た。\n「潮が引きましたね」")])
 
 
 class Cards(Room):

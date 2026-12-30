@@ -30,6 +30,7 @@ class Now:
     knows: dict = field(default_factory=dict)       # 人物 → 知った事実
     promises: list = field(default_factory=list)    # {"n","who","text","done"}
     news: list = field(default_factory=list)        # 話の中で出た、まだ正本でないこと
+    told: list = field(default_factory=list)        # 人物が言っただけのこと。{"who","to","text","lie"}
     stopped: bool = False
 
 
@@ -151,6 +152,7 @@ class Session:
                 if n <= len(s.promises):
                     s.promises[n - 1]["done"] = True
             s.news += [x for x in d.get("new", []) if x not in s.news]
+            s.told += [x for x in d.get("told", []) if x not in s.told]
         return s
 
     def said(self):
@@ -209,10 +211,16 @@ def tidy(session, delta):
         shape(r, "who text", "", "promise")
         return dict(who=group(r["who"], "promise.who"), text=words(r["text"], "promise.text"))
 
-    kinds = dict(set=put, feel=feel, know=know, promise=promise, new=lambda v: words(v, "new"), done=lambda v: whole(v, "done", 1))
+    def told(r):
+        shape(r, "who to text", "lie", "told")
+        return dict(who=person(r["who"], "told.who"), to=group(r["to"], "told.to"), text=words(r["text"], "told.text"), **({"lie": True} if r.get("lie") is True else {}))
+
+    kinds = dict(set=put, feel=feel, know=know, promise=promise, told=told, new=lambda v: words(v, "new"), done=lambda v: whole(v, "done", 1))
     for key, value in delta.items():
         if key == "minutes" and type(value) is int and 0 <= value <= 30 * DAY:
             out[key] = value
+        elif key == "line" and isinstance(value, str) and value.strip():
+            out[key] = value.strip().replace("\n", " ")[:60]
         elif key not in kinds or not isinstance(value, list):
             left.append(f"{key}：使わない項目か、形が違う")
         else:
