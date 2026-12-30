@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 import zipfile
@@ -18,7 +19,7 @@ from zenith_engine.cli import main  # noqa: E402
 from zenith_engine.direct import tickets  # noqa: E402
 from zenith_engine.rp import cards, memory, play, turn  # noqa: E402
 from zenith_engine.rp.session import Session, create as begin  # noqa: E402
-from zenith_engine.store import Work, create  # noqa: E402
+from zenith_engine.store import Work, create, transaction  # noqa: E402
 from zenith_engine.store.commit import accept, put  # noqa: E402
 
 WORLD = load(ROOT / "evals/rp/worlds.json")["light"]
@@ -235,6 +236,36 @@ class Routes(Room):
                 Work(self.root)
 
 
+class TwoWindows(Room):
+    def test_a_waiting_window_does_not_erase_the_other(self):
+        """同じ物語を2つの窓で開き、片方が書いている間に、もう片方が待つ。待ったほうは断られ、先に書いた行は残る。"""
+        other, waiting, told = self.again(), threading.Event(), []
+        grab = transaction._grab
+
+        def slow(stream, wait):
+            if threading.current_thread() is not threading.main_thread():
+                waiting.set()
+            return grab(stream, wait)
+
+        def late():
+            try:
+                other.add("turn", user="後", reply="後の返事", delta={})
+            except ZenithError as error:
+                told.append(str(error))
+
+        with mock.patch.object(transaction, "_grab", slow):
+            with transaction.exclusive(self.made.work.root):
+                thread = threading.Thread(target=late)
+                thread.start()
+                self.assertTrue(waiting.wait(20))
+                self.made.add("turn", user="先", reply="先の返事", delta={})
+            thread.join(20)
+        self.assertIn("ほかの窓で進んでいる", "".join(told))
+        again = self.again()
+        self.assertIsNone(again.broken)
+        self.assertEqual("先の返事", again.turns()[-1]["reply"])
+
+
 class LongTalk(Room):
     """長く続いた時の、記憶とくり返し。"""
 
@@ -253,6 +284,12 @@ class LongTalk(Room):
         ticket = turn.build(self.made, "「指輪、どこだっけ」")
         self.assertIn("井戸の縁の石の裏", ticket)
         self.assertIn("凪が指輪を井戸の石の裏に隠した", turn.build(self.made, "「行こう」"))
+
+    def test_a_huge_paragraph_still_comes_back(self):
+        self.far(("「昔の話を」", "　" + "凪は帳面をめくった。" * 120 + "井戸の縁の石の裏に、指輪を押し込んだ。" + "波の音がした。" * 60, {}), ("「ほかには」", "　" + "あ" * 1500 + "指輪" + "い" * 1500, {}))
+        ticket = turn.build(self.made, "「指輪、どこだっけ」")
+        self.assertIn("井戸の縁の石の裏", ticket)
+        self.assertLess(max(map(len, memory.pieces("あ" * 1500 + "。" + "い" * 90))), 2 * memory.WINDOW)
 
     def test_undo_takes_the_memory_too(self):
         self.say("「指輪は」", "　凪は指輪を海へ投げた。", line="凪が指輪を海へ投げた")

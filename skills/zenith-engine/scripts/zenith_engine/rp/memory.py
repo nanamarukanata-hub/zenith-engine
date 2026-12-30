@@ -39,9 +39,10 @@ def days(user, today):
 
 
 def pieces(text):
-    """段落をつないで、読んで分かる長さに切る。"""
+    """段落をつないで、読んで分かる長さに切る。長い段落は、文の終わりで分ける。"""
     out, now = [], ""
-    for line in (x.strip() for x in text.split("\n")):
+    for line in (x[i:i + WINDOW] for row in text.split("\n") for x in (re.split(r"(?<=[。？！」])", row.strip()) if len(row.strip()) > WINDOW else [row.strip()])
+                 for i in range(0, len(x) or 1, WINDOW)):
         if now and len(now) + len(line) > WINDOW:
             out, now = [*out, now], ""
         now += line
@@ -99,8 +100,10 @@ class Memory:
             hits = near[:2] + [max((k for k in self.parts if k.startswith(f"{r['n']}.")), key=lambda k: self.rare(self.parts[k])) for r in told] + hits
         for key in dict.fromkeys(hits):
             text = self.parts[key]
-            if len(seen) >= FOUND or len(text) > room:
+            if len(seen) >= FOUND:
                 break
+            if len(text) > room:
+                continue
             room -= len(text)
             seen.add(key)
             row = rows[int(key.split(".")[0])]

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "zenith-engine",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Japanese-first story engine for novels, light novels, serials, manga storyboards, tabletop scenarios and character roleplay. Picks a plot before writing, reproduces each character's voice from your own line index, keeps canon straight across time, branches and secrets, and checks every draft. Python only: no API key, no pip install.",
   "author": {
     "name": "PROJECT OMEGA contributors"

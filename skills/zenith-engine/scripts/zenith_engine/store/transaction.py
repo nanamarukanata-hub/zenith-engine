@@ -125,16 +125,16 @@ def rollback_files(root, paths, grown=()):
     """全部書き終えるか、全部元のままか。grown は後ろに足すだけのファイルで、長さだけを控える。"""
     root, before = Path(root).resolve(), {}
     grown = {Path(p) for p in grown}
-    for path in dict.fromkeys(map(Path, [*paths, *grown])):
-        require(not path.is_symlink() and (not path.exists() or path.is_file()), f"{path}：通常のファイルが要る")
-        name = (path.parent.resolve() / path.name).relative_to(root).as_posix()
-        if not path.exists():
-            before[name] = None
-        elif path in grown:
-            before[name] = {"size": path.stat().st_size}
-        else:
-            before[name] = {"data": b64encode(path.read_bytes()).decode("ascii"), "mode": path.stat().st_mode & 0o777}
-    with exclusive(root):
+    with exclusive(root):       # 控えは、錠を取ってから。待っている間に、ほかの窓が書き終えているかもしれない
+        for path in dict.fromkeys(map(Path, [*paths, *grown])):
+            require(not path.is_symlink() and (not path.exists() or path.is_file()), f"{path}：通常のファイルが要る")
+            name = (path.parent.resolve() / path.name).relative_to(root).as_posix()
+            if not path.exists():
+                before[name] = None
+            elif path in grown:
+                before[name] = {"size": path.stat().st_size}
+            else:
+                before[name] = {"data": b64encode(path.read_bytes()).decode("ascii"), "mode": path.stat().st_mode & 0o777}
         note = root / UNDO
         write_text(note, json.dumps({"files": before}, ensure_ascii=False))
         _keep(note)
