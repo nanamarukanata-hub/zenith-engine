@@ -27,6 +27,7 @@ jobs:
         shell: python
         run: |
           import os, pathlib, shutil, subprocess, sys
+          sys.stdout.reconfigure(encoding="utf-8")
           home = pathlib.Path(os.environ["RUNNER_TEMP"]) / "作品 置き場"
           shutil.copytree("examples/lost-property", home / "落とし物")
           for args in (["status"], ["check", "--help"], ["threads"], ["alibi"]):
