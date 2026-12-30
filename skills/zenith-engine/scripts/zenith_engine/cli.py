@@ -564,9 +564,10 @@ def plot(a):
          opt("--time", metavar="21:30", help="new：始まりの時刻"), opt("--word", help="new：物語を止める合言葉"), opt("--ok", action="append", default=[], help="new：扱ってよいこと"), opt("--never", action="append", default=[], help="new：絶対に出さないこと"),
          opt("--card", help="new：キャラクターカードから始める"), opt("--out", help="new --card：作品の外で始める時の、新しい作品フォルダ"), opt("--who", help="card：書き出す正本の人物"), opt("--image", help="card：PNG に使う絵"),
          opt("--force", metavar="理由", help="keep：誤りがあっても記録する。年齢の関門は外せない"),
-         opt("--via", choices=["local", "command"], default="local"), opt("--model"), opt("--url"), opt("--command"))
+         opt("--via", choices=["local", "command"], help="省くと、zenith.json の models か local"), opt("--model"), opt("--url"), opt("--command"))
 def rp(a):
     from .rp import cards, session, turn
+    from .rp.play import route
     if a.do == "card":
         if not a.who:
             data = cards.read(a.name)
@@ -596,7 +597,9 @@ def rp(a):
         return turn.propose(made)
     elif a.do == "play":
         from .rp.play import play
-        return play(made, a.via, **{k: v for k, v in (("model", a.model), ("url", a.url), ("line", a.command)) if v})
+        given = {k: v for k, v in (("via", a.via), ("model", a.model), ("url", a.url), ("command", a.command)) if v}
+        setting = {**route(work), **given}
+        return play(made, setting.pop("via", "local"), **{{"command": "line"}.get(k, k): v for k, v in setting.items()})
     return turn.show(made)
 
 

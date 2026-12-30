@@ -1,0 +1,182 @@
+/// 2つ以上の場面にある10字以上の言い回しを探す。入力は UTF-32LE。文の区切りは 1、場面の区切りは 2。
+namespace phr
+
+const LONG: u64 = 10
+const NONE: u32 = 4294967295
+
+priv fn text_of(raw: [u8]) -> Vec<u32> {
+    let n = raw.len() / 4
+    let out = Vec.with_capacity<u32>(n)
+    for i in 0..n {
+        let a = raw[i * 4].to_u32()
+        let b = raw[i * 4 + 1].to_u32()
+        let c = raw[i * 4 + 2].to_u32()
+        out.push(a | (b << 8) | (c << 16))
+    }
+    out
+}
+
+/// 字を小さな番号に振り直す。12ビットに収まらなければ、呼び出し側が Python に戻る。
+priv fn dense(mut text: Vec<u32>) -> u64 {
+    let ids: Vec<u32> = Vec.filled(1114112, 0u32)
+    let next: u32 = 1
+    for i in 0..text.len() {
+        let c = text[i]
+        if c > 2 {
+            let at = c.to_u64()
+            if ids[at] == 0 {
+                next += 1
+                ids[at] = next + 1
+            }
+            text[i] = ids[at]
+        }
+    }
+    next.to_u64() + 2
+}
+
+@overflow(wrap)
+priv fn spread(hi: u64, lo: u64) -> u64 {
+    let h = (hi * 11400714819323198485) ^ (lo * 14029467366897019727)
+    h ^ (h >> 29)
+}
+
+pub fn repeats(raw: [u8]) -> str {
+    let text = text_of(raw)
+    if dense(mut text) > 4096 { return "!\n" }
+    let n = text.len()
+    let size: u64 = 1024
+    while size < n * 2 { size *= 2 }
+    let mask = size - 1
+    let slot: Vec<u32> = Vec.filled(size, NONE)
+    let his: Vec<u64> = Vec.with_capacity(n)
+    let los: Vec<u64> = Vec.with_capacity(n)
+    let last: Vec<u32> = Vec.with_capacity(n)
+    let count: Vec<u32> = Vec.with_capacity(n)
+    let gram: Vec<u32> = Vec.filled(n + 1, NONE)
+    let scene: u32 = 0
+    let have: u64 = 0
+    let hi: u64 = 0
+    let lo: u64 = 0
+    let half: u64 = 1152921504606846975
+    for i in 0..n {
+        let c = text[i]
+        if c <= 2 {
+            have = 0
+            if c == 2 { scene += 1 }
+        } else {
+            hi = ((hi << 12) & half) | (lo >> 48)
+            lo = ((lo << 12) & half) | c.to_u64()
+            have += 1
+            if have >= LONG {
+                let at = spread(hi, lo) & mask
+                loop {
+                    let g = slot[at]
+                    if g == NONE {
+                        let id = his.len().to_u32()
+                        slot[at] = id
+                        his.push(hi)
+                        los.push(lo)
+                        last.push(scene)
+                        count.push(1)
+                        gram[i + 1 - LONG] = id
+                        break
+                    }
+                    let k = g.to_u64()
+                    if his[k] == hi && los[k] == lo {
+                        if last[k] != scene {
+                            last[k] = scene
+                            count[k] += 1
+                        }
+                        gram[i + 1 - LONG] = g
+                        break
+                    }
+                    at = (at + 1) & mask
+                }
+            }
+        }
+    }
+    // 2つ以上の場面にある並びだけ、場面の一覧を作る。
+    let start: Vec<u32> = Vec.with_capacity(count.len() + 1)
+    let total: u32 = 0
+    for k in 0..count.len() {
+        start.push(total)
+        if count[k] > 1 { total += count[k] }
+    }
+    let homes: Vec<u32> = Vec.filled(total.to_u64(), 0u32)
+    let fill: Vec<u32> = Vec.filled(count.len(), 0u32)
+    scene = 0
+    for i in 0..n {
+        if text[i] == 2 { scene += 1 }
+        let g = gram[i]
+        if g != NONE {
+            let k = g.to_u64()
+            if count[k] > 1 {
+                let f = fill[k]
+                let base = start[k]
+                if f == 0 || homes[(base + f - 1).to_u64()] != scene {
+                    homes[(base + f).to_u64()] = scene
+                    fill[k] = f + 1
+                }
+            }
+        }
+    }
+    let out = std.bytes.Bytes.with_capacity(65536)
+    let i: u64 = 0
+    let home: Vec<u32> = []
+    let both: Vec<u32> = []
+    while i < n {
+        let g = gram[i]
+        if g == NONE || count[g.to_u64()] < 2 {
+            i += 1
+            continue
+        }
+        home.clear()
+        let k = g.to_u64()
+        for x in start[k]..start[k] + count[k] { home.push(homes[x.to_u64()]) }
+        let long = LONG
+        loop {
+            let g2 = gram[i + long - LONG + 1]
+            if g2 == NONE || count[g2.to_u64()] < 2 { break }
+            let j = g2.to_u64()
+            both.clear()
+            let a: u64 = 0
+            let b = start[j].to_u64()
+            let end = b + count[j].to_u64()
+            while a < home.len() && b < end {
+                let x = home[a]
+                let y = homes[b]
+                if x == y { both.push(x) }
+                if x <= y { a += 1 }
+                if y <= x { b += 1 }
+            }
+            if both.len() < 2 { break }
+            std.mem.swap(mut home, mut both)
+            long += 1
+        }
+        out.push_u64(i)
+        out.push_byte(' ')
+        out.push_u64(long)
+        for h in home {
+            out.push_byte(' ')
+            out.push_u64(h.to_u64())
+        }
+        out.push_byte('\n')
+        i += long
+    }
+    out.to_str() ?? "!\n"
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    try {
+        let raw = std.sys.Stdio.read_all_bytes(std.u64.MAX)?
+        std.sys.Stdio.write_out(repeats(raw))?
+        0
+    } catch {
+        std.sys.IoError { .. } => 1,
+    }
+}
+
+test "nothing repeats" {
+    let none = std.bytes.Bytes.new()
+    assert repeats(none) == ""
+}

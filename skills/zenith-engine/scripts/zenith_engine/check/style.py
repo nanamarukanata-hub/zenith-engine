@@ -139,15 +139,13 @@ def tidy(body):
 
 
 def house(page, rules):
-    """赤入れから学び、作者が採用した規則。ban は正規表現か語。"""
+    """作者が決めた規則。赤入れから学んだ物と、この世界の禁じ手。"""
     found = []
     for row in rules:
-        if row.get("status", "on") == "off":
-            continue
         for word in row.get("ban", []):
             hits = [m.start() for m in re.finditer(re.escape(word), page.body)]
             if hits:
-                found.append(make("house_rule", hits[0], quote(page.body, hits[0]), f"{row['id']}：{row['say']}（{len(hits)}か所）"))
+                found.append(make("rule_broken" if row.get("hard") else "house_rule", hits[0], quote(page.body, hits[0]), f"{row['id']}：{row['say']}（{len(hits)}か所）"))
     return found
 
 

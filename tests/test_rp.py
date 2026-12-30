@@ -221,6 +221,20 @@ class Gate(unittest.TestCase):
         self.assertNotIn("範囲", tickets.writer(work, work.card("s")))
 
 
+class Routes(Room):
+    def test_the_model_follows_the_rating(self):
+        doc = load(self.root / "zenith.json")
+        doc["models"] = {"rp": {"model": "a", "url": "http://127.0.0.1:1/v1"}, "rp.adult": {"model": "b"}}
+        save(self.root / "zenith.json", doc)
+        self.assertEqual("a", play.route(Work(self.root))["model"])
+        save(self.root / "zenith.json", {**doc, "rating": "adult"})
+        self.assertEqual({"model": "b", "url": "http://127.0.0.1:1/v1"}, play.route(Work(self.root)))
+        for bad in ({"rp": {"via": "claude"}}, {"rp.x": {}}, {"rp": {"key": "x"}}):
+            save(self.root / "zenith.json", {**doc, "models": bad})
+            with self.assertRaises(ZenithError):
+                Work(self.root)
+
+
 class LongTalk(Room):
     """長く続いた時の、記憶とくり返し。"""
 
