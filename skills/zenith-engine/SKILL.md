@@ -4,7 +4,7 @@ description: 日本語の小説・ラノベ・キャラクターRPを、設計�
 license: MIT
 compatibility: Python 3.10+ for the engine commands; the craft guides work without it.
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # ZENITH Engine

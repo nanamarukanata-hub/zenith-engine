@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.2
 
 Windows での速さと、長いなりきりの速さを上げた。コマンドの答えは変わらない。
 
