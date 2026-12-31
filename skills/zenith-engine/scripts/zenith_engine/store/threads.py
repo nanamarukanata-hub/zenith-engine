@@ -25,9 +25,13 @@ def audit(work, at=None, gap=5, complete=False):
     def note(rule, key, where, severity="warn"):
         found.append(dict(rule=rule, thread=key, at=list(where), severity=severity, fix=FIX[rule]))
 
+    held = {}           # 場面 → 比べる形にした確定稿。同じ場面の伏線ごとに、読み直さない
+
     def on_page(word, where):
-        path = work.root / "accepted" / f"{pages[where]}.txt" if where in pages else None
-        return path is None or not path.is_file() or norm(word) in norm(read_text(path))
+        if where not in held:
+            path = work.root / "accepted" / f"{pages[where]}.txt" if where in pages else None
+            held[where] = norm(read_text(path)) if path and path.is_file() else None
+        return held[where] is None or norm(word) in held[where]
 
     for key, t in work.threads.items():
         s = state.threads[key]

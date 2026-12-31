@@ -17,8 +17,11 @@ SOLID = re.compile(r"[一-龠々ァ-ヶ]")
 
 
 def clauses(page, kind="say", least=1):
-    """句読点に挟まれたまとまり。least は、入っていてほしい漢字とカタカナの数。"""
-    return {c for p in page.pieces if p.kind == kind for c in CUT.split(p.text) if len(c) >= SHORT and len(SOLID.findall(c)) >= least}
+    """句読点に挟まれたまとまり。least は、入っていてほしい漢字とカタカナの数。
+
+    出てきた順に並べる。同じ数の物から選ぶ時に、票を作る時と返事を確かめる時とで、選ぶ物が変わらないように。
+    """
+    return dict.fromkeys(c for p in page.pieces if p.kind == kind for c in CUT.split(p.text) if len(c) >= SHORT and len(SOLID.findall(c)) >= least)
 
 
 def names(session):

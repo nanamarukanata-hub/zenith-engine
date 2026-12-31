@@ -3,7 +3,7 @@ import importlib.util
 import json
 import unittest
 
-from test_store import ROOT, Base, cli
+from tests.test_store import ROOT, Base, cli
 from zenith_engine.base import ZenithError, load, save
 from zenith_engine.check import claims, inspect
 from zenith_engine.direct.tickets import writer

@@ -78,10 +78,13 @@ class View:
         self.state = fold(work, self.at, card.get("time"), self.branch, extra)
         self.active, self.dropped, self.conflicts = resolve(work, self.at, self.branch)
         self.known = {key: set() for key in self.active}
+        single = {key for key, same in self.active.items() if len(same) == 1}
         for who, knows in self.state.knows.items():
-            for key, same in self.active.items():
+            for key in single.intersection(knows):
+                self.known[key].add(who)
+            for key in self.active.keys() - single:
                 # 同じ内容の行が複数ある時は、狭いほうの公開範囲に合わせる。
-                if key in knows and (len(same) == 1 or all(k in knows for k in same)):
+                if all(k in knows for k in self.active[key]):
                     self.known[key].add(who)
         self.reveals = {r["fact"]: r for r in card.get("reveal", [])}
         for key in self.reveals:
