@@ -8,7 +8,7 @@ from datetime import date
 import json
 
 from ..base import ZenithError, digest, ident, load, read_text, require, save, shape, strings, text, whole
-from ..lang.trace import Flat, traces
+from ..lang.trace import Flat, leaks
 from ..store.transaction import rollback_files
 
 START = "0" * 16
@@ -73,6 +73,7 @@ class Session:
                 self.broken = n
             self.tail = digest(line)[:16]
             self.rows.append(row)
+        self._out = {}          # 文 → その文で口に出された秘密
 
     @property
     def all(self):
@@ -159,10 +160,17 @@ class Session:
         """話の中で、実際に書かれた文。"""
         return [t for r in self.turns() for t in (r["user"], r["reply"])]
 
+    def spoken(self, line):
+        """その文で、口に出された秘密。同じ文は、読み直さない。"""
+        if line not in self._out:
+            flat = Flat(line)
+            self._out[line] = frozenset(k for k, f in self.work.facts.items() if "secret" in f and leaks(flat, f["secret"]))
+        return self._out[line]
+
     def aware(self, user=""):
         """人物 → 知っている事実。始めから知っている物、伝わった物、目の前で口に出された物。"""
         extra, out = self.now().knows, {}
-        heard = {k for k, f in self.work.facts.items() if "secret" in f and any(traces(Flat(t), f["secret"]) for t in [*self.said(), user])}
+        heard = set().union(*map(self.spoken, [*self.said(), user]))
         for who in self.all:
             out[who] = {k for k, f in self.work.facts.items() if f.get("known", ["*"]) == ["*"] or who in f["known"]} | extra.get(who, set()) | heard
         return out

@@ -83,6 +83,17 @@ class Memory(Room):
         got = turn.keep(self.made, "「ええ、歌いましたね。恥ずかしかったです」\n　凪は笑った。", user="「さっき、歌を歌ってくれたよな」")
         self.assertEqual([f["rule"] for f in got["errors"]], ["rp_false_memory"])
 
+    def test_undo_takes_back_a_secret_said_aloud(self):
+        silent = self.made.aware()["nagi"]
+        self.assertNotIn("f.silver", silent)
+        word = self.made.work.facts["f.silver"]["secret"]["words"][0]
+        self.assertIn("f.silver", self.made.aware(f"「{word}」")["nagi"])
+        self.made.add("turn", user=f"「{word}」", reply="　鉄造は黙った。", delta={})
+        self.assertIn("f.silver", self.made.aware()["nagi"])
+        self.assertIn("f.silver", self.again().aware()["nagi"])
+        self.made.undo()
+        self.assertEqual(self.made.aware()["nagi"], silent)
+
     def test_a_refused_reply_leaves_no_trace(self):
         turn.ask(self.made, "「雨か」")
         n = len(self.made.rows)

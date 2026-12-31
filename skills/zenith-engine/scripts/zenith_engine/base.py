@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+from stat import S_ISREG
 import tempfile
 import time
 import unicodedata
@@ -65,11 +66,23 @@ def digest(value):
     return sha256(raw).hexdigest()
 
 
+def regular(path):
+    """通常のファイルか。リンクは数えない。"""
+    try:
+        return S_ISREG(os.lstat(path).st_mode)
+    except (OSError, ValueError):
+        return False
+
+
 def read_text(path, limit=LIMIT):
     path = Path(path)
-    require(path.is_file() and not path.is_symlink(), f"{path}：通常のファイルが無い")
+    require(regular(path), f"{path}：通常のファイルが無い")
     with path.open("rb") as stream:
-        data = stream.read(limit + 1)
+        # 上限の大きさで読むと、Windows では、その分の場所を毎回確保する。先に大きさを見て、要る分だけ読む。
+        room = min(limit, os.fstat(stream.fileno()).st_size) + 1
+        data = stream.read(room)
+        if len(data) == room <= limit:          # 見た後に伸びていた
+            data += stream.read(limit + 1 - room)
     require(len(data) <= limit, f"{path}：{limit // 1048576}MB を超えている")
     try:
         return data.decode("utf-8-sig").replace("\r\n", "\n")

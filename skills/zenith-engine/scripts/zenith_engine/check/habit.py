@@ -64,7 +64,7 @@ class Trace:
     def strong(self):
         """文法の切れ端ではないと、それだけで言える句。"""
         if not hasattr(self, "_strong"):
-            self._strong = [c for c in self.wholes if (n := len(KEYS.findall(c))) >= 4 or n >= 3 and len(c) >= LONG + 2]
+            self._strong = {c for c in self.wholes if (n := len(KEYS.findall(c))) >= 4 or n >= 3 and len(c) >= LONG + 2}
         return self._strong
 
 
@@ -183,23 +183,32 @@ STARTS = ("時刻", "台詞", "景色", "物音", "名詞止め")               
 LEAD = re.compile(r"^(?:[はがをにでとのもへてた]|から|まで|して|った)+(?![ぁ-ん])")
 
 
-def heavy(part, strong):
-    """言い回しと呼べる重なりか。文法の切れ端や、筋の事実をもう一度言う所は、人の連載でもよく重なる。"""
-    return len(LEAD.sub("", part)) >= LONG + 3 and len(KEYS.findall(part)) >= 3 or any(c in part for c in strong)
+def heavy(part, strong, sizes):
+    """言い回しと呼べる重なりか。文法の切れ端や、筋の事実をもう一度言う所は、人の連載でもよく重なる。
+
+    strong は句の集まり、sizes はその長さ。句の数だけ回さず、part の切れ端のほうを引く。話が増えても、手間は増えない。
+    """
+    return (len(LEAD.sub("", part)) >= LONG + 3 and len(KEYS.findall(part)) >= 3
+            or any(part[i:i + n] in strong for n in sizes for i in range(len(part) - n + 1)))
 
 
 def shared(now, past):
     """前の話と重なる言い回し：(位置, 引用, 重なる話)。"""
-    for body, at, _ in now.clauses:
+    both = set().union(*(now.grams() & t.grams() for t in past))
+    for body, at, _ in now.clauses if both else ():
         i = 0
         while i <= len(body) - LONG:
+            if body[i:i + LONG] not in both:
+                i += 1
+                continue
             old = [t for t in past if body[i:i + LONG] in t.grams()]
             size = LONG
-            while old and i + size < len(body) and any(body[i + size - LONG + 1:i + size + 1] in t.grams() for t in old):
+            while i + size < len(body) and any(body[i + size - LONG + 1:i + size + 1] in t.grams() for t in old):
                 size += 1
-            if old and heavy(body[i:i + size], [c for t in (now, *old) for c in t.strong()]):
+            strong = set().union(*(t.strong() for t in (now, *old)))
+            if heavy(body[i:i + size], strong, set(map(len, strong))):
                 yield at[i], body[i:i + size].replace("＊", ""), old
-            i += size if old else 1
+            i += size
 
 
 def compare(now, past):
@@ -336,6 +345,7 @@ def repeated(traces):
         for g in twice & t.grams():
             where[g].add(n)
     strong = {c for t in traces for c in t.strong()}
+    sizes = sorted(set(map(len, strong)))
     for n, t in enumerate(traces):
         for body, *_ in t.clauses:
             i = 0
@@ -347,7 +357,7 @@ def repeated(traces):
                 while i + size < len(body) and (then := where.get(body[i + size - LONG + 1:i + size + 1])) and len(both := home & then) > 1:
                     home = both
                     size += 1
-                if heavy(body[i:i + size], strong):
+                if heavy(body[i:i + size], strong, sizes):
                     out.setdefault(LEAD.sub("", body[i:i + size]).replace("＊", ""), set()).update(home)
                 i += size
     return sorted(((k, [traces[n].name for n in sorted(v)]) for k, v in out.items()), key=lambda x: (-len(x[1]), -len(x[0])))
