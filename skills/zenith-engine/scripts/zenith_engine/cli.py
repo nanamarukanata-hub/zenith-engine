@@ -471,6 +471,100 @@ def voice_(a):
     return matches.said(book, a.paths, names)
 
 
+@command("dig", "取材：new 知りたいことを決める、find 手元の検索で探す、get 頁を原文で残す、add 手元の資料を入れる、ask 書き抜く票、keep 返事を原文と照合、leads 次にたどる先、none 空振りを残す、status 足りているか、pack 場面へ渡す",
+         opt("do", choices=["new", "find", "get", "add", "ask", "keep", "leads", "none", "status", "pack"]),
+         opt("topic", nargs="?", metavar="題", help="作品の中では research/ の下の名前、外ではフォルダ。status と pack は、省くと全部"),
+         opt("rest", nargs="*", metavar="中身", help="find と none は言葉、get は URL、add はファイル、keep は返事の JSON"),
+         opt("--ask", help="new で、知りたいこと"), opt("--point", action="append", default=[], help="new では論点の文（何度でも。省くと物語のための6つ）、ask では論点のID"),
+         opt("--origin", help="get・add で、その頁が元にしている資料の URL"), opt("--date", help="get・add で、書かれた日"), opt("--url", help="add で、元の場所"), opt("--why", default="", help="none で、何が無かったか"),
+         opt("--scene", default="", help="pack で、どんな場面か"), opt("--count", type=int, help="出す数"), opt("--room", type=int, default=9000, help="ask で、載せる原文の字数"),
+         opt("--full", action="store_true", help="pack で、原文と URL も出す"), opt("--out", help="書き出し先"))
+def dig_(a):
+    from .dig import book, ticket
+    from .lang.lexicon import Lexicon
+    work = near(a)
+    lexicon = Lexicon(work.words) if work else None
+    if not a.topic:
+        require(a.do in ("status", "pack") and work, "題を書く")
+        digs = book.every(work)
+        require(digs, "取材がまだ無い。`zenith dig new 題 --ask 知りたいこと` で始める")
+        return {d.ask["title"]: d.advice() for d in digs} if a.do == "status" else ticket.bundle(digs, a.scene, a.count or 12, a.full, lexicon)
+    root = book.home(a.topic, work)
+    if a.do == "new":
+        require(a.ask, "--ask に、知りたいことを書く")
+        made = book.start(root, a.ask, a.point, work)
+        return dict(置き場所=str(root), 論点={p["id"]: p["text"] for p in made.ask["points"]}, 次=made.advice())
+    dig = book.Dig(root, work)
+    if a.do == "find":
+        from .connect import web
+        require(a.rest, "探す言葉を書く")
+        rows, note = web.search(" ".join(a.rest), a.count or 10)
+        dig.add_log(dict(do="find", words=" ".join(a.rest), hits=len(rows)))
+        return dict(見つかった頁=[dict(r, **({"もうある": dig.has(r["url"])} if dig.has(r["url"]) else {})) for r in rows] or "なし", **({} if rows else dict(注意=note, 次="使っている AI の検索で探し、URL を `zenith dig get` へ渡す")))
+    if a.do in ("get", "add"):
+        return dug(a, dig)
+    if a.do == "ask":
+        require(dig.sources, dig.advice())
+        made = ticket.sheet(dig, lexicon, a.room, a.point[0] if a.point else None)
+        if a.out:
+            write_text(a.out, made)
+        return dict(書き出し=a.out, 字数=len(made)) if a.out else made
+    if a.do == "keep":
+        from .direct.extract import document
+        require(len(a.rest) == 1, "返事の JSON を1つ書く")
+        doc = document(read_text(a.rest[0]))
+        require(isinstance(doc, dict) and isinstance(doc.get("notes"), list), "notes の配列が要る")
+        new, bad = dig.keep(doc["notes"])
+        return dict(残した書き抜き=new, **(dict(errors=bad) if bad else {}), 次="errors の分だけを直して、もう一度 keep" if bad else dig.advice())
+    if a.do == "leads":
+        return dict(次にたどる先=ticket.leads(dig, lexicon, a.count or 10) or "なし。言葉を変えて探す")
+    if a.do == "none":
+        require(a.rest, "空振りだった言葉を書く")
+        dig.add_log(dict(do="none", words=" ".join(a.rest), why=a.why))
+        return dict(残した空振り=sum(r["do"] == "none" for r in dig.log), 次=dig.advice())
+    if a.do == "pack":
+        made = ticket.bundle([dig], a.scene, a.count or 12, a.full, lexicon)
+        if a.out:
+            write_text(a.out, made)
+        return dict(書き出し=a.out, 字数=len(made)) if a.out else made
+    kin, tally = dig.families(), dig.tally()
+    return dict(知りたいこと=dig.ask["ask"], 論点={f"{p['id']} {p['text']}": (f"書き抜き{n}、根拠{k}系統" + (f"、食い違い{c}" if c else "") if n else "空") for p in dig.ask["points"] for n, k, c in [tally[p["id"]]]},
+                資料=[f"{s['id']} {s['title']}（{s.get('date') or '日付なし'}、{s['chars']}字）" + (f"　{kin[s['id']]} と同じ系統" if kin[s["id"]] != s["id"] else "") for s in dig.sources] or "なし",
+                空振り=[f"{r['words']}" + (f"：{r['why']}" if r.get("why") else "") for r in dig.log if r["do"] == "none"] or "なし", 次=dig.advice())
+
+
+def dug(a, dig):
+    """get と add。取れた頁だけを残し、取れなかった頁は、わけと一緒に返す。"""
+    from .dig import net, page
+    require(a.rest, "URL を書く" if a.do == "get" else "ファイルを書く")
+    require(len(a.rest) == 1 or not (a.origin or a.date or a.url), "--origin・--date・--url は、1つずつ入れる時に使う")
+    made, lost, had = [], [], []
+    if a.do == "get":
+        had = [f"{url}：もうある（{dig.has(url)}）" for url in a.rest if dig.has(url)]
+
+        def take(url):
+            body, kind, at = net.fetch(url)
+            return at, page.convert(body, kind, at)
+        found = net.fetch_all([u for u in a.rest if not dig.has(u)], take)
+    else:
+        found = []
+        for name in a.rest:
+            path = Path(name)
+            require(path.is_file() and path.stat().st_size <= net.LIMIT, f"{name}：読めるファイルが無いか、大きすぎる")
+            found.append((a.url or f"file:{path.name}", (a.url or f"file:{path.name}", dict(page.convert(path.read_bytes(), "text/html" if path.suffix.lower() in (".html", ".htm") else "text/plain", a.url or "", 1)))))
+    for asked, got in found:
+        try:
+            if isinstance(got, ZenithError):
+                raise got
+            key = dig.put(got[0], got[1], asked, a.origin, a.date)
+            made.append(f"{key} {got[1]['title']}（{got[1]['date'] or '日付なし'}、{len(got[1]['text'])}字、リンク{len(got[1]['links'])}）")
+        except ZenithError as error:
+            lost.append(f"{asked}　{error}")
+            dig.add_log(dict(do="lost", url=asked, why=str(error)))
+    require(made or had or not lost, "1つも取れなかった：" + "／".join(lost))
+    return dict(残した資料=made or "なし", **(dict(もうある頁=had) if had else {}), **(dict(取れなかった頁=lost) if lost else {}), 次=dig.advice())
+
+
 @command("lore", "作品知識：gather 原作の表を読み込む、pack 場面に要る分を束ねる、check 稿と突き合わせる、audit 資料どうしの食い違い、find 言葉で引く",
          opt("do", choices=["gather", "pack", "check", "audit", "find"]), opt("paths", nargs="*", metavar="ファイル", help="gather は資料（CSV・TSV・JSON・YAML・Markdown の表）、check は稿、find は探す言葉"),
          opt("--file", action="append", help="使う資料。読み込み済みの JSONL でも、元の表でもよい。省くと作品の lore/"), opt("--title", default="", help="原作の名前。資料に書いてあれば要らない"),

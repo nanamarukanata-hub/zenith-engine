@@ -8,6 +8,7 @@ import re
 from ..base import require, section
 from ..check import alibi, arc, channel, claims, habit, rating
 from ..check.gap import planned
+from ..dig.ticket import facts as dug
 from ..lang.lexicon import Lexicon
 from ..lang.text import Page
 from ..lore import pack
@@ -109,6 +110,11 @@ def background(work, view, card, room):
     return out
 
 
+def about(work, card):
+    """この場面が何の話かを、探す時の言葉にする。"""
+    return " ".join([card["goal"], card.get("turn", ""), card.get("place", ""), *(deed(b) for b in card["beats"])])
+
+
 def audience(work, view, card):
     """この場面に来た読者が、誰に初めて会い、何を忘れかけているか。本編の場面なら、本編だけを読んできた人で考える。"""
     mind, out = Reader(work, card), []
@@ -181,6 +187,7 @@ def writer(work, card, extra=None, room=600):
     out += lines(f"{work.name(view.pov)}が知っていて、この場面で使うこと", [facts[k]["text"] for k in named if k in view.active])
     out += lines("背景。必要な時だけ、説明せずに使う", background(work, view, card, room))
     out += lines("原作で、もう起きていること。ここに無い原作の出来事は、書かない", happened(work, view))
+    out += lines("取材で確かめたこと。場面の用事に使う分だけを、説明せずに、動作と台詞の中で使う", dug(work, about(work, card), 6, set(view.allowed()[0]), view.pov, Lexicon(work.words), {*named, *(r["fact"] for r in card.get("reveal", []))}))
     away = [n for w in work.people if w not in view.cast for n in work.names(w)]
     covers = [c for k, mode in view.secrets.items() if mode in ("hidden", "held", "reader_only") and k in view.active and view.known[k] & set(view.cast)
               for c in [facts[k]["secret"].get("cover")] if c and not any(n in c for n in away)]
@@ -345,6 +352,7 @@ def architect(work, task):
     out += lines("事実", [f"{k}：{f['text']}" + (f"　【秘密。知る人：{'・'.join(f['known'])}】" if "secret" in f else "") for k, f in work.facts.items()][:120])
     out += lines("置いたままの伏線", [f"{k}：{work.threads[k]['text']}" + (f"（{tag(work.threads[k]['due'])}までに返す）" if "due" in work.threads[k] else "") for k in ledger["waiting"]])
     out += lines("まだ置いていない伏線", [f"{k}：{t['text']}" for k, t in work.threads.items() if k not in ledger["waiting"] and "planted" not in t][:20])
+    out += lines("取材で確かめたこと。出来事と手順は、これと食い違わないように組む", dug(work, " ".join([config["title"], *(f"{c['goal']} {c.get('place', '')}" for c in list(work.cards.values())[-2:])]), 12))
     rows, notes = arc.brief(work)
     out += lines("構成の計画。次の場面が、どの行に入るかを確かめる", rows) + lines("構成の、気になる所", notes)
     past = list(work.cards.values())[-4:]

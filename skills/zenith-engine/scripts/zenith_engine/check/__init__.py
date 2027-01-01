@@ -3,7 +3,7 @@ from ..lang.lexicon import Lexicon
 from ..lang.speakers import attribute
 from ..lang.text import Page
 from ..store.view import View
-from . import alibi, habit, lore, rating, secrets, style, voice, world
+from . import alibi, copied, habit, lore, rating, secrets, style, voice, world
 from .rules import RULES, make  # noqa: F401
 
 ORDER = {"error": 0, "warn": 1, "note": 2}
@@ -18,7 +18,7 @@ def inspect(work, card, body, styled=True):
     found = [make("actor_unaware" if p["rule"] in ("actor_unaware", "use_unknown") else "beat_order", None, "", f"{p['at']}：{p['detail']}", "error")
              for p in view.problems if p["rule"] in ("actor_unaware", "use_unknown")]
     found += [*secrets.check(page, view, voices, lexicon), *world.check(page, view, voices, lexicon)]
-    found += [*voice.check(work, voices, view.cast), *lore.check(work, page, voices, view, lexicon), *alibi.check(page, view, voices)]
+    found += [*voice.check(work, voices, view.cast), *lore.check(work, page, voices, view, lexicon), *alibi.check(page, view, voices), *copied.check(work, page)]
     found += rating.check(work, body, view.cast)
     if styled:
         found += [*(f for f in style.check(page) if not (card.get("kind") == "battle" and f["rule"] in style.BRISK)), *style.house(page, work.rules_at(card)), *habit.check(work, card, page)]
